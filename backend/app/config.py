@@ -1,3 +1,5 @@
+"""Application settings, read from the environment and the ``.env`` file."""
+
 import logging
 import os
 import secrets
@@ -5,17 +7,17 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-DATA_DIR = os.getenv("DATA_DIR", "/var/lib/powerdns-ui")
-DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{DATA_DIR}/database.db"
 GITHUB_REPOSITORY = "cyr-ius/powerdns-ui"
-SECRET_KEY_FILE = Path(DATA_DIR) / ".secret_key"
 
 
 class Settings(BaseSettings):
+    """Application settings; every field can be set by the environment variable of its name."""
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
@@ -31,11 +33,15 @@ class Settings(BaseSettings):
     # Not named with the `oidc_` prefix: that namespace is reserved for the
     # connector fields mirrored onto the OidcSettings row (see env_overrides).
     id_token_cookie_name: str = "pdns_id_token"
-    database_url: str = DEFAULT_DATABASE_URL
+    # Data directory: SQLite database, generated signing key, startup lock.
+    data_dir: Path = Path("/var/lib/powerdns-ui")
+    # Empty: a SQLite database in data_dir.
+    database_url: str = ""
     log_level: str = "INFO"
-    pdns_auth_api_key: str = "change-this-api-key-in-production"  # noqa: S105
+    pdns_auth_api_key: SecretStr = SecretStr("change-this-api-key-in-production")
     pdns_auth_api_url: str = "http://pdns:8081"
-    secret_key: str = ""
+    # Empty: a random key is generated once and kept in data_dir (see get_settings).
+    secret_key: SecretStr = SecretStr("")
     swagger_enabled: bool = False
 
     # OIDC / SMTP connectors are configured from the settings screens and stored
@@ -44,7 +50,7 @@ class Settings(BaseSettings):
     # pin all or part of the configuration from the deployment manifest.
     oidc_enabled: bool = False
     oidc_client_id: str = ""
-    oidc_client_secret: str = ""
+    oidc_client_secret: SecretStr = SecretStr("")
     oidc_discovery_url: str = ""
     oidc_redirect_uri: str = ""
     oidc_scopes: str = "openid email profile"
@@ -58,7 +64,7 @@ class Settings(BaseSettings):
     smtp_host: str = "localhost"
     smtp_port: int = 587
     smtp_username: str = ""
-    smtp_password: str = ""
+    smtp_password: SecretStr = SecretStr("")
     smtp_from_email: str = ""
     smtp_recipient_email: str = ""
     smtp_use_tls: bool = False
@@ -79,58 +85,73 @@ class Settings(BaseSettings):
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
 
+    @model_validator(mode="after")
+    def _default_database_url(self) -> Settings:
+        """Store the database in data_dir when no URL is given."""
+        if not self.database_url:
+            self.database_url = f"sqlite+aiosqlite:///{self.data_dir}/database.db"
+        return self
 
-def _resolve_secret_key(value: str) -> str:
+    @property
+    def secret_key_file(self) -> Path:
+        """Return the file that keeps the generated signing key."""
+        return self.data_dir / ".secret_key"
+
+
+def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
     """Return a strong JWT signing key.
 
     If ``SECRET_KEY`` was supplied (env/.env) we trust it. Otherwise we generate
-    a random key once and persist it under ``DATA_DIR`` so that already-issued
+    a random key once and persist it under ``data_dir`` so that already-issued
     tokens survive restarts.
     """
     if value:
         return value
     try:
-        if SECRET_KEY_FILE.is_file():
-            existing = SECRET_KEY_FILE.read_text(encoding="utf-8").strip()
+        if secret_key_file.is_file():
+            existing = secret_key_file.read_text(encoding="utf-8").strip()
             if existing:
                 return existing
     except OSError:
         pass
     generated = secrets.token_urlsafe(64)
     try:
-        SECRET_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        secret_key_file.parent.mkdir(parents=True, exist_ok=True)
         # Write the key to a private (0600) temporary file, then hard-link it into
         # place: the link is atomic and fails if another worker created the key
         # first, so every worker ends up signing with the same key.
-        fd, tmp_path = tempfile.mkstemp(dir=SECRET_KEY_FILE.parent)
+        fd, tmp_path = tempfile.mkstemp(dir=secret_key_file.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as tmp_file:
                 tmp_file.write(generated)
-            os.link(tmp_path, SECRET_KEY_FILE)
+            os.link(tmp_path, secret_key_file)
         finally:
             os.unlink(tmp_path)
         logger.warning(
             "SECRET_KEY not configured — generated a random signing key and "
             "persisted it to %s. Set SECRET_KEY explicitly for multi-instance "
             "deployments.",
-            SECRET_KEY_FILE,
+            secret_key_file,
         )
     except FileExistsError:
-        return SECRET_KEY_FILE.read_text(encoding="utf-8").strip() or generated
+        return secret_key_file.read_text(encoding="utf-8").strip() or generated
     except OSError:
         logger.warning(
             "SECRET_KEY not configured and a generated key could not be "
             "persisted to %s — using an ephemeral key (tokens will be "
             "invalidated on restart).",
-            SECRET_KEY_FILE,
+            secret_key_file,
         )
     return generated
 
 
 @lru_cache
 def get_settings() -> Settings:
+    """Return the cached settings, with a resolved signing key."""
     s = Settings()
-    s.secret_key = _resolve_secret_key(s.secret_key)
+    s.secret_key = SecretStr(
+        _resolve_secret_key(s.secret_key.get_secret_value(), s.secret_key_file)
+    )
     return s
 
 
@@ -145,8 +166,12 @@ def env_overrides(prefix: str) -> dict[str, object]:
     its database-backed configuration. Keys are returned without the prefix, i.e.
     ready to be applied onto the matching ``OidcSettings``/``SmtpSettings`` row.
     """
-    return {
-        name[len(prefix) :]: getattr(settings, name)
-        for name in settings.model_fields_set
-        if name.startswith(prefix)
-    }
+    overrides: dict[str, object] = {}
+    for name in settings.model_fields_set:
+        if name.startswith(prefix):
+            value = getattr(settings, name)
+            # The database rows store the clear value of a secret.
+            if isinstance(value, SecretStr):
+                value = value.get_secret_value()
+            overrides[name[len(prefix) :]] = value
+    return overrides

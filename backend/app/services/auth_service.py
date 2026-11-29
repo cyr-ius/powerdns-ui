@@ -59,7 +59,7 @@ def create_session_token(user: User) -> str:
         "ver": user.token_version,
         "exp": expire,
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm)
 
 
 def revoke_sessions(user: User) -> None:
@@ -201,7 +201,7 @@ async def start_oidc_flow(
             "cv": code_verifier,
             "exp": datetime.now(UTC) + OIDC_FLOW_TTL,
         },
-        settings.secret_key,
+        settings.secret_key.get_secret_value(),
         algorithm=settings.algorithm,
     )
     params = {
@@ -225,7 +225,9 @@ def validate_oidc_flow(flow_token: str | None, state: str) -> tuple[str, str]:
     if not flow_token:
         raise OidcError("Missing OIDC flow cookie")
     try:
-        payload = jwt.decode(flow_token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(
+            flow_token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm]
+        )
     except jwt.PyJWTError as exc:
         raise OidcError("Invalid or expired OIDC flow cookie") from exc
     expected = payload.get("state")
