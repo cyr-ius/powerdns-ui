@@ -20,7 +20,7 @@ services:
       - "--webserver=yes"
       - "--webserver-address=0.0.0.0"
       - "--webserver-port=8081"
-      - "--webserver-allow-from=0.0.0.0/0"
+      - "--webserver-allow-from=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
       - "--loglevel=6"
       - "--loglevel-show=yes"
       - "--logging-structured=yes"
