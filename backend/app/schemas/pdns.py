@@ -1,14 +1,29 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.schemas.types import (
+    MAX_LIST,
+    MAX_RECORDS,
+    MAX_SMALL_LIST,
+    DnsName,
+    Host,
+    Keyword,
+    Name,
+    RecordContent,
+    RecordTypeName,
+    Secret,
+    Ttl,
+)
 
 
 class Record(BaseModel):
-    content: str
+    content: RecordContent
     disabled: bool = False
 
 
 class Comment(BaseModel):
-    content: str
-    account: str = ""
+    # Also read back from PowerDNS: as long as its comment column.
+    content: RecordContent
+    account: Name = ""
     modified_at: int | None = None
 
 
@@ -38,41 +53,41 @@ class ZoneDetail(Zone):
 
 
 class ZoneCreate(BaseModel):
-    name: str
-    kind: str = "Native"
-    nameservers: list[str] = []
-    masters: list[str] = []
-    account: str | None = None
-    catalog: str | None = None
-    soa_edit_api: str | None = None
+    name: DnsName
+    kind: Keyword = "Native"
+    nameservers: list[DnsName] = Field(default=[], max_length=MAX_SMALL_LIST)
+    masters: list[Host] = Field(default=[], max_length=MAX_SMALL_LIST)
+    account: Name | None = None
+    catalog: DnsName | None = None
+    soa_edit_api: Keyword | None = None
 
 
 class ZoneUpdate(BaseModel):
-    name: str
-    kind: str
-    account: str | None = None
-    catalog: str | None = None
-    masters: list[str] = []
+    name: DnsName
+    kind: Keyword
+    account: Name | None = None
+    catalog: DnsName | None = None
+    masters: list[Host] = Field(default=[], max_length=MAX_SMALL_LIST)
 
 
 class RRsetChange(BaseModel):
-    changetype: str
-    name: str
-    type: str
-    ttl: int | None = None
-    records: list[Record] | None = None
+    changetype: Keyword
+    name: DnsName
+    type: RecordTypeName
+    ttl: Ttl | None = None
+    records: list[Record] | None = Field(default=None, max_length=MAX_RECORDS)
 
 
 class PatchRRsets(BaseModel):
-    rrsets: list[RRsetChange]
+    rrsets: list[RRsetChange] = Field(max_length=MAX_RECORDS)
 
 
 # ── Metadata ──────────────────────────────────────────────────────────────────
 
 
 class Metadata(BaseModel):
-    kind: str
-    metadata: list[str] = []
+    kind: Name
+    metadata: list[RecordContent] = Field(default=[], max_length=MAX_LIST)
 
 
 # ── CryptoKeys (DNSSEC) ───────────────────────────────────────────────────────
@@ -93,11 +108,11 @@ class CryptoKey(BaseModel):
 
 
 class CryptoKeyCreate(BaseModel):
-    keytype: str = "ksk"
+    keytype: Keyword = "ksk"
     active: bool = True
-    algorithm: str | None = None
-    bits: int | None = None
-    content: str | None = None
+    algorithm: Keyword | None = None
+    bits: int | None = Field(default=None, ge=0, le=16384)
+    content: Secret | None = None
 
 
 class CryptoKeyUpdate(BaseModel):
@@ -119,15 +134,15 @@ class TsigKey(BaseModel):
 
 
 class TsigKeyCreate(BaseModel):
-    name: str
-    algorithm: str
-    key: str | None = None
+    name: DnsName
+    algorithm: Keyword
+    key: Secret | None = None
 
 
 class TsigKeyUpdate(BaseModel):
-    name: str | None = None
-    algorithm: str | None = None
-    key: str | None = None
+    name: DnsName | None = None
+    algorithm: Keyword | None = None
+    key: Secret | None = None
 
 
 # ── Search ────────────────────────────────────────────────────────────────────
@@ -208,9 +223,9 @@ class Autoprimary(BaseModel):
 
 
 class AutoprimaryCreate(BaseModel):
-    ip: str
-    nameserver: str
-    account: str | None = None
+    ip: Host
+    nameserver: DnsName
+    account: Name | None = None
 
 
 # ── Networks ──────────────────────────────────────────────────────────────────
@@ -222,11 +237,11 @@ class Network(BaseModel):
 
 
 class NetworkAssign(BaseModel):
-    view: str
+    view: Name
 
 
 # ── Views ─────────────────────────────────────────────────────────────────────
 
 
 class ViewZoneAdd(BaseModel):
-    name: str
+    name: DnsName

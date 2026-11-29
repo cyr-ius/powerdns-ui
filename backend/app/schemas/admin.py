@@ -1,6 +1,18 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.models.account import ZoneRole
+from app.schemas.types import (
+    MAX_LIST,
+    MAX_SMALL_LIST,
+    Email,
+    Name,
+    Password,
+    RecordTypeName,
+    Secret,
+    Text,
+    Url,
+    Username,
+)
 
 
 class AdminUserResponse(BaseModel):
@@ -36,20 +48,20 @@ class ZoneMemberUpdate(BaseModel):
 
 
 class UserCreateRequest(BaseModel):
-    username: str
-    password: str
-    email: str | None = None
+    username: Username
+    password: Password
+    email: Email | None = None
     is_admin: bool = False
 
 
 class UserUpdateRequest(BaseModel):
-    email: str | None = None
+    email: Email | None = None
     is_admin: bool | None = None
     is_active: bool | None = None
 
 
 class ResetPasswordRequest(BaseModel):
-    new_password: str
+    new_password: Password
 
 
 class AccountResponse(BaseModel):
@@ -60,17 +72,17 @@ class AccountResponse(BaseModel):
 
 
 class AccountCreate(BaseModel):
-    name: str
-    description: str | None = None
+    name: Name
+    description: Text | None = None
 
 
 class AccountUpdate(BaseModel):
-    name: str | None = None
-    description: str | None = None
+    name: Name | None = None
+    description: Text | None = None
 
 
 class UserAccountAssign(BaseModel):
-    user_ids: list[int]
+    user_ids: list[int] = Field(max_length=MAX_LIST)
 
 
 class OidcSettingsResponse(BaseModel):
@@ -88,13 +100,13 @@ class OidcSettingsResponse(BaseModel):
 
 class OidcSettingsUpdate(BaseModel):
     enabled: bool
-    client_id: str = ""
-    client_secret: str = ""
-    discovery_url: str = ""
-    redirect_uri: str = ""
-    scopes: str = "openid email profile"
+    client_id: Text = ""
+    client_secret: Secret = ""
+    discovery_url: Url = ""
+    redirect_uri: Url = ""
+    scopes: Text = "openid email profile"
     local_login_disabled: bool = False
-    post_logout_redirect_uri: str = ""
+    post_logout_redirect_uri: Url = ""
 
 
 # ── Record Types ──────────────────────────────────────────────────────────────
@@ -108,7 +120,7 @@ class RecordTypeResponse(BaseModel):
 
 
 class RecordTypeCreate(BaseModel):
-    name: str
+    name: RecordTypeName
     enabled: bool = True
     applicable_to: str = "both"
 
@@ -141,4 +153,4 @@ class ZoneRecordTypesResponse(BaseModel):
 
 
 class ZoneRecordTypesUpdate(BaseModel):
-    types: list[str]
+    types: list[RecordTypeName] = Field(max_length=MAX_SMALL_LIST)

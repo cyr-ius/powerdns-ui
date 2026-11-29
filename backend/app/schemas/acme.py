@@ -2,16 +2,18 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.schemas.types import Name, Secret, Text
+
 
 class AcmeApiKeyZoneCreate(BaseModel):
-    name: str
-    key: str | None = None
-    comment: str | None = None
+    name: Name
+    key: Secret | None = None
+    comment: Text | None = None
 
 
 class AcmeApiKeyUpdate(BaseModel):
-    name: str | None = None
-    comment: str | None = None
+    name: Name | None = None
+    comment: Text | None = None
 
 
 class AcmeApiKeyOwnerUpdate(BaseModel):

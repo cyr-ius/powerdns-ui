@@ -94,10 +94,12 @@ async def get_config(
 
 @router.get("/search", response_model=list[SearchResult])
 async def search_data(
-    q: Annotated[str, Query(min_length=1, description="Search term (supports * and ?)")],
+    q: Annotated[
+        str, Query(min_length=1, max_length=255, description="Search term (supports * and ?)")
+    ],
     max: Annotated[int, Query(ge=1, le=500)] = 100,
     object_type: Annotated[
-        str | None, Query(description="Filter: all | zone | record | comment")
+        str | None, Query(max_length=16, description="Filter: all | zone | record | comment")
     ] = "all",
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -125,7 +127,10 @@ async def search_data(
 async def get_statistics(
     statistic: Annotated[
         str | None,
-        Query(description=("Specific statistic name (e.g. 'recursor') or leave empty for all")),
+        Query(
+            max_length=255,
+            description="Specific statistic name (e.g. 'recursor') or leave empty for all",
+        ),
     ] = None,
     includerings: Annotated[bool, Query(description="Include Ring items")] = False,
 ) -> list[Any]:
@@ -145,7 +150,9 @@ async def get_statistics(
 
 @router.put("/cache/flush", response_model=CacheFlushResult)
 async def flush_cache(
-    domain: Annotated[str, Query(min_length=1, description="Domain name to flush from cache")],
+    domain: Annotated[
+        str, Query(min_length=1, max_length=255, description="Domain name to flush from cache")
+    ],
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     audit: AuditLogger = Depends(get_audit_logger),

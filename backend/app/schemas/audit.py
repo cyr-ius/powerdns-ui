@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
+
+from app.schemas.types import MAX_SMALL_LIST, Email, Host, Keyword, Name, Port, Secret, Text
 
 
 class AuditLogResponse(BaseModel):
@@ -29,11 +31,11 @@ class SyslogSettingsResponse(BaseModel):
 
 class SyslogSettingsUpdate(BaseModel):
     enabled: bool
-    host: str
-    port: int
-    protocol: str
-    facility: str
-    app_name: str
+    host: Host
+    port: Port
+    protocol: Keyword
+    facility: Keyword
+    app_name: Name
 
 
 class PdnsLogEntry(BaseModel):
@@ -70,17 +72,17 @@ class SmtpTestResult(BaseModel):
 
 class SmtpSettingsUpdate(BaseModel):
     enabled: bool
-    host: str
-    port: int
-    username: str
-    password: str
-    from_email: str
-    recipient_email: str
+    host: Host
+    port: Port
+    username: Text
+    password: Secret
+    from_email: Email
+    recipient_email: Email
     use_tls: bool
     use_starttls: bool
-    alert_actions: list[str] = []
-    alert_resources: list[str] = []
-    alert_statuses: list[str] = []
+    alert_actions: list[Keyword] = Field(default=[], max_length=MAX_SMALL_LIST)
+    alert_resources: list[Keyword] = Field(default=[], max_length=MAX_SMALL_LIST)
+    alert_statuses: list[Keyword] = Field(default=[], max_length=MAX_SMALL_LIST)
 
     @model_validator(mode="after")
     def recipient_required_when_enabled(self) -> SmtpSettingsUpdate:

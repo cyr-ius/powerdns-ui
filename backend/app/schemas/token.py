@@ -3,6 +3,8 @@ from enum import IntEnum
 
 from pydantic import BaseModel
 
+from app.schemas.types import Name, Secret, Text
+
 
 class TokenDurationDays(IntEnum):
     """Durations offered when creating a token (days). Absent => unlimited."""
@@ -15,14 +17,14 @@ class TokenDurationDays(IntEnum):
 
 
 class TokenCreate(BaseModel):
-    name: str
-    token: str | None = None
-    comment: str | None = None
+    name: Name
+    token: Secret | None = None
+    comment: Text | None = None
     duration_days: TokenDurationDays | None = None
 
 
 class TokenUpdate(BaseModel):
-    comment: str | None = None
+    comment: Text | None = None
 
 
 class TokenResponse(BaseModel):
