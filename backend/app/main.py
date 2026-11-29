@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import DATA_DIR, settings
 from app.database import async_session, init_db
+from app.exceptions import AppError, app_error_handler, unexpected_error_handler
 from app.routers import (
     acme,
     acme_keys,
@@ -129,6 +130,11 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
 )
+
+# ── Error handlers ───────────────────────────────────────────────────────────
+app.add_exception_handler(AppError, app_error_handler)
+# Never send a traceback or an exception message to the client.
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 # ── Middleware ───────────────────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)

@@ -23,6 +23,7 @@ from app.dependencies import (
     get_current_user,
     user_from_session_cookie,
 )
+from app.exceptions import OidcError
 from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -229,7 +230,7 @@ async def oidc_callback(
         nonce, code_verifier = auth_service.validate_oidc_flow(
             request.cookies.get(OIDC_FLOW_COOKIE_NAME), state
         )
-    except ValueError as exc:
+    except OidcError as exc:
         # Never log the query string: it carries the authorization code.
         logger.warning("OIDC state validation failed: %s", exc)
         audit = AuditLogger(db, "oidc", ip=get_client_ip(request))
@@ -247,7 +248,7 @@ async def oidc_callback(
         userinfo = await auth_service.get_oidc_userinfo(tokens["access_token"], cfg)
         # OpenID Connect Core 5.3.2: the UserInfo sub must match the id_token.
         if userinfo.get("sub") != claims["sub"]:
-            raise ValueError("UserInfo subject does not match the id_token")
+            raise OidcError("UserInfo subject does not match the id_token")
     except Exception as exc:
         _log_oidc_error("userinfo fetch", exc)
         audit = AuditLogger(db, "oidc", ip=get_client_ip(request))
