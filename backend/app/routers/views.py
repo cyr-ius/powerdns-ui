@@ -2,13 +2,14 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentAdmin,
+    SessionDep,
+    get_current_admin,
+)
 from app.schemas.pdns import ViewZoneAdd
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api/views", dependencies=[Depends(get_current_admin)])
@@ -52,9 +53,9 @@ async def get_view_zones(view: str) -> list[Any]:
 async def add_zone_to_view(
     view: str,
     payload: ViewZoneAdd,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     zone = payload.name if payload.name.endswith(".") else payload.name + "."
     pdns_name = f"{zone}.{view}"
@@ -75,9 +76,9 @@ async def add_zone_to_view(
 async def remove_zone_from_view(
     view: str,
     zone_id: str,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     try:
         await pdns_request("DELETE", f"{_SERVER}/views/{view}/{zone_id}")

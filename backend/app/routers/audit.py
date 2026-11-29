@@ -6,10 +6,8 @@ from typing import Annotated, Any
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.concurrency import run_in_threadpool
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
+from app.dependencies import AuditLoggerDep, SessionDep, get_current_admin
 from app.models.smtp_settings import SmtpSettings
 from app.schemas.audit import (
     AuditLogResponse,
@@ -21,7 +19,6 @@ from app.schemas.audit import (
     SyslogSettingsUpdate,
 )
 from app.services import audit_service
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api/admin/audit", dependencies=[Depends(get_current_admin)])
@@ -69,15 +66,15 @@ def _parse_pdns_log_line(raw: str) -> dict[str, Any]:
 
 @router.get("", response_model=list[AuditLogResponse])
 async def list_audit_logs(
+    db: SessionDep,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    username: str | None = None,
-    action: str | None = None,
-    resource_type: str | None = None,
-    status: str | None = None,
+    username: Annotated[str | None, Query(max_length=50)] = None,
+    action: Annotated[str | None, Query(max_length=64)] = None,
+    resource_type: Annotated[str | None, Query(max_length=64)] = None,
+    status: Annotated[str | None, Query(max_length=16)] = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-    db: AsyncSession = Depends(get_db),
 ) -> list[Any]:
     return await audit_service.list_audit_logs(
         db,
@@ -94,13 +91,13 @@ async def list_audit_logs(
 
 @router.get("/count")
 async def count_audit_logs(
-    username: str | None = None,
-    action: str | None = None,
-    resource_type: str | None = None,
-    status: str | None = None,
+    db: SessionDep,
+    username: Annotated[str | None, Query(max_length=50)] = None,
+    action: Annotated[str | None, Query(max_length=64)] = None,
+    resource_type: Annotated[str | None, Query(max_length=64)] = None,
+    status: Annotated[str | None, Query(max_length=16)] = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     count = await audit_service.count_audit_logs(
         db,
@@ -137,7 +134,7 @@ async def get_pdns_logs() -> list[Any]:
 
 @router.get("/syslog", response_model=SyslogSettingsResponse)
 async def get_syslog_settings(
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SyslogSettingsResponse:
     cfg = await audit_service.get_syslog_settings(db)
     if cfg:
@@ -162,7 +159,7 @@ async def get_syslog_settings(
 @router.put("/syslog", response_model=SyslogSettingsResponse)
 async def update_syslog_settings(
     payload: SyslogSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SyslogSettingsResponse:
     cfg = await audit_service.upsert_syslog_settings(db, payload.model_dump())
     return SyslogSettingsResponse(
@@ -205,7 +202,7 @@ def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
 
 @router.get("/smtp", response_model=SmtpSettingsResponse)
 async def get_smtp_settings(
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SmtpSettingsResponse:
     cfg = await audit_service.get_smtp_settings(db)
     return _smtp_response(cfg or SmtpSettings(id=1))
@@ -214,8 +211,8 @@ async def get_smtp_settings(
 @router.put("/smtp", response_model=SmtpSettingsResponse)
 async def update_smtp_settings(
     payload: SmtpSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SmtpSettingsResponse:
     cfg = await audit_service.upsert_smtp_settings(db, payload.model_dump())
     await audit.success("update", "smtp_settings")
@@ -225,8 +222,8 @@ async def update_smtp_settings(
 @router.post("/smtp/test", response_model=SmtpTestResult)
 async def test_smtp_settings(
     payload: SmtpSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SmtpTestResult:
     """Send a probe e-mail using the submitted settings.
 

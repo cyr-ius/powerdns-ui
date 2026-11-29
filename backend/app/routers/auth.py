@@ -1,7 +1,7 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -16,15 +16,14 @@ from app.cookies import (
     set_id_token_cookie,
     set_oidc_flow_cookie,
 )
-from app.database import get_db
 from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
     ensure_password_policy,
-    get_audit_logger,
-    get_current_user,
     user_from_session_cookie,
 )
 from app.exceptions import OidcError
-from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
@@ -57,7 +56,7 @@ async def _get_oidc_cfg(db: AsyncSession) -> dict[str, Any] | None:
 
 
 @router.get("/config", response_model=OidcConfig)
-async def get_auth_config(db: AsyncSession = Depends(get_db)) -> OidcConfig:
+async def get_auth_config(db: SessionDep) -> OidcConfig:
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return OidcConfig(
@@ -73,7 +72,7 @@ async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> None:
     db_cfg = await admin_service.get_oidc_settings(db)
     local_disabled = db_cfg.local_login_disabled if db_cfg else False
@@ -104,7 +103,7 @@ async def login(
 async def logout(
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> LogoutResponse:
     # Logging out must always clear the cookie, even when the session has already
     # expired — hence the identity is resolved best-effort rather than required.
@@ -133,8 +132,8 @@ async def logout(
 
 @router.get("/me", response_model=UserResponse)
 async def me(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> UserResponse:
     is_account_admin = await admin_service.user_is_account_admin(db, current_user.id)  # type: ignore[arg-type]
     return UserResponse(
@@ -153,9 +152,9 @@ async def change_password(
     payload: ChangePasswordRequest,
     request: Request,
     response: Response,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     if current_user.is_oidc:
         await audit.failure(
@@ -191,9 +190,7 @@ async def change_password(
 
 
 @router.get("/oidc/login", response_model=OidcLoginResponse)
-async def oidc_login(
-    request: Request, response: Response, db: AsyncSession = Depends(get_db)
-) -> OidcLoginResponse:
+async def oidc_login(request: Request, response: Response, db: SessionDep) -> OidcLoginResponse:
     cfg = await _get_oidc_cfg(db)
     if not cfg:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured")
@@ -216,7 +213,7 @@ def _oidc_redirect(url: str) -> RedirectResponse:
 
 @router.get("/oidc/callback")
 async def oidc_callback(
-    request: Request, code: str, state: str, db: AsyncSession = Depends(get_db)
+    request: Request, code: str, state: str, db: SessionDep
 ) -> RedirectResponse:
     cfg = await _get_oidc_cfg(db)
     if not cfg:

@@ -1,29 +1,26 @@
 """Members of the account a zone belongs to, and the caller's role."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger
+from app.dependencies import AuditLoggerDep, SessionDep
 from app.routers.zones.access import ZoneAccess, zone_access
 from app.schemas.admin import ZoneMemberAdd, ZoneMemberResponse, ZoneMemberUpdate
 from app.services import admin_service
-from app.services.audit_service import AuditLogger
 
 router = APIRouter()
 
 
 @router.get("/{zone_id}/role")
-async def get_zone_role(access: ZoneAccess = Depends(zone_access())) -> dict[str, Any]:
+async def get_zone_role(access: Annotated[ZoneAccess, Depends(zone_access())]) -> dict[str, Any]:
     return {"role": access.role}
 
 
 @router.get("/{zone_id}/members", response_model=list[ZoneMemberResponse])
 async def list_zone_members(
-    db: AsyncSession = Depends(get_db),
-    access: ZoneAccess = Depends(zone_access("admin")),
+    db: SessionDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> list[Any]:
     account = access.zone.get("account") or ""
     if not account:
@@ -35,9 +32,9 @@ async def list_zone_members(
 async def add_zone_member(
     zone_id: str,
     payload: ZoneMemberAdd,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "add_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "add_member"))],
 ) -> dict[str, Any]:
     account = access.zone.get("account") or ""
     if not account:
@@ -77,9 +74,9 @@ async def update_zone_member(
     zone_id: str,
     user_id: int,
     payload: ZoneMemberUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "update_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "update_member"))],
 ) -> dict[str, Any]:
     account = access.zone.get("account") or ""
     if not account:
@@ -118,9 +115,9 @@ async def update_zone_member(
 async def remove_zone_member(
     zone_id: str,
     user_id: int,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "remove_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "remove_member"))],
 ) -> None:
     account = access.zone.get("account") or ""
     if not account:

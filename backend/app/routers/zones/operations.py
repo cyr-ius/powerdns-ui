@@ -8,9 +8,8 @@ import dns.zone
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 
-from app.dependencies import get_audit_logger
+from app.dependencies import AuditLoggerDep
 from app.routers.zones.access import SERVER, pdns_error_handler, zone_access
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request, pdns_request_text
 
 router = APIRouter()
@@ -55,7 +54,7 @@ async def rectify_zone(zone_id: str) -> dict[str, Any]:
 async def import_zone(
     zone_id: str,
     file: UploadFile,
-    audit: AuditLogger = Depends(get_audit_logger),
+    audit: AuditLoggerDep,
 ) -> None:
     # Read one byte past the limit to tell a full file from a truncated one.
     raw = await file.read(MAX_ZONE_FILE_SIZE + 1)

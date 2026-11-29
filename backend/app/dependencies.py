@@ -1,3 +1,5 @@
+from typing import Annotated
+
 import jwt
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -10,6 +12,8 @@ from app.models.user import User
 from app.services import token_service
 from app.services.audit_service import AuditLogger
 from app.services.auth_service import BCRYPT_MAX_BYTES
+
+SessionDep = Annotated[AsyncSession, Depends(get_db)]
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -70,8 +74,8 @@ async def user_from_session_cookie(db: AsyncSession, request: Request) -> User |
 
 async def get_current_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
-    db: AsyncSession = Depends(get_db),
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer_scheme)],
+    db: SessionDep,
 ) -> User:
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -91,7 +95,10 @@ async def get_current_user(
     raise exc
 
 
-async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_current_admin(current_user: CurrentUser) -> User:
     if not current_user.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -136,7 +143,11 @@ async def ensure_password_policy(
 
 def get_audit_logger(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: SessionDep,
+    current_user: CurrentUser,
 ) -> AuditLogger:
     return AuditLogger(db, current_user.username, current_user.id, get_client_ip(request))
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+AuditLoggerDep = Annotated[AuditLogger, Depends(get_audit_logger)]
