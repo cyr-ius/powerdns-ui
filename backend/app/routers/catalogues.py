@@ -7,6 +7,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.database import get_db
 from app.dependencies import get_audit_logger, get_current_user
 from app.models.user import User
+from app.routers.zones.access import ROLE_LEVELS, ensure_no_foreign_parent_zone
 from app.schemas.pdns import Zone, ZoneCreate, ZoneDetail
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
@@ -35,6 +36,36 @@ async def _get_catalog_zone(zone_id: str) -> dict[str, Any]:
     if zone.get("kind") != "Producer":
         raise HTTPException(status_code=404, detail="Zone catalogue not found")
     return zone
+
+
+async def _ensure_account_admin(
+    db: AsyncSession,
+    user: User,
+    account: str,
+    audit: AuditLogger,
+    action: str,
+    resource: str,
+    target: str,
+    details: dict[str, Any] | None = None,
+) -> None:
+    """Refuse the operation unless the user administers ``account``.
+
+    Creating, deleting or changing catalog membership is a write on the
+    account's zones: like the zone routes, it needs the account admin role.
+    """
+    if user.is_admin:
+        return
+    ua = (
+        await admin_service.get_user_role_for_account(db, user.id, account)  # type: ignore[arg-type]
+        if account
+        else None
+    )
+    if ua is None or ROLE_LEVELS.get(str(ua.role), -1) < ROLE_LEVELS["admin"]:
+        detail = "Only administrators of the account can perform this operation"
+        await audit.failure(
+            action, resource, target, {**(details or {}), "detail": detail}
+        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
 # ── Catalogues ────────────────────────────────────────────────────────────────
@@ -79,6 +110,18 @@ async def create_catalogue(
                     "to create a catalogue"
                 ),
             )
+        await _ensure_account_admin(
+            db,
+            current_user,
+            payload.account,
+            audit,
+            "create",
+            "catalogue",
+            payload.name,
+        )
+        await ensure_no_foreign_parent_zone(
+            payload.name, payload.account, audit, "catalogue"
+        )
     data = payload.model_dump(exclude_none=True)
     data["kind"] = "Producer"
     if not data["name"].endswith("."):
@@ -105,16 +148,15 @@ async def delete_catalogue(
     audit: AuditLogger = Depends(get_audit_logger),
 ) -> None:
     zone = await _get_catalog_zone(zone_id)
-    if not current_user.is_admin:
-        account = zone.get("account") or ""
-        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-        if account not in user_accounts:
-            await audit.failure(
-                "delete", "catalogue", zone_id, {"detail": "Access denied"}
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Access denied"
-            )
+    await _ensure_account_admin(
+        db,
+        current_user,
+        zone.get("account") or "",
+        audit,
+        "delete",
+        "catalogue",
+        zone_id,
+    )
     try:
         await pdns_request("DELETE", f"{_SERVER}/zones/{zone_id}")
         await audit.success("delete", "catalogue", zone_id)
@@ -158,18 +200,28 @@ async def add_member(
         )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
-    if not current_user.is_admin:
-        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-        if (member.get("account") or "") not in user_accounts:
-            await audit.failure(
-                "add_member",
-                "catalogue",
-                zone_id,
-                {"member": member_zone_id, "detail": "Access denied"},
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Access denied"
-            )
+    await _ensure_account_admin(
+        db,
+        current_user,
+        member.get("account") or "",
+        audit,
+        "add_member",
+        "catalogue",
+        zone_id,
+        {"member": member_zone_id},
+    )
+    # The catalog is served to the secondaries of its own account: only its
+    # administrators may put a zone in it.
+    await _ensure_account_admin(
+        db,
+        current_user,
+        catalog.get("account") or "",
+        audit,
+        "add_member",
+        "catalogue",
+        zone_id,
+        {"member": member_zone_id},
+    )
     try:
         await pdns_request(
             "PUT",
@@ -211,18 +263,16 @@ async def remove_member(
         )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
-    if not current_user.is_admin:
-        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-        if (member.get("account") or "") not in user_accounts:
-            await audit.failure(
-                "remove_member",
-                "catalogue",
-                zone_id,
-                {"member": member_zone_id, "detail": "Access denied"},
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Access denied"
-            )
+    await _ensure_account_admin(
+        db,
+        current_user,
+        member.get("account") or "",
+        audit,
+        "remove_member",
+        "catalogue",
+        zone_id,
+        {"member": member_zone_id},
+    )
     try:
         await pdns_request(
             "PUT",
@@ -301,6 +351,12 @@ async def create_consumer(
                     "to create a consumer"
                 ),
             )
+        await _ensure_account_admin(
+            db, current_user, payload.account, audit, "create", "consumer", payload.name
+        )
+        await ensure_no_foreign_parent_zone(
+            payload.name, payload.account, audit, "consumer"
+        )
     if not payload.masters:
         await audit.failure(
             "create",
@@ -342,16 +398,15 @@ async def delete_consumer(
     audit: AuditLogger = Depends(get_audit_logger),
 ) -> None:
     zone = await _get_consumer_zone(zone_id)
-    if not current_user.is_admin:
-        account = zone.get("account") or ""
-        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-        if account not in user_accounts:
-            await audit.failure(
-                "delete", "consumer", zone_id, {"detail": "Access denied"}
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Access denied"
-            )
+    await _ensure_account_admin(
+        db,
+        current_user,
+        zone.get("account") or "",
+        audit,
+        "delete",
+        "consumer",
+        zone_id,
+    )
     try:
         await pdns_request("DELETE", f"{_SERVER}/zones/{zone_id}")
         await audit.success("delete", "consumer", zone_id)

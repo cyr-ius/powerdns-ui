@@ -34,6 +34,29 @@ def check_zone_id(zone_id: str) -> None:
         )
 
 
+async def ensure_no_foreign_parent_zone(
+    name: str, account: str, audit: AuditLogger, resource: str
+) -> None:
+    """Refuse a zone nested under a zone of another account.
+
+    PowerDNS answers from the most specific zone: a ``www.example.org.`` zone
+    would take over that name from the owner of ``example.org.``. Only a super
+    administrator may create one; the caller skips this check for them.
+    """
+    fqdn = name.lower().rstrip(".") + "."
+    zones: list[dict[str, Any]] = await pdns_request("GET", f"{SERVER}/zones")
+    for zone in zones:
+        parent = (zone.get("name") or "").lower().rstrip(".") + "."
+        if (
+            parent != "."
+            and fqdn.endswith("." + parent)
+            and (zone.get("account") or "") != account
+        ):
+            detail = "A parent zone of this name belongs to another account"
+            await audit.failure("create", resource, name, {"detail": detail})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+
+
 def pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Resource not found")
