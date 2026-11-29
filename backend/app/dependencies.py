@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
 import jwt
@@ -22,12 +23,23 @@ bearer_scheme = HTTPBearer(
 )
 
 
+def _naive_utc(value: datetime) -> datetime:
+    """Return a UTC datetime without its time zone (SQLite drops it)."""
+    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
+
+
 async def _user_from_pat(db: AsyncSession, raw_token: str) -> User | None:
+    """Return the active owner of a personal access token, if the token is valid."""
     token = await token_service.verify_token(db, raw_token)
     if token is None:
         return None
     user = await db.get(User, token.user_id)
-    return user if user is not None and user.is_active else None
+    if user is None or not user.is_active:
+        return None
+    # A token older than its user belonged to a deleted user whose id was reused.
+    if _naive_utc(token.created_at) < _naive_utc(user.created_at):
+        return None
+    return user
 
 
 def require_tokens_enabled() -> None:

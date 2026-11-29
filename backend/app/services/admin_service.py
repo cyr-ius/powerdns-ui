@@ -7,6 +7,7 @@ from app.config import env_overrides
 from app.models.account import Account, UserAccount, ZoneRole
 from app.models.acme_key import AcmeApiKey
 from app.models.oidc_settings import OidcSettings
+from app.models.token import PersonalAccessToken
 from app.models.user import User
 from app.services.auth_service import hash_password, revoke_sessions
 from app.services.pdns_service import pdns_request
@@ -100,6 +101,13 @@ async def delete_user(db: AsyncSession, user: User) -> None:
     assoc = await db.exec(select(UserAccount).where(UserAccount.user_id == user.id))
     for row in assoc.all():
         await db.delete(row)
+    # Revoke the personal access tokens: an orphan token would authenticate as
+    # the next user given the same id (SQLite reuses the last one).
+    tokens = await db.exec(
+        select(PersonalAccessToken).where(PersonalAccessToken.user_id == user.id)
+    )
+    for token in tokens.all():
+        await db.delete(token)
     # Detach ACME keys from their creator: they stay valid (authorization is
     # carried by the zone) but no longer point to a deleted user.
     keys = await db.exec(select(AcmeApiKey).where(AcmeApiKey.user_id == user.id))
