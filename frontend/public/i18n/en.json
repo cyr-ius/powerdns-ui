@@ -770,6 +770,7 @@
   },
   "PASSWORD_POLICY": {
     "MIN_LENGTH": "At least {{ count }} characters",
+    "MAX_BYTES": "At most {{ count }} bytes (an accented letter or an emoji counts for several)",
     "LOWERCASE": "A lowercase letter",
     "UPPERCASE": "An uppercase letter",
     "DIGIT": "A digit",

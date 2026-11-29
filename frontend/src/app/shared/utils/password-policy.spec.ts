@@ -9,6 +9,9 @@ describe('passwordMeetsPolicy', () => {
     ['CORRECT-HORSE9', false], // no lowercase letter
     ['Correct-Horse', false], // no digit
     ['CorrectHorse99', false], // no symbol
+    ['Aa1-' + 'x'.repeat(68), true], // 72 bytes
+    ['Aa1-' + 'x'.repeat(69), false], // 73 bytes
+    ['Aa1-' + 'é'.repeat(35), false], // 74 bytes, 39 characters
   ])('%s → %s', (password, expected) => {
     expect(passwordMeetsPolicy(password)).toBe(expected);
   });
