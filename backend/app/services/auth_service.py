@@ -32,8 +32,17 @@ def clear_oidc_cache() -> None:
     _oidc_jwks_cache = None
 
 
+# bcrypt only hashes the first 72 bytes, and bcrypt >= 5 raises past them.
+BCRYPT_MAX_BYTES = 72
+
+
 def verify_password(plain: str, hashed: str) -> bool:
-    return bcrypt.checkpw(plain.encode(), hashed.encode())
+    """Check a password against its bcrypt hash."""
+    encoded = plain.encode()
+    if len(encoded) > BCRYPT_MAX_BYTES:
+        # No stored password can be that long (see password_meets_policy).
+        return False
+    return bcrypt.checkpw(encoded, hashed.encode())
 
 
 def hash_password(password: str) -> str:

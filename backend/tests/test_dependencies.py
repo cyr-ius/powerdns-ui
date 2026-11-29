@@ -16,3 +16,10 @@ from app.dependencies import password_meets_policy
 )
 def test_password_policy(password: str, expected: bool) -> None:
     assert password_meets_policy(password) is expected
+
+
+def test_password_policy_rejects_more_than_72_bytes() -> None:
+    """bcrypt hashes at most 72 bytes: a longer password cannot be stored."""
+    assert password_meets_policy("Aa1-" + "x" * 68) is True  # 72 bytes
+    assert password_meets_policy("Aa1-" + "x" * 69) is False  # 73 bytes
+    assert password_meets_policy("Aa1-" + "é" * 35) is False  # 74 bytes, 39 characters

@@ -9,6 +9,7 @@ from app.database import get_db
 from app.models.user import User
 from app.services import token_service
 from app.services.audit_service import AuditLogger
+from app.services.auth_service import BCRYPT_MAX_BYTES
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -101,7 +102,8 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_POLICY = (
-    f"The password must contain at least {PASSWORD_MIN_LENGTH} characters, "
+    f"The password must contain at least {PASSWORD_MIN_LENGTH} characters "
+    f"(at most {BCRYPT_MAX_BYTES} bytes), "
     "a lowercase letter, an uppercase letter, a digit and a symbol."
 )
 
@@ -110,6 +112,7 @@ def password_meets_policy(password: str) -> bool:
     """Tell whether a password follows the password policy."""
     return (
         len(password) >= PASSWORD_MIN_LENGTH
+        and len(password.encode()) <= BCRYPT_MAX_BYTES
         and any(c.islower() for c in password)
         and any(c.isupper() for c in password)
         and any(c.isdigit() for c in password)
