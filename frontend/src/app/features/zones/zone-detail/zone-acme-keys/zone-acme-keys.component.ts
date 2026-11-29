@@ -1,17 +1,21 @@
-import { DatePipe } from "@angular/common";
-import { Component, inject, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { TranslatePipe } from "@ngx-translate/core";
-import { AcmeApiKey, AcmeApiKeyCreated, AcmeKeysService } from "../../../../core/services/acme-keys.service";
-import { ZoneDetailStore } from "../zone-detail.store";
+import { DatePipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { TranslatePipe } from '@ngx-translate/core';
+import {
+  AcmeApiKey,
+  AcmeApiKeyCreated,
+  AcmeKeysService,
+} from '../../../../core/services/acme-keys.service';
+import { ZoneDetailStore } from '../zone-detail.store';
 
 /** ACME keys tab: API keys allowed to answer ACME challenges in the zone. */
 @Component({
-  selector: "app-zone-acme-keys",
+  selector: 'app-zone-acme-keys',
   imports: [FormField, TranslatePipe, DatePipe],
-  templateUrl: "./zone-acme-keys.component.html",
-  styleUrl: "./zone-acme-keys.component.css",
-  host: { class: "d-block" },
+  templateUrl: './zone-acme-keys.component.html',
+  styleUrl: './zone-acme-keys.component.css',
+  host: { class: 'd-block' },
 })
 export class ZoneAcmeKeysComponent {
   private readonly acmeKeysSvc = inject(AcmeKeysService);
@@ -29,8 +33,8 @@ export class ZoneAcmeKeysComponent {
   readonly showAcmeSecretModal = signal(false);
   readonly acmeCopied = signal(false);
 
-  readonly acmeCreateModel = signal({ name: "", secret: "", comment: "" });
-  readonly acmeCreateForm = form(this.acmeCreateModel, (s) => {
+  readonly acmeCreateModel = signal({ name: '', secret: '', comment: '' });
+  readonly acmeCreateForm = form(this.acmeCreateModel, s => {
     required(s.name);
   });
 
@@ -38,13 +42,13 @@ export class ZoneAcmeKeysComponent {
   readonly editingAcmeKey = signal<AcmeApiKey | null>(null);
   readonly isEditingAcmeKey = signal(false);
   readonly acmeEditError = signal<string | null>(null);
-  readonly acmeEditModel = signal({ name: "", comment: "" });
-  readonly acmeEditForm = form(this.acmeEditModel, (s) => {
+  readonly acmeEditModel = signal({ name: '', comment: '' });
+  readonly acmeEditForm = form(this.acmeEditModel, s => {
     required(s.name);
   });
 
   openAcmeCreateModal(): void {
-    this.acmeCreateModel.set({ name: "", secret: "", comment: "" });
+    this.acmeCreateModel.set({ name: '', secret: '', comment: '' });
     this.acmeCreateError.set(null);
     this.showAcmeCreateModal.set(true);
   }
@@ -63,15 +67,15 @@ export class ZoneAcmeKeysComponent {
           this.store.zoneId,
           name,
           secret.trim() || undefined,
-          comment.trim() || undefined,
+          comment.trim() || undefined
         );
         this.createdAcmeKey.set(created);
         this.showAcmeCreateModal.set(false);
         this.showAcmeSecretModal.set(true);
         this.acmeCopied.set(false);
-        this.zoneAcmeKeys.update((keys) => [...keys, created]);
+        this.zoneAcmeKeys.update(keys => [...keys, created]);
       } catch {
-        this.acmeCreateError.set("ZONE_DETAIL.ACME_KEY_CREATE_ERROR");
+        this.acmeCreateError.set('ZONE_DETAIL.ACME_KEY_CREATE_ERROR');
       } finally {
         this.isCreatingAcmeKey.set(false);
       }
@@ -96,15 +100,15 @@ export class ZoneAcmeKeysComponent {
     if (!confirm(`Supprimer la clé ACME « ${key.name} » ?`)) return;
     try {
       await this.acmeKeysSvc.deleteZoneAcmeKey(this.store.zoneId, key.id);
-      this.zoneAcmeKeys.update((keys) => keys.filter((k) => k.id !== key.id));
+      this.zoneAcmeKeys.update(keys => keys.filter(k => k.id !== key.id));
     } catch {
-      this.acmeKeysError.set("ZONE_DETAIL.ACME_KEY_DELETE_ERROR");
+      this.acmeKeysError.set('ZONE_DETAIL.ACME_KEY_DELETE_ERROR');
     }
   }
 
   openAcmeEditModal(key: AcmeApiKey): void {
     this.editingAcmeKey.set(key);
-    this.acmeEditModel.set({ name: key.name, comment: key.comment ?? "" });
+    this.acmeEditModel.set({ name: key.name, comment: key.comment ?? '' });
     this.acmeEditError.set(null);
   }
 
@@ -120,11 +124,16 @@ export class ZoneAcmeKeysComponent {
       this.acmeEditError.set(null);
       try {
         const { name, comment } = this.acmeEditModel();
-        const updated = await this.acmeKeysSvc.updateZoneAcmeKey(this.store.zoneId, key.id, name, comment.trim() || null);
-        this.zoneAcmeKeys.update((keys) => keys.map((k) => (k.id === updated.id ? updated : k)));
+        const updated = await this.acmeKeysSvc.updateZoneAcmeKey(
+          this.store.zoneId,
+          key.id,
+          name,
+          comment.trim() || null
+        );
+        this.zoneAcmeKeys.update(keys => keys.map(k => (k.id === updated.id ? updated : k)));
         this.editingAcmeKey.set(null);
       } catch {
-        this.acmeEditError.set("ZONE_DETAIL.ACME_KEY_EDIT_ERROR");
+        this.acmeEditError.set('ZONE_DETAIL.ACME_KEY_EDIT_ERROR');
       } finally {
         this.isEditingAcmeKey.set(false);
       }

@@ -34,8 +34,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 _PDNS_GITHUB_BASE = (
-    "https://raw.githubusercontent.com/PowerDNS/pdns/refs/heads/master"
-    "/modules/gmysqlbackend/"
+    "https://raw.githubusercontent.com/PowerDNS/pdns/refs/heads/master/modules/gmysqlbackend/"
 )
 
 # Default local candidates when --schema is not provided.
@@ -52,9 +51,7 @@ def _parse_sql_statements(sql: str) -> list[str]:
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Initialize the PowerDNS MariaDB schema."
-    )
+    parser = argparse.ArgumentParser(description="Initialize the PowerDNS MariaDB schema.")
     parser.add_argument(
         "--host",
         default=os.getenv("MARIADB_HOST", None),

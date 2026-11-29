@@ -53,7 +53,7 @@ async def soa_sync_check(zone: dict[str, Any]) -> dict[str, Any]:
     raw = await asyncio.gather(*[_query_ns_serial(ns, zone_name) for ns in ns_names])
 
     nameservers = []
-    for ns, result in zip(ns_names, raw):
+    for ns, result in zip(ns_names, raw, strict=True):
         serial: int | None = result.get("serial")
         if serial is None:
             ns_status = "error"
@@ -101,9 +101,7 @@ def _check_spf(apex_txt: list[str]) -> dict[str, Any]:
         return {
             "status": "error",
             "record": spf[0],
-            "details": (
-                f"{len(spf)} SPF records found — only one is allowed (RFC 7208)."
-            ),
+            "details": (f"{len(spf)} SPF records found — only one is allowed (RFC 7208)."),
         }
     record = spf[0]
     if "-all" in record:
@@ -117,8 +115,7 @@ def _check_spf(apex_txt: list[str]) -> dict[str, Any]:
             "status": "warning",
             "record": record,
             "details": (
-                "Soft fail (~all): unauthorised senders are accepted but tagged. "
-                "Consider -all."
+                "Soft fail (~all): unauthorised senders are accepted but tagged. Consider -all."
             ),
         }
     if "?all" in record:
@@ -163,9 +160,7 @@ def _check_dmarc(dmarc_txt: list[str]) -> dict[str, Any]:
         detail = "Moderate policy (quarantine): non-compliant messages go to spam."
     elif policy == "none":
         status = "warning"
-        detail = (
-            "Monitoring only (p=none): no enforcement. Upgrade to quarantine or reject."
-        )
+        detail = "Monitoring only (p=none): no enforcement. Upgrade to quarantine or reject."
     else:
         return {
             "status": "error",
@@ -176,9 +171,7 @@ def _check_dmarc(dmarc_txt: list[str]) -> dict[str, Any]:
 
     extras = []
     if not has_rua:
-        extras.append(
-            "No rua= reporting address — you will not receive aggregate reports."
-        )
+        extras.append("No rua= reporting address — you will not receive aggregate reports.")
         if status == "ok":
             status = "warning"
     if has_ruf:

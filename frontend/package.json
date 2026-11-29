@@ -6,7 +6,9 @@
     "start": "ng serve --host 0.0.0.0",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "prettier": "prettier --write \"src/**/*.{ts,html,css,json}\"",
+    "prettier:check": "prettier --check \"src/**/*.{ts,html,css,json}\""
   },
   "private": true,
   "packageManager": "npm@11.11.0",

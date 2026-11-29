@@ -1,38 +1,54 @@
 <div class="d-flex align-items-center mb-4">
   <a routerLink="/zones" class="btn btn-sm btn-outline-secondary me-3">
-    <i class="bi bi-arrow-left me-1"></i>{{ "COMMON.BACK" | translate }}
+    <i class="bi bi-arrow-left me-1"></i>{{ 'COMMON.BACK' | translate }}
   </a>
   <div>
     <h2 class="h4 mb-0 fw-bold">
-      <i class="bi bi-person-gear me-2 text-primary"></i>{{ "PROFILE.TITLE" | translate }}
+      <i class="bi bi-person-gear me-2 text-primary"></i>{{ 'PROFILE.TITLE' | translate }}
     </h2>
-    <p class="text-muted small mb-0">{{ "PROFILE.SUBTITLE" | translate }}</p>
+    <p class="text-muted small mb-0">{{ 'PROFILE.SUBTITLE' | translate }}</p>
   </div>
 </div>
 
 <!-- ── Tabs ─────────────────────────────────────────────────────────────────── -->
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'info'" (click)="activeTab.set('info')">
-      <i class="bi bi-person-circle me-1"></i>{{ "PROFILE.TAB_INFO" | translate }}
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'info'"
+      (click)="activeTab.set('info')"
+    >
+      <i class="bi bi-person-circle me-1"></i>{{ 'PROFILE.TAB_INFO' | translate }}
     </button>
   </li>
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'appearance'" (click)="activeTab.set('appearance')">
-      <i class="bi bi-palette me-1"></i>{{ "PROFILE.TAB_APPEARANCE" | translate }}
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'appearance'"
+      (click)="activeTab.set('appearance')"
+    >
+      <i class="bi bi-palette me-1"></i>{{ 'PROFILE.TAB_APPEARANCE' | translate }}
     </button>
   </li>
   @if (!auth.currentUser()?.is_oidc) {
     <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab() === 'password'" (click)="activeTab.set('password')">
-        <i class="bi bi-shield-lock me-1"></i>{{ "PROFILE.TAB_PASSWORD" | translate }}
+      <button
+        class="nav-link"
+        [class.active]="activeTab() === 'password'"
+        (click)="activeTab.set('password')"
+      >
+        <i class="bi bi-shield-lock me-1"></i>{{ 'PROFILE.TAB_PASSWORD' | translate }}
       </button>
     </li>
   }
   @if (appInfoSvc.apiKeysEnabled()) {
     <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab() === 'apikeys'" (click)="activeTab.set('apikeys')">
-        <i class="bi bi-key me-1"></i>{{ "PROFILE.TAB_TOKENS" | translate }}
+      <button
+        class="nav-link"
+        [class.active]="activeTab() === 'apikeys'"
+        (click)="activeTab.set('apikeys')"
+      >
+        <i class="bi bi-key me-1"></i>{{ 'PROFILE.TAB_TOKENS' | translate }}
         @if (keys().length > 0) {
           <span class="badge bg-secondary ms-1">{{ keys().length }}</span>
         }
@@ -50,24 +66,25 @@
 </ul>
 
 <!-- ══ Tab: Information & About ════════════════════════════════════════════ -->
-@if (activeTab() === "info") {
+@if (activeTab() === 'info') {
   <div class="row g-4">
     <div class="col-12 col-lg-5">
       <div class="card shadow-sm h-100">
         <div class="card-header py-3">
           <h5 class="mb-0 fw-semibold">
-            <i class="bi bi-person-circle me-2 text-primary"></i>{{ "PROFILE.INFO_TITLE" | translate }}
+            <i class="bi bi-person-circle me-2 text-primary"></i
+            >{{ 'PROFILE.INFO_TITLE' | translate }}
           </h5>
         </div>
         <div class="card-body">
           <dl class="row mb-0">
-            <dt class="col-5 text-muted fw-normal">{{ "PROFILE.USER" | translate }}</dt>
+            <dt class="col-5 text-muted fw-normal">{{ 'PROFILE.USER' | translate }}</dt>
             <dd class="col-7 fw-semibold">{{ auth.currentUser()?.username }}</dd>
 
-            <dt class="col-5 text-muted fw-normal">{{ "PROFILE.EMAIL" | translate }}</dt>
-            <dd class="col-7">{{ auth.currentUser()?.email ?? "—" }}</dd>
+            <dt class="col-5 text-muted fw-normal">{{ 'PROFILE.EMAIL' | translate }}</dt>
+            <dd class="col-7">{{ auth.currentUser()?.email ?? '—' }}</dd>
 
-            <dt class="col-5 text-muted fw-normal">{{ "PROFILE.AUTH" | translate }}</dt>
+            <dt class="col-5 text-muted fw-normal">{{ 'PROFILE.AUTH' | translate }}</dt>
             <dd class="col-7">
               @if (auth.currentUser()?.is_oidc) {
                 <span class="badge bg-info">SSO / OIDC</span>
@@ -77,17 +94,18 @@
             </dd>
 
             @if (auth.isAdmin()) {
-              <dt class="col-5 text-muted fw-normal">{{ "PROFILE.ROLE" | translate }}</dt>
+              <dt class="col-5 text-muted fw-normal">{{ 'PROFILE.ROLE' | translate }}</dt>
               <dd class="col-7">
                 <span class="badge bg-danger-subtle text-danger-emphasis">
-                  <i class="bi bi-shield-fill me-1"></i>{{ "PROFILE.ROLE_ADMIN" | translate }}
+                  <i class="bi bi-shield-fill me-1"></i>{{ 'PROFILE.ROLE_ADMIN' | translate }}
                 </span>
               </dd>
             } @else if (auth.isAcmeCreator()) {
-              <dt class="col-5 text-muted fw-normal">{{ "PROFILE.ROLE" | translate }}</dt>
+              <dt class="col-5 text-muted fw-normal">{{ 'PROFILE.ROLE' | translate }}</dt>
               <dd class="col-7">
                 <span class="badge bg-warning-subtle text-warning-emphasis">
-                  <i class="bi bi-person-gear me-1"></i>{{ "PROFILE.ROLE_ACCOUNT_ADMIN" | translate }}
+                  <i class="bi bi-person-gear me-1"></i
+                  >{{ 'PROFILE.ROLE_ACCOUNT_ADMIN' | translate }}
                 </span>
               </dd>
             }
@@ -100,15 +118,18 @@
       <div class="card shadow-sm h-100">
         <div class="card-header py-3">
           <h5 class="mb-0 fw-semibold">
-            <i class="bi bi-info-circle me-2 text-primary"></i>{{ "PROFILE.ABOUT_TITLE" | translate }}
+            <i class="bi bi-info-circle me-2 text-primary"></i
+            >{{ 'PROFILE.ABOUT_TITLE' | translate }}
           </h5>
         </div>
         <div class="card-body">
           <dl class="row mb-3">
-            <dt class="col-5 col-md-4 text-muted fw-normal">{{ "PROFILE.APPLICATION" | translate }}</dt>
+            <dt class="col-5 col-md-4 text-muted fw-normal">
+              {{ 'PROFILE.APPLICATION' | translate }}
+            </dt>
             <dd class="col-7 col-md-8 fw-semibold">PowerDNS UI</dd>
 
-            <dt class="col-5 col-md-4 text-muted fw-normal">{{ "PROFILE.VERSION" | translate }}</dt>
+            <dt class="col-5 col-md-4 text-muted fw-normal">{{ 'PROFILE.VERSION' | translate }}</dt>
             <dd class="col-7 col-md-8">
               @if (appInfoSvc.appInfo()) {
                 <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace">
@@ -119,16 +140,16 @@
               }
             </dd>
 
-            <dt class="col-5 col-md-4 text-muted fw-normal">{{ "PROFILE.UPDATE" | translate }}</dt>
+            <dt class="col-5 col-md-4 text-muted fw-normal">{{ 'PROFILE.UPDATE' | translate }}</dt>
             <dd class="col-7 col-md-8">
               @if (!appInfoSvc.releaseCheckDone()) {
                 <span class="text-muted small">
                   <span class="spinner-border spinner-border-sm me-1" role="status"></span
-                  >{{ "PROFILE.CHECKING" | translate }}
+                  >{{ 'PROFILE.CHECKING' | translate }}
                 </span>
               } @else if (!appInfoSvc.latestRelease()) {
                 <span class="text-muted small"
-                  ><i class="bi bi-dash me-1"></i>{{ "PROFILE.NOT_AVAILABLE" | translate }}</span
+                  ><i class="bi bi-dash me-1"></i>{{ 'PROFILE.NOT_AVAILABLE' | translate }}</span
                 >
               } @else if (appInfoSvc.updateAvailable()) {
                 <a
@@ -137,19 +158,27 @@
                   rel="noopener"
                   class="badge bg-warning-subtle text-warning-emphasis text-decoration-none"
                 >
-                  <i class="bi bi-arrow-up-circle-fill me-1"></i>{{ appInfoSvc.latestRelease()!.tag_name }} available
+                  <i class="bi bi-arrow-up-circle-fill me-1"></i
+                  >{{ appInfoSvc.latestRelease()!.tag_name }} available
                 </a>
               } @else {
                 <span class="badge bg-success-subtle text-success-emphasis">
-                  <i class="bi bi-check-circle-fill me-1"></i>{{ "PROFILE.UP_TO_DATE" | translate }}
+                  <i class="bi bi-check-circle-fill me-1"></i>{{ 'PROFILE.UP_TO_DATE' | translate }}
                 </span>
               }
             </dd>
 
-            <dt class="col-5 col-md-4 text-muted fw-normal">{{ "PROFILE.SOURCE_CODE" | translate }}</dt>
+            <dt class="col-5 col-md-4 text-muted fw-normal">
+              {{ 'PROFILE.SOURCE_CODE' | translate }}
+            </dt>
             <dd class="col-7 col-md-8">
               @if (appInfoSvc.appInfo()) {
-                <a [href]="appInfoSvc.appInfo()!.github" target="_blank" rel="noopener" class="text-decoration-none">
+                <a
+                  [href]="appInfoSvc.appInfo()!.github"
+                  target="_blank"
+                  rel="noopener"
+                  class="text-decoration-none"
+                >
                   <i class="bi bi-github me-1"></i>{{ appInfoSvc.appInfo()!.github_repository }}
                 </a>
               } @else {
@@ -164,17 +193,18 @@
 }
 
 <!-- ══ Tab: Appearance & Language ══════════════════════════════════════════ -->
-@if (activeTab() === "appearance") {
+@if (activeTab() === 'appearance') {
   <div class="row g-4">
     <div class="col-12 col-lg-6">
       <div class="card shadow-sm">
         <div class="card-header py-3">
           <h5 class="mb-0 fw-semibold">
-            <i class="bi bi-palette me-2 text-primary"></i>{{ "PROFILE.APPEARANCE_TITLE" | translate }}
+            <i class="bi bi-palette me-2 text-primary"></i
+            >{{ 'PROFILE.APPEARANCE_TITLE' | translate }}
           </h5>
         </div>
         <div class="card-body">
-          <p class="text-muted small mb-3">{{ "PROFILE.APPEARANCE_HELP" | translate }}</p>
+          <p class="text-muted small mb-3">{{ 'PROFILE.APPEARANCE_HELP' | translate }}</p>
           <div class="d-flex gap-3 flex-wrap">
             @for (t of themes; track t.value) {
               <button
@@ -195,7 +225,8 @@
       <div class="card shadow-sm">
         <div class="card-header py-3">
           <h5 class="mb-0 fw-semibold">
-            <i class="bi bi-translate me-2 text-primary"></i>{{ "PROFILE.LANGUAGE_TITLE" | translate }}
+            <i class="bi bi-translate me-2 text-primary"></i
+            >{{ 'PROFILE.LANGUAGE_TITLE' | translate }}
           </h5>
         </div>
         <div class="card-body">
@@ -235,18 +266,19 @@
 }
 
 <!-- ══ Tab: Change Password ════════════════════════════════════════════════ -->
-@if (activeTab() === "password" && !auth.currentUser()?.is_oidc) {
+@if (activeTab() === 'password' && !auth.currentUser()?.is_oidc) {
   <div class="card shadow-sm">
     <div class="card-header py-3">
       <h5 class="mb-0 fw-semibold">
-        <i class="bi bi-shield-lock me-2 text-primary"></i>{{ "PROFILE.CHANGE_PASSWORD_TITLE" | translate }}
+        <i class="bi bi-shield-lock me-2 text-primary"></i
+        >{{ 'PROFILE.CHANGE_PASSWORD_TITLE' | translate }}
       </h5>
     </div>
     <div class="card-body">
       @if (passwordSuccess()) {
         <div class="alert alert-success d-flex align-items-center gap-2 py-2">
           <i class="bi bi-check-circle-fill"></i>
-          <span>{{ "PROFILE.PASSWORD_CHANGED" | translate }}</span>
+          <span>{{ 'PROFILE.PASSWORD_CHANGED' | translate }}</span>
         </div>
       }
       @if (passwordError()) {
@@ -259,18 +291,22 @@
         <div class="row g-3">
           <div class="col-12 col-md-4">
             <label class="form-label fw-medium">
-              {{ "PROFILE.CURRENT_PASSWORD" | translate }} <span class="text-danger">*</span>
+              {{ 'PROFILE.CURRENT_PASSWORD' | translate }} <span class="text-danger">*</span>
             </label>
             <input
               type="password"
               class="form-control"
               [class.is-invalid]="
-                passwordForm.current_password().touched() && passwordForm.current_password().errors().length
+                passwordForm.current_password().touched() &&
+                passwordForm.current_password().errors().length
               "
               autocomplete="current-password"
               [formField]="passwordForm.current_password"
             />
-            @if (passwordForm.current_password().touched() && passwordForm.current_password().errors().length) {
+            @if (
+              passwordForm.current_password().touched() &&
+              passwordForm.current_password().errors().length
+            ) {
               <div class="invalid-feedback">
                 {{ passwordForm.current_password().errors()[0].message | translate }}
               </div>
@@ -278,16 +314,20 @@
           </div>
           <div class="col-12 col-md-4">
             <label class="form-label fw-medium">
-              {{ "PROFILE.NEW_PASSWORD" | translate }} <span class="text-danger">*</span>
+              {{ 'PROFILE.NEW_PASSWORD' | translate }} <span class="text-danger">*</span>
             </label>
             <input
               type="password"
               class="form-control"
-              [class.is-invalid]="passwordForm.new_password().touched() && passwordForm.new_password().errors().length"
+              [class.is-invalid]="
+                passwordForm.new_password().touched() && passwordForm.new_password().errors().length
+              "
               autocomplete="new-password"
               [formField]="passwordForm.new_password"
             />
-            @if (passwordForm.new_password().touched() && passwordForm.new_password().errors().length) {
+            @if (
+              passwordForm.new_password().touched() && passwordForm.new_password().errors().length
+            ) {
               <div class="invalid-feedback">
                 {{ passwordForm.new_password().errors()[0].message | translate }}
               </div>
@@ -299,18 +339,22 @@
           </div>
           <div class="col-12 col-md-4">
             <label class="form-label fw-medium">
-              {{ "PROFILE.CONFIRM_NEW_PASSWORD" | translate }} <span class="text-danger">*</span>
+              {{ 'PROFILE.CONFIRM_NEW_PASSWORD' | translate }} <span class="text-danger">*</span>
             </label>
             <input
               type="password"
               class="form-control"
               [class.is-invalid]="
-                passwordForm.confirm_password().touched() && passwordForm.confirm_password().errors().length
+                passwordForm.confirm_password().touched() &&
+                passwordForm.confirm_password().errors().length
               "
               autocomplete="new-password"
               [formField]="passwordForm.confirm_password"
             />
-            @if (passwordForm.confirm_password().touched() && passwordForm.confirm_password().errors().length) {
+            @if (
+              passwordForm.confirm_password().touched() &&
+              passwordForm.confirm_password().errors().length
+            ) {
               <div class="invalid-feedback">
                 {{ passwordForm.confirm_password().errors()[0].message | translate }}
               </div>
@@ -318,11 +362,15 @@
           </div>
         </div>
         <div class="mt-3">
-          <button type="submit" class="btn btn-primary" [disabled]="isChangingPassword() || passwordForm().invalid()">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isChangingPassword() || passwordForm().invalid()"
+          >
             @if (isChangingPassword()) {
               <span class="spinner-border spinner-border-sm me-2" role="status"></span>
             }
-            <i class="bi bi-check-lg me-1"></i>{{ "COMMON.SAVE_CHANGES" | translate }}
+            <i class="bi bi-check-lg me-1"></i>{{ 'COMMON.SAVE_CHANGES' | translate }}
           </button>
         </div>
       </form>
@@ -331,9 +379,9 @@
 }
 
 <!-- ══ Tab: Personal Access Tokens (PAT) ═══════════════════════════════════ -->
-@if (activeTab() === "apikeys" && appInfoSvc.apiKeysEnabled()) {
+@if (activeTab() === 'apikeys' && appInfoSvc.apiKeysEnabled()) {
   <div class="d-flex align-items-center justify-content-between mb-3">
-    <p class="text-muted small mb-0">{{ "TOKENS.SUBTITLE" | translate }}</p>
+    <p class="text-muted small mb-0">{{ 'TOKENS.SUBTITLE' | translate }}</p>
     <div class="d-flex gap-2">
       @if (appInfoSvc.swaggerEnabled()) {
         <a href="/api/docs" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
@@ -341,7 +389,7 @@
         </a>
       }
       <button class="btn btn-primary btn-sm" (click)="openCreateModal()">
-        <i class="bi bi-plus-lg me-1"></i>{{ "TOKENS.NEW_TOKEN" | translate }}
+        <i class="bi bi-plus-lg me-1"></i>{{ 'TOKENS.NEW_TOKEN' | translate }}
       </button>
     </div>
   </div>
@@ -351,7 +399,7 @@
       <i class="bi bi-exclamation-triangle-fill"></i>
       <span>{{ keysError() | translate }}</span>
       <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadApiKeys()">
-        {{ "COMMON.RETRY" | translate }}
+        {{ 'COMMON.RETRY' | translate }}
       </button>
     </div>
   }
@@ -359,7 +407,7 @@
   @if (expiredKeysCount() > 0) {
     <div class="alert alert-warning d-flex align-items-center gap-2 py-2">
       <i class="bi bi-exclamation-triangle-fill"></i>
-      <span>{{ "TOKENS.EXPIRED_WARNING" | translate: { count: expiredKeysCount() } }}</span>
+      <span>{{ 'TOKENS.EXPIRED_WARNING' | translate: { count: expiredKeysCount() } }}</span>
     </div>
   }
 
@@ -368,24 +416,24 @@
       @if (isLoadingKeys()) {
         <div class="text-center py-4">
           <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0 small">{{ "TOKENS.LOADING" | translate }}</p>
+          <p class="text-muted mt-2 mb-0 small">{{ 'TOKENS.LOADING' | translate }}</p>
         </div>
       } @else if (keys().length === 0) {
         <div class="text-center py-4">
           <i class="bi bi-key text-muted" style="font-size: 2rem"></i>
-          <p class="text-muted mt-2 mb-0 small">{{ "TOKENS.NO_TOKENS" | translate }}</p>
-          <p class="text-muted small">{{ "TOKENS.NO_TOKENS_HELP" | translate }}</p>
+          <p class="text-muted mt-2 mb-0 small">{{ 'TOKENS.NO_TOKENS' | translate }}</p>
+          <p class="text-muted small">{{ 'TOKENS.NO_TOKENS_HELP' | translate }}</p>
         </div>
       } @else {
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th>{{ "COMMON.NAME" | translate }}</th>
-              <th>{{ "TOKENS.COL_PREFIX" | translate }}</th>
-              <th>{{ "TOKENS.COMMENT" | translate }}</th>
-              <th>{{ "TOKENS.COL_CREATED" | translate }}</th>
-              <th>{{ "TOKENS.COL_EXPIRES" | translate }}</th>
-              <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+              <th>{{ 'COMMON.NAME' | translate }}</th>
+              <th>{{ 'TOKENS.COL_PREFIX' | translate }}</th>
+              <th>{{ 'TOKENS.COMMENT' | translate }}</th>
+              <th>{{ 'TOKENS.COL_CREATED' | translate }}</th>
+              <th>{{ 'TOKENS.COL_EXPIRES' | translate }}</th>
+              <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -400,16 +448,19 @@
                     <span class="fst-italic text-muted">—</span>
                   }
                 </td>
-                <td class="small text-muted">{{ key.created_at | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td class="small text-muted">{{ key.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td class="small">
                   @if (key.is_expired) {
                     <span class="badge bg-danger">
-                      <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ "TOKENS.STATUS_EXPIRED" | translate }}
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i
+                      >{{ 'TOKENS.STATUS_EXPIRED' | translate }}
                     </span>
                   } @else if (key.expires_at) {
-                    <span class="text-muted">{{ key.expires_at | date: "dd/MM/yyyy HH:mm" }}</span>
+                    <span class="text-muted">{{ key.expires_at | date: 'dd/MM/yyyy HH:mm' }}</span>
                   } @else {
-                    <span class="text-muted fst-italic">{{ "TOKENS.DURATION_UNLIMITED" | translate }}</span>
+                    <span class="text-muted fst-italic">{{
+                      'TOKENS.DURATION_UNLIMITED' | translate
+                    }}</span>
                   }
                 </td>
                 <td class="text-end">
@@ -447,7 +498,7 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-key me-2 text-primary"></i>{{ "TOKENS.CREATE_TITLE" | translate }}
+            <i class="bi bi-key me-2 text-primary"></i>{{ 'TOKENS.CREATE_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeCreateModal()"></button>
         </div>
@@ -460,24 +511,28 @@
 
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "COMMON.NAME" | translate }} <span class="text-danger">*</span></label
+                >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
+                [class.is-invalid]="
+                  createForm.name().touched() && createForm.name().errors().length
+                "
                 placeholder="traefik-prod"
                 [formField]="createForm.name"
               />
               @if (createForm.name().touched() && createForm.name().errors().length) {
-                <div class="invalid-feedback">{{ createForm.name().errors()[0].message | translate }}</div>
+                <div class="invalid-feedback">
+                  {{ createForm.name().errors()[0].message | translate }}
+                </div>
               }
-              <div class="form-text">{{ "TOKENS.NAME_HELP" | translate }}</div>
+              <div class="form-text">{{ 'TOKENS.NAME_HELP' | translate }}</div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-medium">
-                {{ "TOKENS.SECRET" | translate }}
-                <span class="text-muted small">{{ "TOKENS.SECRET_OPTIONAL" | translate }}</span>
+                {{ 'TOKENS.SECRET' | translate }}
+                <span class="text-muted small">{{ 'TOKENS.SECRET_OPTIONAL' | translate }}</span>
               </label>
               <input
                 type="text"
@@ -485,21 +540,21 @@
                 [placeholder]="'TOKENS.SECRET_PLACEHOLDER' | translate"
                 [formField]="createForm.secret"
               />
-              <div class="form-text">{{ "TOKENS.SECRET_HELP" | translate }}</div>
+              <div class="form-text">{{ 'TOKENS.SECRET_HELP' | translate }}</div>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ "TOKENS.DURATION_LABEL" | translate }}</label>
+              <label class="form-label fw-medium">{{ 'TOKENS.DURATION_LABEL' | translate }}</label>
               <select class="form-select" [formField]="createForm.duration">
                 @for (opt of durationOptions; track opt.value) {
                   <option [value]="opt.value">{{ opt.label | translate }}</option>
                 }
               </select>
-              <div class="form-text">{{ "TOKENS.DURATION_HELP" | translate }}</div>
+              <div class="form-text">{{ 'TOKENS.DURATION_HELP' | translate }}</div>
             </div>
             <div class="mb-0">
               <label class="form-label fw-medium">
-                {{ "TOKENS.COMMENT" | translate }}
-                <span class="text-muted small">{{ "TOKENS.COMMENT_OPTIONAL" | translate }}</span>
+                {{ 'TOKENS.COMMENT' | translate }}
+                <span class="text-muted small">{{ 'TOKENS.COMMENT_OPTIONAL' | translate }}</span>
               </label>
               <textarea
                 class="form-control"
@@ -507,12 +562,12 @@
                 [placeholder]="'TOKENS.COMMENT_PLACEHOLDER' | translate"
                 [formField]="createForm.comment"
               ></textarea>
-              <div class="form-text">{{ "TOKENS.COMMENT_HELP" | translate }}</div>
+              <div class="form-text">{{ 'TOKENS.COMMENT_HELP' | translate }}</div>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               type="button"
@@ -523,7 +578,7 @@
               @if (isCreating()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.CREATE" | translate }}
+              {{ 'COMMON.CREATE' | translate }}
             </button>
           </div>
         </form>
@@ -540,27 +595,36 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-key me-2 text-success"></i>{{ "TOKENS.TOKEN_CREATED_TITLE" | translate }}
+            <i class="bi bi-key me-2 text-success"></i
+            >{{ 'TOKENS.TOKEN_CREATED_TITLE' | translate }}
           </h5>
         </div>
         <div class="modal-body">
           <div class="alert alert-warning py-2 small">
-            <i class="bi bi-exclamation-triangle me-1"></i>{{ "TOKENS.TOKEN_ONCE_WARNING" | translate }}
+            <i class="bi bi-exclamation-triangle me-1"></i
+            >{{ 'TOKENS.TOKEN_ONCE_WARNING' | translate }}
           </div>
-          <label class="form-label fw-medium">{{ "TOKENS.YOUR_TOKEN" | translate }}</label>
+          <label class="form-label fw-medium">{{ 'TOKENS.YOUR_TOKEN' | translate }}</label>
           <div class="input-group">
-            <input type="text" class="form-control font-monospace" [value]="createdKey()" readonly />
+            <input
+              type="text"
+              class="form-control font-monospace"
+              [value]="createdKey()"
+              readonly
+            />
             <button class="btn btn-outline-secondary" type="button" (click)="copyKey()">
               <i class="bi" [class]="copied() ? 'bi-check-lg text-success' : 'bi-clipboard'"></i>
             </button>
           </div>
-          <div class="form-text mt-2">{{ "TOKENS.API_CREDENTIALS_HINT" | translate }}</div>
+          <div class="form-text mt-2">{{ 'TOKENS.API_CREDENTIALS_HINT' | translate }}</div>
           <pre class="mt-2 p-2 rounded bg-body-secondary small font-monospace">
-curl -H "Authorization: Bearer {{ createdKey() }}" https://&lt;your-powerdns-ui-url&gt;/api/zones</pre>
+curl -H "Authorization: Bearer {{
+              createdKey()
+            }}" https://&lt;your-powerdns-ui-url&gt;/api/zones</pre>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-primary" (click)="closeCreatedKeyModal()">
-            {{ "COMMON.CLOSE" | translate }}
+            {{ 'COMMON.CLOSE' | translate }}
           </button>
         </div>
       </div>
@@ -576,7 +640,7 @@ curl -H "Authorization: Bearer {{ createdKey() }}" https://&lt;your-powerdns-ui-
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-pencil me-2 text-primary"></i>{{ "TOKENS.EDIT_TITLE" | translate }}
+            <i class="bi bi-pencil me-2 text-primary"></i>{{ 'TOKENS.EDIT_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeEditModal()"></button>
         </div>
@@ -588,8 +652,8 @@ curl -H "Authorization: Bearer {{ createdKey() }}" https://&lt;your-powerdns-ui-
             }
             <div class="mb-1">
               <label class="form-label fw-medium">
-                {{ "TOKENS.COMMENT" | translate }}
-                <span class="text-muted small">{{ "TOKENS.COMMENT_OPTIONAL" | translate }}</span>
+                {{ 'TOKENS.COMMENT' | translate }}
+                <span class="text-muted small">{{ 'TOKENS.COMMENT_OPTIONAL' | translate }}</span>
               </label>
               <textarea
                 class="form-control"
@@ -597,18 +661,23 @@ curl -H "Authorization: Bearer {{ createdKey() }}" https://&lt;your-powerdns-ui-
                 [placeholder]="'TOKENS.COMMENT_PLACEHOLDER' | translate"
                 [formField]="editForm.comment"
               ></textarea>
-              <div class="form-text">{{ "TOKENS.COMMENT_HELP" | translate }}</div>
+              <div class="form-text">{{ 'TOKENS.COMMENT_HELP' | translate }}</div>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
-            <button type="button" class="btn btn-primary" (click)="onEditKey()" [disabled]="isEditing()">
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="onEditKey()"
+              [disabled]="isEditing()"
+            >
               @if (isEditing()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.SAVE_CHANGES" | translate }}
+              {{ 'COMMON.SAVE_CHANGES' | translate }}
             </button>
           </div>
         </form>

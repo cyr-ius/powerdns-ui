@@ -1,19 +1,19 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
     <h2 class="h4 mb-0 fw-bold">
-      <i class="bi bi-collection me-2 text-primary"></i>{{ "CATALOGUES.TITLE" | translate }}
+      <i class="bi bi-collection me-2 text-primary"></i>{{ 'CATALOGUES.TITLE' | translate }}
     </h2>
     <p class="text-muted small mb-0">
-      {{ "CATALOGUES.SUBTITLE" | translate: { count: catalogues().length + consumers().length } }}
+      {{ 'CATALOGUES.SUBTITLE' | translate: { count: catalogues().length + consumers().length } }}
     </p>
   </div>
-  @if (activeTab() === "producer") {
+  @if (activeTab() === 'producer') {
     <button class="btn btn-primary" (click)="openCreateModal()">
-      <i class="bi bi-plus-lg me-1"></i>{{ "CATALOGUES.NEW_CATALOG" | translate }}
+      <i class="bi bi-plus-lg me-1"></i>{{ 'CATALOGUES.NEW_CATALOG' | translate }}
     </button>
   } @else {
     <button class="btn btn-primary" (click)="openCreateConsumerModal()">
-      <i class="bi bi-plus-lg me-1"></i>{{ "CATALOGUES.NEW_CONSUMER" | translate }}
+      <i class="bi bi-plus-lg me-1"></i>{{ 'CATALOGUES.NEW_CONSUMER' | translate }}
     </button>
   }
 </div>
@@ -21,27 +21,35 @@
 <!-- Tab selector -->
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'producer'" (click)="activeTab.set('producer')">
-      <i class="bi bi-broadcast me-2"></i>{{ "CATALOGUES.TAB_PRODUCER" | translate }}
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'producer'"
+      (click)="activeTab.set('producer')"
+    >
+      <i class="bi bi-broadcast me-2"></i>{{ 'CATALOGUES.TAB_PRODUCER' | translate }}
       <span class="badge bg-secondary ms-2">{{ catalogues().length }}</span>
     </button>
   </li>
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'consumer'" (click)="activeTab.set('consumer')">
-      <i class="bi bi-reception-4 me-2"></i>{{ "CATALOGUES.TAB_CONSUMER" | translate }}
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'consumer'"
+      (click)="activeTab.set('consumer')"
+    >
+      <i class="bi bi-reception-4 me-2"></i>{{ 'CATALOGUES.TAB_CONSUMER' | translate }}
       <span class="badge bg-secondary ms-2">{{ consumers().length }}</span>
     </button>
   </li>
 </ul>
 
 <!-- ── Producer tab ────────────────────────────────────────────────────────── -->
-@if (activeTab() === "producer") {
+@if (activeTab() === 'producer') {
   @if (error()) {
     <div class="alert alert-danger d-flex align-items-center gap-2">
       <i class="bi bi-exclamation-triangle-fill"></i>
       <span>{{ error() }}</span>
       <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadCatalogues()">
-        {{ "COMMON.RETRY" | translate }}
+        {{ 'COMMON.RETRY' | translate }}
       </button>
     </div>
   }
@@ -51,19 +59,21 @@
     <div class="col-12 col-lg-4">
       <div class="card shadow-sm h-100">
         <div class="card-header border-bottom py-3 fw-medium">
-          <i class="bi bi-broadcast me-2 text-primary"></i>{{ "CATALOGUES.PRODUCERS" | translate }}
+          <i class="bi bi-broadcast me-2 text-primary"></i>{{ 'CATALOGUES.PRODUCERS' | translate }}
         </div>
         <div class="card-body p-0">
           @if (isLoading()) {
             <div class="text-center py-5">
               <div class="spinner-border text-primary" role="status"></div>
-              <p class="text-muted mt-2 mb-0 small">{{ "CATALOGUES.LOADING" | translate }}</p>
+              <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.LOADING' | translate }}</p>
             </div>
           } @else if (catalogues().length === 0) {
             <div class="text-center py-5">
               <i class="bi bi-inbox text-muted" style="font-size: 2rem"></i>
-              <p class="text-muted mt-2 mb-0 small">{{ "CATALOGUES.NO_CATALOGS" | translate }}</p>
-              <p class="text-muted small mb-0 px-3">{{ "CATALOGUES.NO_CATALOGS_HELP" | translate }}</p>
+              <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.NO_CATALOGS' | translate }}</p>
+              <p class="text-muted small mb-0 px-3">
+                {{ 'CATALOGUES.NO_CATALOGS_HELP' | translate }}
+              </p>
             </div>
           } @else {
             <ul class="list-group list-group-flush">
@@ -103,7 +113,7 @@
         <div class="card shadow-sm">
           <div class="card-body text-center py-5">
             <i class="bi bi-arrow-left-circle text-muted" style="font-size: 2rem"></i>
-            <p class="text-muted mt-2 mb-0">{{ "CATALOGUES.SELECT_CATALOG" | translate }}</p>
+            <p class="text-muted mt-2 mb-0">{{ 'CATALOGUES.SELECT_CATALOG' | translate }}</p>
           </div>
         </div>
       } @else {
@@ -118,26 +128,26 @@
         <div class="card shadow-sm mb-4">
           <div class="card-header border-bottom py-3 fw-medium">
             <i class="bi bi-list-check me-2 text-success"></i
-            >{{ "CATALOGUES.MEMBERS_OF" | translate: { name: selectedCatalogue()!.name } }}
+            >{{ 'CATALOGUES.MEMBERS_OF' | translate: { name: selectedCatalogue()!.name } }}
           </div>
           <div class="card-body p-0">
             @if (isLoadingMembers()) {
               <div class="text-center py-4">
                 <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                <span class="text-muted ms-2 small">{{ "CATALOGUES.LOADING" | translate }}</span>
+                <span class="text-muted ms-2 small">{{ 'CATALOGUES.LOADING' | translate }}</span>
               </div>
             } @else if (members().length === 0) {
               <div class="text-center py-4">
-                <p class="text-muted small mb-0">{{ "CATALOGUES.NO_MEMBER_ZONES" | translate }}</p>
+                <p class="text-muted small mb-0">{{ 'CATALOGUES.NO_MEMBER_ZONES' | translate }}</p>
               </div>
             } @else {
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th>{{ "COMMON.NAME" | translate }}</th>
-                      <th>{{ "COMMON.TYPE" | translate }}</th>
-                      <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+                      <th>{{ 'COMMON.NAME' | translate }}</th>
+                      <th>{{ 'COMMON.TYPE' | translate }}</th>
+                      <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -145,7 +155,9 @@
                       <tr>
                         <td class="fw-medium">{{ zone.name }}</td>
                         <td>
-                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ zone.kind }}</span>
+                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
+                            zone.kind
+                          }}</span>
                         </td>
                         <td class="text-end">
                           <button
@@ -168,7 +180,8 @@
         <!-- Zones disponibles à ajouter -->
         <div class="card shadow-sm">
           <div class="card-header border-bottom py-3 fw-medium">
-            <i class="bi bi-plus-circle me-2 text-primary"></i>{{ "CATALOGUES.AVAILABLE_ZONES" | translate }}
+            <i class="bi bi-plus-circle me-2 text-primary"></i
+            >{{ 'CATALOGUES.AVAILABLE_ZONES' | translate }}
           </div>
           <div class="card-body p-0">
             @if (isLoadingMembers()) {
@@ -177,16 +190,18 @@
               </div>
             } @else if (nonMembers().length === 0) {
               <div class="text-center py-4">
-                <p class="text-muted small mb-0">{{ "CATALOGUES.ALL_ZONES_MEMBERS" | translate }}</p>
+                <p class="text-muted small mb-0">
+                  {{ 'CATALOGUES.ALL_ZONES_MEMBERS' | translate }}
+                </p>
               </div>
             } @else {
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th>{{ "COMMON.NAME" | translate }}</th>
-                      <th>{{ "COMMON.TYPE" | translate }}</th>
-                      <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+                      <th>{{ 'COMMON.NAME' | translate }}</th>
+                      <th>{{ 'COMMON.TYPE' | translate }}</th>
+                      <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -194,7 +209,9 @@
                       <tr>
                         <td class="fw-medium">{{ zone.name }}</td>
                         <td>
-                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ zone.kind }}</span>
+                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
+                            zone.kind
+                          }}</span>
                         </td>
                         <td class="text-end">
                           <button
@@ -219,20 +236,20 @@
 }
 
 <!-- ── Consumer tab ────────────────────────────────────────────────────────── -->
-@if (activeTab() === "consumer") {
+@if (activeTab() === 'consumer') {
   @if (consumerError()) {
     <div class="alert alert-danger d-flex align-items-center gap-2">
       <i class="bi bi-exclamation-triangle-fill"></i>
       <span>{{ consumerError() }}</span>
       <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadConsumers()">
-        {{ "COMMON.RETRY" | translate }}
+        {{ 'COMMON.RETRY' | translate }}
       </button>
     </div>
   }
 
   <div class="alert alert-info d-flex align-items-start gap-2 mb-4">
     <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
-    <span class="small">{{ "CATALOGUES.CONSUMER_INFO" | translate }}</span>
+    <span class="small">{{ 'CATALOGUES.CONSUMER_INFO' | translate }}</span>
   </div>
 
   <div class="row g-4">
@@ -240,18 +257,19 @@
     <div class="col-12 col-lg-4">
       <div class="card shadow-sm h-100">
         <div class="card-header border-bottom py-3 fw-medium">
-          <i class="bi bi-reception-4 me-2 text-primary"></i>{{ "CATALOGUES.CONSUMERS" | translate }}
+          <i class="bi bi-reception-4 me-2 text-primary"></i
+          >{{ 'CATALOGUES.CONSUMERS' | translate }}
         </div>
         <div class="card-body p-0">
           @if (isLoadingConsumers()) {
             <div class="text-center py-5">
               <div class="spinner-border text-primary" role="status"></div>
-              <p class="text-muted mt-2 mb-0 small">{{ "CATALOGUES.LOADING" | translate }}</p>
+              <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.LOADING' | translate }}</p>
             </div>
           } @else if (consumers().length === 0) {
             <div class="text-center py-5">
               <i class="bi bi-inbox text-muted" style="font-size: 2rem"></i>
-              <p class="text-muted mt-2 mb-0 small">{{ "CATALOGUES.NO_CONSUMERS" | translate }}</p>
+              <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.NO_CONSUMERS' | translate }}</p>
             </div>
           } @else {
             <ul class="list-group list-group-flush">
@@ -271,7 +289,7 @@
                     }
                     @if (consumer.masters && consumer.masters.length > 0) {
                       <div class="text-muted small font-monospace mt-1">
-                        <i class="bi bi-hdd-network me-1"></i>{{ consumer.masters.join(", ") }}
+                        <i class="bi bi-hdd-network me-1"></i>{{ consumer.masters.join(', ') }}
                       </div>
                     }
                   </div>
@@ -296,7 +314,7 @@
         <div class="card shadow-sm">
           <div class="card-body text-center py-5">
             <i class="bi bi-arrow-left-circle text-muted" style="font-size: 2rem"></i>
-            <p class="text-muted mt-2 mb-0">{{ "CATALOGUES.SELECT_CONSUMER" | translate }}</p>
+            <p class="text-muted mt-2 mb-0">{{ 'CATALOGUES.SELECT_CONSUMER' | translate }}</p>
           </div>
         </div>
       } @else {
@@ -308,34 +326,38 @@
         }
 
         <div class="card shadow-sm">
-          <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+          <div
+            class="card-header border-bottom py-3 d-flex align-items-center justify-content-between"
+          >
             <span class="fw-medium">
               <i class="bi bi-list-check me-2 text-success"></i>
-              {{ "CATALOGUES.CONSUMER_MEMBERS_OF" | translate: { name: selectedConsumer()!.name } }}
+              {{ 'CATALOGUES.CONSUMER_MEMBERS_OF' | translate: { name: selectedConsumer()!.name } }}
             </span>
             <span class="badge bg-secondary-subtle text-secondary-emphasis small">
-              <i class="bi bi-lock me-1"></i>{{ "CATALOGUES.READONLY" | translate }}
+              <i class="bi bi-lock me-1"></i>{{ 'CATALOGUES.READONLY' | translate }}
             </span>
           </div>
           <div class="card-body p-0">
             @if (isLoadingConsumerMembers()) {
               <div class="text-center py-4">
                 <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                <span class="text-muted ms-2 small">{{ "CATALOGUES.LOADING" | translate }}</span>
+                <span class="text-muted ms-2 small">{{ 'CATALOGUES.LOADING' | translate }}</span>
               </div>
             } @else if (consumerMembers().length === 0) {
               <div class="text-center py-4">
                 <i class="bi bi-hourglass-split text-muted" style="font-size: 1.5rem"></i>
-                <p class="text-muted small mt-2 mb-0">{{ "CATALOGUES.CONSUMER_NO_MEMBERS" | translate }}</p>
+                <p class="text-muted small mt-2 mb-0">
+                  {{ 'CATALOGUES.CONSUMER_NO_MEMBERS' | translate }}
+                </p>
               </div>
             } @else {
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th>{{ "COMMON.NAME" | translate }}</th>
-                      <th>{{ "COMMON.TYPE" | translate }}</th>
-                      <th>{{ "CATALOGUES.MASTERS" | translate }}</th>
+                      <th>{{ 'COMMON.NAME' | translate }}</th>
+                      <th>{{ 'COMMON.TYPE' | translate }}</th>
+                      <th>{{ 'CATALOGUES.MASTERS' | translate }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -343,10 +365,14 @@
                       <tr>
                         <td class="fw-medium">{{ zone.name }}</td>
                         <td>
-                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ zone.kind }}</span>
+                          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
+                            zone.kind
+                          }}</span>
                         </td>
                         <td class="text-muted small font-monospace">
-                          {{ zone.masters && zone.masters.length > 0 ? zone.masters.join(", ") : "—" }}
+                          {{
+                            zone.masters && zone.masters.length > 0 ? zone.masters.join(', ') : '—'
+                          }}
                         </td>
                       </tr>
                     }
@@ -369,7 +395,8 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-plus-circle me-2 text-primary"></i>{{ "CATALOGUES.CREATE_TITLE" | translate }}
+            <i class="bi bi-plus-circle me-2 text-primary"></i
+            >{{ 'CATALOGUES.CREATE_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeCreateModal()"></button>
         </div>
@@ -381,12 +408,15 @@
             }
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "CATALOGUES.CATALOG_NAME" | translate }} <span class="text-danger">*</span></label
+                >{{ 'CATALOGUES.CATALOG_NAME' | translate }}
+                <span class="text-danger">*</span></label
               >
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
+                [class.is-invalid]="
+                  createForm.name().touched() && createForm.name().errors().length
+                "
                 placeholder="catalog.example.com"
                 [formField]="createForm.name"
               />
@@ -395,20 +425,20 @@
               }
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ "CATALOGUES.NAMESERVERS" | translate }}</label>
+              <label class="form-label fw-medium">{{ 'CATALOGUES.NAMESERVERS' | translate }}</label>
               <input
                 type="text"
                 class="form-control"
                 placeholder="ns1.example.com, ns2.example.com"
                 [formField]="createForm.nameservers"
               />
-              <div class="form-text">{{ "CATALOGUES.NAMESERVERS_HELP" | translate }}</div>
+              <div class="form-text">{{ 'CATALOGUES.NAMESERVERS_HELP' | translate }}</div>
             </div>
             @if (accounts().length > 0) {
               <div class="mb-0">
-                <label class="form-label fw-medium">{{ "COMMON.ACCOUNT" | translate }}</label>
+                <label class="form-label fw-medium">{{ 'COMMON.ACCOUNT' | translate }}</label>
                 <select class="form-select" [formField]="createForm.account">
-                  <option value="">{{ "COMMON.NONE" | translate }}</option>
+                  <option value="">{{ 'COMMON.NONE' | translate }}</option>
                   @for (acc of accounts(); track acc) {
                     <option [value]="acc">{{ acc }}</option>
                   }
@@ -418,7 +448,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               type="button"
@@ -429,7 +459,7 @@
               @if (isCreating()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.CREATE" | translate }}
+              {{ 'COMMON.CREATE' | translate }}
             </button>
           </div>
         </form>
@@ -446,7 +476,8 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-plus-circle me-2 text-primary"></i>{{ "CATALOGUES.CREATE_CONSUMER_TITLE" | translate }}
+            <i class="bi bi-plus-circle me-2 text-primary"></i
+            >{{ 'CATALOGUES.CREATE_CONSUMER_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeCreateConsumerModal()"></button>
         </div>
@@ -458,43 +489,55 @@
             }
             <div class="mb-3">
               <label class="form-label fw-medium">
-                {{ "CATALOGUES.CATALOG_NAME" | translate }} <span class="text-danger">*</span>
+                {{ 'CATALOGUES.CATALOG_NAME' | translate }} <span class="text-danger">*</span>
               </label>
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="createConsumerForm.name().touched() && createConsumerForm.name().errors().length"
+                [class.is-invalid]="
+                  createConsumerForm.name().touched() && createConsumerForm.name().errors().length
+                "
                 placeholder="catalog.example.com"
                 [formField]="createConsumerForm.name"
               />
-              @if (createConsumerForm.name().touched() && createConsumerForm.name().errors().length) {
-                <div class="invalid-feedback">{{ createConsumerForm.name().errors()[0].message }}</div>
+              @if (
+                createConsumerForm.name().touched() && createConsumerForm.name().errors().length
+              ) {
+                <div class="invalid-feedback">
+                  {{ createConsumerForm.name().errors()[0].message }}
+                </div>
               }
-              <div class="form-text">{{ "CATALOGUES.CONSUMER_NAME_HELP" | translate }}</div>
+              <div class="form-text">{{ 'CATALOGUES.CONSUMER_NAME_HELP' | translate }}</div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-medium">
-                {{ "CATALOGUES.MASTER_SERVERS" | translate }} <span class="text-danger">*</span>
+                {{ 'CATALOGUES.MASTER_SERVERS' | translate }} <span class="text-danger">*</span>
               </label>
               <input
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="
-                  createConsumerForm.masters().touched() && createConsumerForm.masters().errors().length
+                  createConsumerForm.masters().touched() &&
+                  createConsumerForm.masters().errors().length
                 "
                 placeholder="192.168.1.1, 192.168.1.2"
                 [formField]="createConsumerForm.masters"
               />
-              @if (createConsumerForm.masters().touched() && createConsumerForm.masters().errors().length) {
-                <div class="invalid-feedback">{{ createConsumerForm.masters().errors()[0].message }}</div>
+              @if (
+                createConsumerForm.masters().touched() &&
+                createConsumerForm.masters().errors().length
+              ) {
+                <div class="invalid-feedback">
+                  {{ createConsumerForm.masters().errors()[0].message }}
+                </div>
               }
-              <div class="form-text">{{ "CATALOGUES.MASTER_SERVERS_HELP" | translate }}</div>
+              <div class="form-text">{{ 'CATALOGUES.MASTER_SERVERS_HELP' | translate }}</div>
             </div>
             @if (accounts().length > 0) {
               <div class="mb-0">
-                <label class="form-label fw-medium">{{ "COMMON.ACCOUNT" | translate }}</label>
+                <label class="form-label fw-medium">{{ 'COMMON.ACCOUNT' | translate }}</label>
                 <select class="form-select" [formField]="createConsumerForm.account">
-                  <option value="">{{ "COMMON.NONE" | translate }}</option>
+                  <option value="">{{ 'COMMON.NONE' | translate }}</option>
                   @for (acc of accounts(); track acc) {
                     <option [value]="acc">{{ acc }}</option>
                   }
@@ -504,7 +547,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeCreateConsumerModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               type="button"
@@ -515,7 +558,7 @@
               @if (isCreatingConsumer()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.CREATE" | translate }}
+              {{ 'COMMON.CREATE' | translate }}
             </button>
           </div>
         </form>

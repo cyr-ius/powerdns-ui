@@ -67,9 +67,7 @@ async def add_zone_to_view(
         await audit.success("add_zone", "view", view, {"zone": zone})
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "add_zone", "view", view, {"zone": zone, "detail": http_exc.detail}
-        )
+        await audit.failure("add_zone", "view", view, {"zone": zone, "detail": http_exc.detail})
         raise http_exc from exc
 
 

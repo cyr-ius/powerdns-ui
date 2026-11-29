@@ -50,9 +50,7 @@ def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
             files = {"file": ("example.org.zone", b"x" * 17, "text/plain")}
             response = client.post("/api/zones/example.org./import", files=files)
@@ -126,13 +124,9 @@ def test_patch_rrsets_enforces_the_allowed_record_types(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            response = client.patch(
-                "/api/zones/rr.test./rrsets", json={"rrsets": rrsets}
-            )
+            response = client.patch("/api/zones/rr.test./rrsets", json={"rrsets": rrsets})
     finally:
         app.dependency_overrides.clear()
 
@@ -162,9 +156,7 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
     def pdns(request: httpx.Request) -> httpx.Response:
         if request.method == "POST":
             created.append(request.url.path)
-            return httpx.Response(
-                201, json={"id": name, "name": name, "kind": "Native"}
-            )
+            return httpx.Response(201, json={"id": name, "name": name, "kind": "Native"})
         return httpx.Response(
             200,
             json=[
@@ -184,13 +176,9 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            response = client.post(
-                "/api/zones", json={"name": name, "account": account}
-            )
+            response = client.post("/api/zones", json={"name": name, "account": account})
     finally:
         app.dependency_overrides.clear()
 

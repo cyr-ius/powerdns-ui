@@ -47,11 +47,7 @@ async def ensure_no_foreign_parent_zone(
     zones: list[dict[str, Any]] = await pdns_request("GET", f"{SERVER}/zones")
     for zone in zones:
         parent = (zone.get("name") or "").lower().rstrip(".") + "."
-        if (
-            parent != "."
-            and fqdn.endswith("." + parent)
-            and (zone.get("account") or "") != account
-        ):
+        if parent != "." and fqdn.endswith("." + parent) and (zone.get("account") or "") != account:
             detail = "A parent zone of this name belongs to another account"
             await audit.failure("create", resource, name, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
@@ -96,9 +92,7 @@ async def _check_zone_access(
     ua = await admin_service.get_user_role_for_account(db, user.id, account)  # type: ignore[arg-type]
     if ua is None:
         if audit:
-            await audit.failure(
-                action, "zone", zone_id, {"detail": "Access denied to this zone"}
-            )
+            await audit.failure(action, "zone", zone_id, {"detail": "Access denied to this zone"})
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this zone",
@@ -123,9 +117,7 @@ def zone_access(
         audit: AuditLogger = Depends(get_audit_logger),
     ) -> ZoneAccess:
         logger = audit if action else None
-        access = await _check_zone_access(
-            zone_id, current_user, db, logger, action or "access"
-        )
+        access = await _check_zone_access(zone_id, current_user, db, logger, action or "access")
         if minimum and ROLE_LEVELS.get(access.role, -1) < ROLE_LEVELS[minimum]:
             if logger:
                 await logger.failure(

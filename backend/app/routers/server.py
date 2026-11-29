@@ -82,9 +82,7 @@ async def get_config(
             "server_config",
             details={"detail": "Access restricted to administrators"},
         )
-        raise HTTPException(
-            status_code=403, detail="Access restricted to administrators"
-        )
+        raise HTTPException(status_code=403, detail="Access restricted to administrators")
     try:
         return await pdns_request("GET", f"{_SERVER}/config")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -96,9 +94,7 @@ async def get_config(
 
 @router.get("/search", response_model=list[SearchResult])
 async def search_data(
-    q: Annotated[
-        str, Query(min_length=1, description="Search term (supports * and ?)")
-    ],
+    q: Annotated[str, Query(min_length=1, description="Search term (supports * and ?)")],
     max: Annotated[int, Query(ge=1, le=500)] = 100,
     object_type: Annotated[
         str | None, Query(description="Filter: all | zone | record | comment")
@@ -110,9 +106,7 @@ async def search_data(
     if object_type and object_type != "all":
         params["object_type"] = object_type
     try:
-        results: list[Any] = await pdns_request(
-            "GET", f"{_SERVER}/search-data", params=params
-        )
+        results: list[Any] = await pdns_request("GET", f"{_SERVER}/search-data", params=params)
         if current_user.is_admin:
             return results
         # PowerDNS searches every zone: keep only the zones of the user's accounts.
@@ -131,11 +125,7 @@ async def search_data(
 async def get_statistics(
     statistic: Annotated[
         str | None,
-        Query(
-            description=(
-                "Specific statistic name (e.g. 'recursor') or leave empty for all"
-            )
-        ),
+        Query(description=("Specific statistic name (e.g. 'recursor') or leave empty for all")),
     ] = None,
     includerings: Annotated[bool, Query(description="Include Ring items")] = False,
 ) -> list[Any]:
@@ -146,9 +136,7 @@ async def get_statistics(
         return await pdns_request("GET", f"{_SERVER}/statistics", params=params)  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 422:
-            raise HTTPException(
-                status_code=422, detail=f"Unknown statistic: {statistic}"
-            ) from exc
+            raise HTTPException(status_code=422, detail=f"Unknown statistic: {statistic}") from exc
         raise _pdns_error(exc) from exc
 
 
@@ -157,9 +145,7 @@ async def get_statistics(
 
 @router.put("/cache/flush", response_model=CacheFlushResult)
 async def flush_cache(
-    domain: Annotated[
-        str, Query(min_length=1, description="Domain name to flush from cache")
-    ],
+    domain: Annotated[str, Query(min_length=1, description="Domain name to flush from cache")],
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     audit: AuditLogger = Depends(get_audit_logger),
@@ -172,7 +158,5 @@ async def flush_cache(
         return result
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error(exc)
-        await audit.failure(
-            "flush_cache", "server", domain, {"detail": http_exc.detail}
-        )
+        await audit.failure("flush_cache", "server", domain, {"detail": http_exc.detail})
         raise http_exc from exc

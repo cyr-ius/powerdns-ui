@@ -113,9 +113,7 @@ async def get_api_versions(
     try:
         data = await pdns_request_root("/api")
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
     return JSONResponse(content=data)
 
 
@@ -130,20 +128,12 @@ async def list_zones(
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     allowed = acme_service._decode_zones(key)
     try:
-        zones: list[dict[str, Any]] = await pdns_request(
-            "GET", f"/servers/{server_id}/zones"
-        )
+        zones: list[dict[str, Any]] = await pdns_request("GET", f"/servers/{server_id}/zones")
     except httpx.HTTPStatusError as exc:
-        await audit.failure(
-            "list", "acme_zone", details={"acme_key": key.name, "detail": str(exc)}
-        )
-        raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
-        ) from exc
+        await audit.failure("list", "acme_zone", details={"acme_key": key.name, "detail": str(exc)})
+        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
     normalised_allowed = {z.rstrip(".") + "." for z in allowed}
-    filtered = [
-        z for z in zones if z.get("name", "").rstrip(".") + "." in normalised_allowed
-    ]
+    filtered = [z for z in zones if z.get("name", "").rstrip(".") + "." in normalised_allowed]
     await audit.success("list", "acme_zone", details={"acme_key": key.name})
     return JSONResponse(content=filtered)
 
@@ -165,9 +155,7 @@ async def notify_zone(
         await audit.failure(
             "notify", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
         )
-        raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
     await audit.success("notify", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
 
@@ -189,9 +177,7 @@ async def get_zone(
         await audit.failure(
             "read", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
         )
-        raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
     await audit.success("read", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
 
@@ -216,9 +202,7 @@ async def patch_zone(
                 zone_id,
                 {
                     "acme_key": key.name,
-                    "detail": (
-                        "Only TXT record modifications are allowed via ACME endpoint"
-                    ),
+                    "detail": ("Only TXT record modifications are allowed via ACME endpoint"),
                 },
             )
             raise HTTPException(
@@ -232,9 +216,7 @@ async def patch_zone(
                 zone_id,
                 {
                     "acme_key": key.name,
-                    "detail": (
-                        "Only _acme-challenge records can be modified via ACME endpoint"
-                    ),
+                    "detail": ("Only _acme-challenge records can be modified via ACME endpoint"),
                 },
             )
             raise HTTPException(
@@ -249,17 +231,11 @@ async def patch_zone(
             server_id,
             clean_body,
         )
-        await pdns_request(
-            "PATCH", f"/servers/{server_id}/zones/{zone_id}", json=clean_body
-        )
+        await pdns_request("PATCH", f"/servers/{server_id}/zones/{zone_id}", json=clean_body)
     except httpx.HTTPStatusError as exc:
         await audit.failure(
             "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
         )
-        raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
     records = [r.get("name") for r in body.get("rrsets", [])]
-    await audit.success(
-        "update", "acme_zone", zone_id, {"acme_key": key.name, "records": records}
-    )
+    await audit.success("update", "acme_zone", zone_id, {"acme_key": key.name, "records": records})

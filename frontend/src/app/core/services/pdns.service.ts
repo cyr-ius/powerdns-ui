@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from "@angular/common/http";
-import { Injectable, inject } from "@angular/core";
-import { firstValueFrom } from "rxjs";
-import { ZoneRecordTypes } from "../../shared/models/admin.model";
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ZoneRecordTypes } from '../../shared/models/admin.model';
 import {
   Autoprimary,
   CacheFlushResult,
@@ -24,16 +24,16 @@ import {
   ZoneMember,
   ZoneRole,
   ZoneUpdate,
-} from "../../shared/models/pdns.model";
+} from '../../shared/models/pdns.model';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class PdnsService {
   private readonly http = inject(HttpClient);
 
   // ── Zones ────────────────────────────────────────────────────────────────
 
   getZones(): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>("/api/zones"));
+    return firstValueFrom(this.http.get<Zone[]>('/api/zones'));
   }
 
   getZone(id: string): Promise<ZoneDetail> {
@@ -41,7 +41,7 @@ export class PdnsService {
   }
 
   createZone(payload: ZoneCreate): Promise<ZoneDetail> {
-    return firstValueFrom(this.http.post<ZoneDetail>("/api/zones", payload));
+    return firstValueFrom(this.http.post<ZoneDetail>('/api/zones', payload));
   }
 
   updateZone(id: string, payload: ZoneUpdate): Promise<void> {
@@ -61,16 +61,18 @@ export class PdnsService {
   }
 
   axfrRetrieve(zoneId: string): Promise<{ result: string }> {
-    return firstValueFrom(this.http.put<{ result: string }>(`/api/zones/${zoneId}/axfr-retrieve`, null));
+    return firstValueFrom(
+      this.http.put<{ result: string }>(`/api/zones/${zoneId}/axfr-retrieve`, null)
+    );
   }
 
   exportZone(zoneId: string): Promise<string> {
-    return firstValueFrom(this.http.get(`/api/zones/${zoneId}/export`, { responseType: "text" }));
+    return firstValueFrom(this.http.get(`/api/zones/${zoneId}/export`, { responseType: 'text' }));
   }
 
   importZone(zoneId: string, file: File): Promise<void> {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append('file', file);
     return firstValueFrom(this.http.post<void>(`/api/zones/${zoneId}/import`, formData));
   }
 
@@ -85,7 +87,7 @@ export class PdnsService {
       this.http.put<Metadata>(`/api/zones/${zoneId}/metadata/${kind}`, {
         kind,
         metadata: values,
-      }),
+      })
     );
   }
 
@@ -118,7 +120,7 @@ export class PdnsService {
   // ── TSIG Keys ─────────────────────────────────────────────────────────────
 
   getTsigKeys(): Promise<TsigKey[]> {
-    return firstValueFrom(this.http.get<TsigKey[]>("/api/tsigkeys"));
+    return firstValueFrom(this.http.get<TsigKey[]>('/api/tsigkeys'));
   }
 
   getTsigKey(id: string): Promise<TsigKey> {
@@ -126,7 +128,7 @@ export class PdnsService {
   }
 
   createTsigKey(payload: TsigKeyCreate): Promise<TsigKey> {
-    return firstValueFrom(this.http.post<TsigKey>("/api/tsigkeys", payload));
+    return firstValueFrom(this.http.post<TsigKey>('/api/tsigkeys', payload));
   }
 
   deleteTsigKey(id: string): Promise<unknown> {
@@ -144,11 +146,15 @@ export class PdnsService {
   }
 
   addZoneMember(zoneId: string, userId: number, role: ZoneRole): Promise<ZoneMember> {
-    return firstValueFrom(this.http.post<ZoneMember>(`/api/zones/${zoneId}/members`, { user_id: userId, role }));
+    return firstValueFrom(
+      this.http.post<ZoneMember>(`/api/zones/${zoneId}/members`, { user_id: userId, role })
+    );
   }
 
   updateZoneMember(zoneId: string, userId: number, role: ZoneRole): Promise<ZoneMember> {
-    return firstValueFrom(this.http.patch<ZoneMember>(`/api/zones/${zoneId}/members/${userId}`, { role }));
+    return firstValueFrom(
+      this.http.patch<ZoneMember>(`/api/zones/${zoneId}/members/${userId}`, { role })
+    );
   }
 
   removeZoneMember(zoneId: string, userId: number): Promise<unknown> {
@@ -156,54 +162,54 @@ export class PdnsService {
   }
 
   getUsers(): Promise<UserBasic[]> {
-    return firstValueFrom(this.http.get<UserBasic[]>("/api/zones/users"));
+    return firstValueFrom(this.http.get<UserBasic[]>('/api/zones/users'));
   }
 
   // ── Accounts ─────────────────────────────────────────────────────────────
 
   getAccounts(): Promise<string[]> {
-    return firstValueFrom(this.http.get<string[]>("/api/accounts"));
+    return firstValueFrom(this.http.get<string[]>('/api/accounts'));
   }
 
   // ── Server ────────────────────────────────────────────────────────────────
 
   getServerInfo(): Promise<ServerInfo> {
-    return firstValueFrom(this.http.get<ServerInfo>("/api/server"));
+    return firstValueFrom(this.http.get<ServerInfo>('/api/server'));
   }
 
   getConfig(): Promise<ConfigSetting[]> {
-    return firstValueFrom(this.http.get<ConfigSetting[]>("/api/config"));
+    return firstValueFrom(this.http.get<ConfigSetting[]>('/api/config'));
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
 
-  search(q: string, max = 100, objectType = "all"): Promise<SearchResult[]> {
-    const params = new HttpParams().set("q", q).set("max", max).set("object_type", objectType);
-    return firstValueFrom(this.http.get<SearchResult[]>("/api/search", { params }));
+  search(q: string, max = 100, objectType = 'all'): Promise<SearchResult[]> {
+    const params = new HttpParams().set('q', q).set('max', max).set('object_type', objectType);
+    return firstValueFrom(this.http.get<SearchResult[]>('/api/search', { params }));
   }
 
   // ── Statistics ────────────────────────────────────────────────────────────
 
   getStatistics(includerings = false): Promise<StatisticItem[]> {
-    const params = new HttpParams().set("includerings", String(includerings));
-    return firstValueFrom(this.http.get<StatisticItem[]>("/api/statistics", { params }));
+    const params = new HttpParams().set('includerings', String(includerings));
+    return firstValueFrom(this.http.get<StatisticItem[]>('/api/statistics', { params }));
   }
 
   // ── Cache ─────────────────────────────────────────────────────────────────
 
   flushCache(domain: string): Promise<CacheFlushResult> {
-    const params = new HttpParams().set("domain", domain);
-    return firstValueFrom(this.http.put<CacheFlushResult>("/api/cache/flush", null, { params }));
+    const params = new HttpParams().set('domain', domain);
+    return firstValueFrom(this.http.put<CacheFlushResult>('/api/cache/flush', null, { params }));
   }
 
   // ── Catalogues ────────────────────────────────────────────────────────────
 
   getCatalogues(): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>("/api/catalogues"));
+    return firstValueFrom(this.http.get<Zone[]>('/api/catalogues'));
   }
 
   createCatalogue(payload: ZoneCreate): Promise<ZoneDetail> {
-    return firstValueFrom(this.http.post<ZoneDetail>("/api/catalogues", payload));
+    return firstValueFrom(this.http.post<ZoneDetail>('/api/catalogues', payload));
   }
 
   deleteCatalogue(zoneId: string): Promise<unknown> {
@@ -215,21 +221,25 @@ export class PdnsService {
   }
 
   addCatalogueMember(catalogueId: string, memberZoneId: string): Promise<unknown> {
-    return firstValueFrom(this.http.post(`/api/catalogues/${catalogueId}/members/${memberZoneId}`, null));
+    return firstValueFrom(
+      this.http.post(`/api/catalogues/${catalogueId}/members/${memberZoneId}`, null)
+    );
   }
 
   removeCatalogueMember(catalogueId: string, memberZoneId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/catalogues/${catalogueId}/members/${memberZoneId}`));
+    return firstValueFrom(
+      this.http.delete(`/api/catalogues/${catalogueId}/members/${memberZoneId}`)
+    );
   }
 
   // ── Consumers ─────────────────────────────────────────────────────────────
 
   getConsumers(): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>("/api/catalogues/consumers"));
+    return firstValueFrom(this.http.get<Zone[]>('/api/catalogues/consumers'));
   }
 
   createConsumer(payload: ZoneCreate): Promise<ZoneDetail> {
-    return firstValueFrom(this.http.post<ZoneDetail>("/api/catalogues/consumers", payload));
+    return firstValueFrom(this.http.post<ZoneDetail>('/api/catalogues/consumers', payload));
   }
 
   deleteConsumer(zoneId: string): Promise<unknown> {
@@ -243,11 +253,11 @@ export class PdnsService {
   // ── Autoprimaries ─────────────────────────────────────────────────────────
 
   getAutoprimaries(): Promise<Autoprimary[]> {
-    return firstValueFrom(this.http.get<Autoprimary[]>("/api/autoprimaries"));
+    return firstValueFrom(this.http.get<Autoprimary[]>('/api/autoprimaries'));
   }
 
   createAutoprimary(payload: Autoprimary): Promise<unknown> {
-    return firstValueFrom(this.http.post("/api/autoprimaries", payload));
+    return firstValueFrom(this.http.post('/api/autoprimaries', payload));
   }
 
   deleteAutoprimary(ip: string, nameserver: string): Promise<unknown> {
@@ -257,7 +267,7 @@ export class PdnsService {
   // ── Networks ──────────────────────────────────────────────────────────────
 
   getNetworks(): Promise<Network[]> {
-    return firstValueFrom(this.http.get<Network[]>("/api/networks"));
+    return firstValueFrom(this.http.get<Network[]>('/api/networks'));
   }
 
   assignNetworkView(ip: string, prefixlen: number, view: string): Promise<unknown> {
@@ -271,7 +281,7 @@ export class PdnsService {
   // ── Views ─────────────────────────────────────────────────────────────────
 
   getViews(): Promise<string[]> {
-    return firstValueFrom(this.http.get<string[]>("/api/views"));
+    return firstValueFrom(this.http.get<string[]>('/api/views'));
   }
 
   getViewZones(view: string): Promise<string[]> {
@@ -293,7 +303,9 @@ export class PdnsService {
   }
 
   setZoneRecordTypes(zoneId: string, types: string[]): Promise<ZoneRecordTypes> {
-    return firstValueFrom(this.http.put<ZoneRecordTypes>(`/api/zones/${zoneId}/record-types`, { types }));
+    return firstValueFrom(
+      this.http.put<ZoneRecordTypes>(`/api/zones/${zoneId}/record-types`, { types })
+    );
   }
 
   // ── SOA sync check ────────────────────────────────────────────────────────
@@ -311,7 +323,7 @@ interface SoaNsResult {
   ns: string;
   ip: string | null;
   serial: number | null;
-  status: "synced" | "outdated" | "ahead" | "error";
+  status: 'synced' | 'outdated' | 'ahead' | 'error';
   error: string | null;
 }
 
@@ -321,7 +333,7 @@ export interface SoaCheckResult {
   nameservers: SoaNsResult[];
 }
 
-type EmailCheckStatus = "ok" | "warning" | "error" | "missing" | "revoked" | "invalid";
+type EmailCheckStatus = 'ok' | 'warning' | 'error' | 'missing' | 'revoked' | 'invalid';
 
 interface SpfResult {
   status: EmailCheckStatus;
@@ -332,7 +344,7 @@ interface SpfResult {
 interface DmarcResult {
   status: EmailCheckStatus;
   record: string | null;
-  policy: "none" | "quarantine" | "reject" | null;
+  policy: 'none' | 'quarantine' | 'reject' | null;
   details: string;
 }
 

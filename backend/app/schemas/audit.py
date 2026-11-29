@@ -85,7 +85,5 @@ class SmtpSettingsUpdate(BaseModel):
     @model_validator(mode="after")
     def recipient_required_when_enabled(self) -> SmtpSettingsUpdate:
         if self.enabled and not self.recipient_email.strip():
-            raise ValueError(
-                "recipient_email is required when SMTP notifications are enabled"
-            )
+            raise ValueError("recipient_email is required when SMTP notifications are enabled")
         return self

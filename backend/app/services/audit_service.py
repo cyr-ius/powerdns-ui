@@ -141,10 +141,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
         syslog_logger = logging.getLogger(cfg.app_name)
         syslog_logger.addHandler(handler)
         syslog_logger.setLevel(logging.INFO)
-        msg = (
-            f"user={entry.username} action={entry.action} "
-            f"resource={entry.resource_type}"
-        )
+        msg = f"user={entry.username} action={entry.action} resource={entry.resource_type}"
         if entry.resource_id:
             msg += f":{entry.resource_id}"
         if entry.ip_address:
@@ -382,9 +379,7 @@ async def get_syslog_settings(db: AsyncSession) -> SyslogSettings | None:
     return result.first()
 
 
-async def upsert_syslog_settings(
-    db: AsyncSession, data: dict[str, Any]
-) -> SyslogSettings:
+async def upsert_syslog_settings(db: AsyncSession, data: dict[str, Any]) -> SyslogSettings:
     existing = await get_syslog_settings(db)
     if existing:
         for key, value in data.items():

@@ -1,7 +1,7 @@
 .pdns-log-console {
   background: #0d1117;
   color: #c9d1d9;
-  font-family: "Consolas", "Monaco", monospace;
+  font-family: 'Consolas', 'Monaco', monospace;
   font-size: 0.8rem;
   padding: 1rem;
   max-height: 600px;

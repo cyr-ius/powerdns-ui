@@ -117,17 +117,12 @@ async def count_audit_logs(
 @router.get("/pdns-logs", response_model=list[PdnsLogEntry])
 async def get_pdns_logs() -> list[Any]:
     try:
-        stats = await pdns_request(
-            "GET", f"{_SERVER}/statistics", params={"includerings": "true"}
-        )
+        stats = await pdns_request("GET", f"{_SERVER}/statistics", params={"includerings": "true"})
     except httpx.HTTPStatusError:
         return []
 
     for item in stats:
-        if (
-            item.get("name") == "logmessages"
-            and item.get("type") == "RingStatisticItem"
-        ):
+        if item.get("name") == "logmessages" and item.get("type") == "RingStatisticItem":
             entries = []
             for e in item.get("value", []):
                 raw = e.get("name", "")
@@ -135,9 +130,7 @@ async def get_pdns_logs() -> list[Any]:
                     count = int(e.get("value", "0"))
                 except ValueError:
                     count = 0
-                entries.append(
-                    {"raw": raw, "count": count, **_parse_pdns_log_line(raw)}
-                )
+                entries.append({"raw": raw, "count": count, **_parse_pdns_log_line(raw)})
             return entries
     return []
 

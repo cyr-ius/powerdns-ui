@@ -1,9 +1,9 @@
-import { computed, inject, Injectable, signal } from "@angular/core";
-import { AdminService } from "../../../core/services/admin.service";
-import { AuthService } from "../../../core/services/auth.service";
-import { AcmeApiKey, AcmeKeysService } from "../../../core/services/acme-keys.service";
-import { EmailCheckResult, PdnsService, SoaCheckResult } from "../../../core/services/pdns.service";
-import type { RecordType, ZoneRecordTypes } from "../../../shared/models/admin.model";
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { AcmeApiKey, AcmeKeysService } from '../../../core/services/acme-keys.service';
+import { EmailCheckResult, PdnsService, SoaCheckResult } from '../../../core/services/pdns.service';
+import type { RecordType, ZoneRecordTypes } from '../../../shared/models/admin.model';
 import {
   CryptoKey,
   Metadata,
@@ -13,9 +13,9 @@ import {
   ZoneDetail,
   ZoneMember,
   ZoneRole,
-} from "../../../shared/models/pdns.model";
+} from '../../../shared/models/pdns.model';
 
-export type ActionMessage = { type: "success" | "error"; text: string };
+export type ActionMessage = { type: 'success' | 'error'; text: string };
 
 /**
  * State of one zone detail page, shared by its tabs.
@@ -31,7 +31,7 @@ export class ZoneDetailStore {
   private readonly acmeKeysSvc = inject(AcmeKeysService);
   readonly auth = inject(AuthService);
 
-  zoneId = "";
+  zoneId = '';
 
   // ── Zone ──────────────────────────────────────────────────────────────────
   readonly zone = signal<ZoneDetail | null>(null);
@@ -40,18 +40,21 @@ export class ZoneDetailStore {
   readonly actionMessage = signal<ActionMessage | null>(null);
 
   readonly isReverseZone = computed(() => {
-    const name = (this.zone()?.name ?? "").toLowerCase();
+    const name = (this.zone()?.name ?? '').toLowerCase();
     return (
-      name.endsWith(".in-addr.arpa.") || name === "in-addr.arpa." || name.endsWith(".ip6.arpa.") || name === "ip6.arpa."
+      name.endsWith('.in-addr.arpa.') ||
+      name === 'in-addr.arpa.' ||
+      name.endsWith('.ip6.arpa.') ||
+      name === 'ip6.arpa.'
     );
   });
 
   // ── Role / permissions ────────────────────────────────────────────────────
   readonly currentRole = signal<ZoneRole | null>(null);
   readonly canWrite = computed(
-    () => this.auth.isAdmin() || this.currentRole() === "manager" || this.currentRole() === "admin",
+    () => this.auth.isAdmin() || this.currentRole() === 'manager' || this.currentRole() === 'admin'
   );
-  readonly isZoneAdmin = computed(() => this.auth.isAdmin() || this.currentRole() === "admin");
+  readonly isZoneAdmin = computed(() => this.auth.isAdmin() || this.currentRole() === 'admin');
 
   // ── Metadata ──────────────────────────────────────────────────────────────
   readonly metadata = signal<Metadata[]>([]);
@@ -60,16 +63,16 @@ export class ZoneDetailStore {
   metadataLoaded = false;
 
   readonly tsigAllowDnsupdate = computed(
-    () => this.metadata().find((m) => m.kind === "TSIG-ALLOW-DNSUPDATE")?.metadata ?? [],
+    () => this.metadata().find(m => m.kind === 'TSIG-ALLOW-DNSUPDATE')?.metadata ?? []
   );
   readonly allowDnsupdateFrom = computed(
-    () => this.metadata().find((m) => m.kind === "ALLOW-DNSUPDATE-FROM")?.metadata ?? [],
+    () => this.metadata().find(m => m.kind === 'ALLOW-DNSUPDATE-FROM')?.metadata ?? []
   );
   readonly autoReverseEnabled = computed(() =>
-    this.metadata().some((m) => m.kind === "X-AUTO-REVERSE" && m.metadata[0] === "1"),
+    this.metadata().some(m => m.kind === 'X-AUTO-REVERSE' && m.metadata[0] === '1')
   );
   readonly luaRecordsEnabled = computed(() =>
-    this.metadata().some((m) => m.kind === "X-LUA-RECORDS" && m.metadata[0] === "1"),
+    this.metadata().some(m => m.kind === 'X-LUA-RECORDS' && m.metadata[0] === '1')
   );
 
   // ── Record types ──────────────────────────────────────────────────────────
@@ -121,7 +124,7 @@ export class ZoneDetailStore {
     try {
       this.zone.set(await this.pdns.getZone(this.zoneId));
     } catch {
-      this.error.set("Unable to load the area.");
+      this.error.set('Unable to load the area.');
     } finally {
       this.isLoading.set(false);
     }
@@ -139,8 +142,8 @@ export class ZoneDetailStore {
   async loadServerConfig(): Promise<void> {
     try {
       const config = await this.pdns.getConfig();
-      const setting = config.find((s) => s.name === "dnsupdate");
-      this.dnsupdateEnabled.set(setting?.value === "yes");
+      const setting = config.find(s => s.name === 'dnsupdate');
+      this.dnsupdateEnabled.set(setting?.value === 'yes');
     } catch {
       // non-blocking — assume enabled on error
     }
@@ -161,7 +164,7 @@ export class ZoneDetailStore {
       this.metadata.set(await this.pdns.getMetadata(this.zoneId));
       this.metadataLoaded = true;
     } catch {
-      this.metaError.set("Unable to load metadata.");
+      this.metaError.set('Unable to load metadata.');
     } finally {
       this.isLoadingMeta.set(false);
     }
@@ -191,7 +194,7 @@ export class ZoneDetailStore {
     try {
       this.cryptoKeys.set(await this.pdns.getCryptoKeys(this.zoneId));
     } catch {
-      this.keyError.set("Unable to load cryptographic keys.");
+      this.keyError.set('Unable to load cryptographic keys.');
     } finally {
       this.isLoadingKeys.set(false);
     }
@@ -209,12 +212,15 @@ export class ZoneDetailStore {
     this.isLoadingMembers.set(true);
     this.membersError.set(null);
     try {
-      const [members, users] = await Promise.all([this.pdns.getZoneMembers(this.zoneId), this.pdns.getUsers()]);
+      const [members, users] = await Promise.all([
+        this.pdns.getZoneMembers(this.zoneId),
+        this.pdns.getUsers(),
+      ]);
       this.members.set(members);
       this.allUsers.set(users);
       this.membersLoaded = true;
     } catch {
-      this.membersError.set("Error occurred while loading the members.");
+      this.membersError.set('Error occurred while loading the members.');
     } finally {
       this.isLoadingMembers.set(false);
     }
@@ -227,7 +233,7 @@ export class ZoneDetailStore {
       this.zoneAcmeKeys.set(await this.acmeKeysSvc.listZoneAcmeKeys(this.zoneId));
       this.acmeKeysLoaded = true;
     } catch {
-      this.acmeKeysError.set("ZONE_DETAIL.ACME_KEYS_LOAD_ERROR");
+      this.acmeKeysError.set('ZONE_DETAIL.ACME_KEYS_LOAD_ERROR');
     } finally {
       this.isLoadingAcmeKeys.set(false);
     }
@@ -240,7 +246,7 @@ export class ZoneDetailStore {
     try {
       this.soaCheck.set(await this.pdns.checkSoaSync(this.zoneId));
     } catch {
-      this.soaCheckError.set("ZONE_DETAIL.SOA_CHECK_ERROR");
+      this.soaCheckError.set('ZONE_DETAIL.SOA_CHECK_ERROR');
     } finally {
       this.isCheckingSoa.set(false);
     }
@@ -253,7 +259,7 @@ export class ZoneDetailStore {
     try {
       this.emailCheck.set(await this.pdns.checkEmailSecurity(this.zoneId));
     } catch {
-      this.emailCheckError.set("ZONE_DETAIL.EMAIL_CHECK_ERROR");
+      this.emailCheckError.set('ZONE_DETAIL.EMAIL_CHECK_ERROR');
     } finally {
       this.isCheckingEmail.set(false);
     }

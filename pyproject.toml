@@ -56,11 +56,34 @@ testpaths = ["backend/tests"]
 pythonpath = ["backend"]
 
 [tool.ruff]
-line-length = 88
+line-length = 100
 target-version = "py314"
 
+[tool.ruff.format]
+# A published Alembic revision is never modified, not even its layout.
+exclude = ["backend/app/migrations/versions/*"]
+
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N"]
+ignore = ["E501"]  # line length is handled by the formatter
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares parameters through calls in default values.
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Security",
+    "app.routers.zones.access.zone_access",
+]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
+
+[tool.codespell]
+skip = "./.git,*.json,*.csv,*.lock,*.ambr,package-lock.json,.devcontainer,.vscode,.agents,*/swagger/*,CHANGELOG.md"
+ignore-words-list = "te,pdns,powerdns,tsigkeys,autoprimaries,redoc"
+quiet-level = 2

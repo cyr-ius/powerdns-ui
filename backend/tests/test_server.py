@@ -20,9 +20,7 @@ def _get_status(
         return httpx.Response(pdns_status, json={"version": "5.0.1"})
 
     # Credentials in the URL must never reach the browser.
-    monkeypatch.setattr(
-        settings, "pdns_auth_api_url", "http://user:secret@pdns.test:8081/"
-    )
+    monkeypatch.setattr(settings, "pdns_auth_api_url", "http://user:secret@pdns.test:8081/")
     if user is not None:
         app.dependency_overrides[get_current_user] = lambda: user
     try:
@@ -30,9 +28,7 @@ def _get_status(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
             return client.get("/api/server/status")
     finally:
@@ -89,9 +85,7 @@ def test_search_only_returns_the_zones_of_the_user_accounts(
         zones = [("a.test.", account), ("b.test.", "other-account")]
         return httpx.Response(
             200,
-            json=[
-                {"id": z, "name": z, "kind": "Native", "account": a} for z, a in zones
-            ],
+            json=[{"id": z, "name": z, "kind": "Native", "account": a} for z, a in zones],
         )
 
     try:
@@ -102,9 +96,7 @@ def test_search_only_returns_the_zones_of_the_user_accounts(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
             response = client.get("/api/search", params={"q": "www*"})
     finally:

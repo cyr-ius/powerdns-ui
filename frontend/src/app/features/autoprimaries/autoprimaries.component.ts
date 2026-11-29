@@ -1,13 +1,13 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { PdnsService } from "../../core/services/pdns.service";
-import { Autoprimary } from "../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { PdnsService } from '../../core/services/pdns.service';
+import { Autoprimary } from '../../shared/models/pdns.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-autoprimaries",
+  selector: 'app-autoprimaries',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./autoprimaries.component.html",
+  templateUrl: './autoprimaries.component.html',
 })
 export class AutoprimariesComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
@@ -19,10 +19,10 @@ export class AutoprimariesComponent implements OnInit {
   readonly isCreating = signal(false);
   readonly createError = signal<string | null>(null);
 
-  readonly createModel = signal({ ip: "", nameserver: "", account: "" });
-  readonly createForm = form(this.createModel, (s) => {
-    required(s.ip, { message: "The IP address is required" });
-    required(s.nameserver, { message: "The nameserver name is required" });
+  readonly createModel = signal({ ip: '', nameserver: '', account: '' });
+  readonly createForm = form(this.createModel, s => {
+    required(s.ip, { message: 'The IP address is required' });
+    required(s.nameserver, { message: 'The nameserver name is required' });
   });
 
   async ngOnInit(): Promise<void> {
@@ -35,14 +35,14 @@ export class AutoprimariesComponent implements OnInit {
     try {
       this.autoprimaries.set(await this.pdns.getAutoprimaries());
     } catch {
-      this.error.set("Impossible to load autoprimaries.");
+      this.error.set('Impossible to load autoprimaries.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
   openCreateModal(): void {
-    this.createModel.set({ ip: "", nameserver: "", account: "" });
+    this.createModel.set({ ip: '', nameserver: '', account: '' });
     this.createError.set(null);
     this.showCreateModal.set(true);
   }
@@ -62,7 +62,9 @@ export class AutoprimariesComponent implements OnInit {
         await this.load();
       } catch (err: unknown) {
         const httpErr = err as { error?: { detail?: string } };
-        this.createError.set(httpErr?.error?.detail ?? "Error occurred while creating the autoprimaire.");
+        this.createError.set(
+          httpErr?.error?.detail ?? 'Error occurred while creating the autoprimaire.'
+        );
       } finally {
         this.isCreating.set(false);
       }
@@ -73,7 +75,9 @@ export class AutoprimariesComponent implements OnInit {
     if (!confirm(`Delete the autoprimaire "${ap.ip} / ${ap.nameserver}" ?`)) return;
     try {
       await this.pdns.deleteAutoprimary(ap.ip, ap.nameserver);
-      this.autoprimaries.update((list) => list.filter((a) => !(a.ip === ap.ip && a.nameserver === ap.nameserver)));
+      this.autoprimaries.update(list =>
+        list.filter(a => !(a.ip === ap.ip && a.nameserver === ap.nameserver))
+      );
     } catch {
       this.error.set(`Impossible to delete the autoprimaire "${ap.ip}".`);
     }

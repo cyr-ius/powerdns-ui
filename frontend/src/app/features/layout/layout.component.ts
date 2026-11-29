@@ -1,22 +1,22 @@
-import { Component, OnDestroy, OnInit, inject, signal } from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import { TranslatePipe } from "@ngx-translate/core";
-import { AppInfoService } from "../../core/services/app-info.service";
-import { AuthService } from "../../core/services/auth.service";
-import { ServerService } from "../../core/services/server.service";
-import { ThemeService } from "../../core/services/theme.service";
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AppInfoService } from '../../core/services/app-info.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ServerService } from '../../core/services/server.service';
+import { ThemeService } from '../../core/services/theme.service';
 
-const COLLAPSE_STORAGE_KEY = "pdns_sidebar_collapsed";
+const COLLAPSE_STORAGE_KEY = 'pdns_sidebar_collapsed';
 // Below this width the sidebar falls back to its icon rail on its own; above it
 // the user's own choice wins.
 const AUTO_COLLAPSE_WIDTH = 1200;
 
 @Component({
-  selector: "app-layout",
+  selector: 'app-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, TranslatePipe],
-  templateUrl: "./layout.component.html",
-  styleUrl: "./layout.component.css",
+  templateUrl: './layout.component.html',
+  styleUrl: './layout.component.css',
 })
 export class LayoutComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
@@ -25,7 +25,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
   readonly appInfo = inject(AppInfoService);
   private readonly router = inject(Router);
 
-  searchQuery = "";
+  searchQuery = '';
 
   /** Off-canvas drawer, mobile only. */
   readonly sidebarOpen = signal(false);
@@ -46,15 +46,15 @@ export class LayoutComponent implements OnInit, OnDestroy {
     if (this.narrowScreen.matches) {
       this.sidebarCollapsed.set(true);
     }
-    this.narrowScreen.addEventListener("change", this.onNarrowChange);
+    this.narrowScreen.addEventListener('change', this.onNarrowChange);
   }
 
   ngOnDestroy(): void {
-    this.narrowScreen.removeEventListener("change", this.onNarrowChange);
+    this.narrowScreen.removeEventListener('change', this.onNarrowChange);
   }
 
   toggleSidebar(): void {
-    this.sidebarOpen.update((v) => !v);
+    this.sidebarOpen.update(v => !v);
   }
 
   closeSidebar(): void {
@@ -74,13 +74,13 @@ export class LayoutComponent implements OnInit, OnDestroy {
   onSearch(): void {
     const q = this.searchQuery.trim();
     if (q) {
-      void this.router.navigate(["/search"], { queryParams: { q } });
-      this.searchQuery = "";
+      void this.router.navigate(['/search'], { queryParams: { q } });
+      this.searchQuery = '';
       this.closeSidebar();
     }
   }
 
   private loadCollapsed(): boolean {
-    return localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true";
+    return localStorage.getItem(COLLAPSE_STORAGE_KEY) === 'true';
   }
 }

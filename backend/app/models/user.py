@@ -5,9 +5,7 @@ from sqlmodel import Field, SQLModel
 
 
 class User(SQLModel, table=True):
-    __table_args__ = (
-        Index("ix_user_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),
-    )
+    __table_args__ = (Index("ix_user_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),)
 
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True, max_length=50)

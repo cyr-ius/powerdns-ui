@@ -1,21 +1,26 @@
 <div class="card-header d-flex align-items-center justify-content-between py-3 border-bottom">
   <div>
     <span class="fw-semibold">
-      <i class="bi bi-shield-check me-2 text-primary"></i>{{ "ZONE_DETAIL.TAB_ACME_KEYS" | translate }}
+      <i class="bi bi-shield-check me-2 text-primary"></i
+      >{{ 'ZONE_DETAIL.TAB_ACME_KEYS' | translate }}
     </span>
     <div class="text-muted small mt-1">
-      {{ "ZONE_DETAIL.ACME_KEYS_DESC" | translate }}
+      {{ 'ZONE_DETAIL.ACME_KEYS_DESC' | translate }}
     </div>
   </div>
   <button class="btn btn-sm btn-primary" (click)="openAcmeCreateModal()">
-    <i class="bi bi-plus-lg me-1"></i>{{ "ZONE_DETAIL.ACME_KEY_CREATE" | translate }}
+    <i class="bi bi-plus-lg me-1"></i>{{ 'ZONE_DETAIL.ACME_KEY_CREATE' | translate }}
   </button>
 </div>
 
 @if (acmeKeysError()) {
   <div class="alert alert-danger m-3 py-2 d-flex align-items-center gap-2">
     <i class="bi bi-exclamation-triangle-fill"></i>{{ acmeKeysError() | translate }}
-    <button type="button" class="btn-close btn-sm ms-auto" (click)="acmeKeysError.set(null)"></button>
+    <button
+      type="button"
+      class="btn-close btn-sm ms-auto"
+      (click)="acmeKeysError.set(null)"
+    ></button>
   </div>
 }
 
@@ -26,20 +31,20 @@
 } @else if (zoneAcmeKeys().length === 0) {
   <div class="text-center py-5">
     <i class="bi bi-shield-check text-muted" style="font-size: 2rem"></i>
-    <p class="text-muted mt-2 mb-0 small">{{ "ZONE_DETAIL.ACME_KEYS_EMPTY" | translate }}</p>
-    <p class="text-muted small mt-1">{{ "ZONE_DETAIL.ACME_KEYS_EMPTY_HELP" | translate }}</p>
+    <p class="text-muted mt-2 mb-0 small">{{ 'ZONE_DETAIL.ACME_KEYS_EMPTY' | translate }}</p>
+    <p class="text-muted small mt-1">{{ 'ZONE_DETAIL.ACME_KEYS_EMPTY_HELP' | translate }}</p>
   </div>
 } @else {
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <th>{{ "COMMON.NAME" | translate }}</th>
-          <th>{{ "APIKEYS.COL_PREFIX" | translate }}</th>
-          <th>{{ "APIKEYS.COMMENT" | translate }}</th>
-          <th>{{ "APIKEYS.COL_CREATED" | translate }}</th>
-          <th>{{ "APIKEYS.COL_LAST_USED" | translate }}</th>
-          <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+          <th>{{ 'COMMON.NAME' | translate }}</th>
+          <th>{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
+          <th>{{ 'APIKEYS.COMMENT' | translate }}</th>
+          <th>{{ 'APIKEYS.COL_CREATED' | translate }}</th>
+          <th>{{ 'APIKEYS.COL_LAST_USED' | translate }}</th>
+          <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
         </tr>
       </thead>
       <tbody>
@@ -47,13 +52,13 @@
           <tr>
             <td class="fw-medium">{{ key.name }}</td>
             <td class="font-monospace small text-muted">{{ key.key_prefix }}…</td>
-            <td class="text-muted small">{{ key.comment || "—" }}</td>
-            <td class="text-muted small">{{ key.created_at | date: "dd/MM/yyyy" }}</td>
+            <td class="text-muted small">{{ key.comment || '—' }}</td>
+            <td class="text-muted small">{{ key.created_at | date: 'dd/MM/yyyy' }}</td>
             <td class="text-muted small">
               @if (key.last_used_at) {
-                {{ key.last_used_at | date: "dd/MM/yyyy HH:mm" }}
+                {{ key.last_used_at | date: 'dd/MM/yyyy HH:mm' }}
               } @else {
-                <span class="fst-italic">{{ "APIKEYS.NEVER_USED" | translate }}</span>
+                <span class="fst-italic">{{ 'APIKEYS.NEVER_USED' | translate }}</span>
               }
             </td>
             <td class="text-end text-nowrap">
@@ -89,7 +94,8 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-shield-plus me-2 text-primary"></i>{{ "ZONE_DETAIL.ACME_KEY_CREATE_TITLE" | translate }}
+            <i class="bi bi-shield-plus me-2 text-primary"></i
+            >{{ 'ZONE_DETAIL.ACME_KEY_CREATE_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeAcmeCreateModal()"></button>
         </div>
@@ -101,24 +107,28 @@
             }
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "COMMON.NAME" | translate }} <span class="text-danger">*</span></label
+                >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="acmeCreateForm.name().touched() && acmeCreateForm.name().errors().length"
+                [class.is-invalid]="
+                  acmeCreateForm.name().touched() && acmeCreateForm.name().errors().length
+                "
                 placeholder="certbot-prod"
                 [formField]="acmeCreateForm.name"
               />
               @if (acmeCreateForm.name().touched() && acmeCreateForm.name().errors().length) {
                 <div class="invalid-feedback">{{ acmeCreateForm.name().errors()[0].message }}</div>
               }
-              <div class="form-text">{{ "ZONE_DETAIL.ACME_KEY_NAME_HELP" | translate }}</div>
+              <div class="form-text">{{ 'ZONE_DETAIL.ACME_KEY_NAME_HELP' | translate }}</div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "APIKEYS.SECRET" | translate }}
-                <span class="text-muted small">{{ "APIKEYS.SECRET_OPTIONAL" | translate }}</span></label
+                >{{ 'APIKEYS.SECRET' | translate }}
+                <span class="text-muted small">{{
+                  'APIKEYS.SECRET_OPTIONAL' | translate
+                }}</span></label
               >
               <input
                 type="text"
@@ -126,12 +136,14 @@
                 [placeholder]="'APIKEYS.SECRET_PLACEHOLDER' | translate"
                 [formField]="acmeCreateForm.secret"
               />
-              <div class="form-text">{{ "APIKEYS.SECRET_HELP" | translate }}</div>
+              <div class="form-text">{{ 'APIKEYS.SECRET_HELP' | translate }}</div>
             </div>
             <div class="mb-0">
               <label class="form-label fw-medium"
-                >{{ "APIKEYS.COMMENT" | translate }}
-                <span class="text-muted small">{{ "APIKEYS.COMMENT_OPTIONAL" | translate }}</span></label
+                >{{ 'APIKEYS.COMMENT' | translate }}
+                <span class="text-muted small">{{
+                  'APIKEYS.COMMENT_OPTIONAL' | translate
+                }}</span></label
               >
               <input
                 type="text"
@@ -143,7 +155,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeAcmeCreateModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               type="button"
@@ -154,7 +166,7 @@
               @if (isCreatingAcmeKey()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.GENERATE" | translate }}
+              {{ 'COMMON.GENERATE' | translate }}
             </button>
           </div>
         </form>
@@ -171,7 +183,8 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-pencil me-2 text-primary"></i>{{ "ZONE_DETAIL.ACME_KEY_EDIT_TITLE" | translate }}
+            <i class="bi bi-pencil me-2 text-primary"></i
+            >{{ 'ZONE_DETAIL.ACME_KEY_EDIT_TITLE' | translate }}
           </h5>
           <button type="button" class="btn-close" (click)="closeAcmeEditModal()"></button>
         </div>
@@ -183,12 +196,14 @@
             }
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "COMMON.NAME" | translate }} <span class="text-danger">*</span></label
+                >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="acmeEditForm.name().touched() && acmeEditForm.name().errors().length"
+                [class.is-invalid]="
+                  acmeEditForm.name().touched() && acmeEditForm.name().errors().length
+                "
                 placeholder="certbot-prod"
                 [formField]="acmeEditForm.name"
               />
@@ -198,8 +213,10 @@
             </div>
             <div class="mb-0">
               <label class="form-label fw-medium"
-                >{{ "APIKEYS.COMMENT" | translate }}
-                <span class="text-muted small">{{ "APIKEYS.COMMENT_OPTIONAL" | translate }}</span></label
+                >{{ 'APIKEYS.COMMENT' | translate }}
+                <span class="text-muted small">{{
+                  'APIKEYS.COMMENT_OPTIONAL' | translate
+                }}</span></label
               >
               <input
                 type="text"
@@ -211,7 +228,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeAcmeEditModal()">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               type="button"
@@ -222,7 +239,7 @@
               @if (isEditingAcmeKey()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.SAVE_CHANGES" | translate }}
+              {{ 'COMMON.SAVE_CHANGES' | translate }}
             </button>
           </div>
         </form>
@@ -239,25 +256,35 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-shield-check me-2 text-success"></i>{{ "APIKEYS.KEY_CREATED_TITLE" | translate }}
+            <i class="bi bi-shield-check me-2 text-success"></i
+            >{{ 'APIKEYS.KEY_CREATED_TITLE' | translate }}
           </h5>
         </div>
         <div class="modal-body">
           <div class="alert alert-warning py-2 d-flex align-items-center gap-2 mb-3">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            <span class="small">{{ "APIKEYS.KEY_ONCE_WARNING" | translate }}</span>
+            <span class="small">{{ 'APIKEYS.KEY_ONCE_WARNING' | translate }}</span>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium small">{{ "APIKEYS.YOUR_KEY" | translate }}</label>
+            <label class="form-label fw-medium small">{{ 'APIKEYS.YOUR_KEY' | translate }}</label>
             <div class="input-group">
-              <input type="text" class="form-control font-monospace small" [value]="createdAcmeKey()!.key" readonly />
+              <input
+                type="text"
+                class="form-control font-monospace small"
+                [value]="createdAcmeKey()!.key"
+                readonly
+              />
               <button class="btn btn-outline-secondary" type="button" (click)="copyAcmeKey()">
-                <i class="bi" [class.bi-clipboard]="!acmeCopied()" [class.bi-clipboard-check-fill]="acmeCopied()"></i>
+                <i
+                  class="bi"
+                  [class.bi-clipboard]="!acmeCopied()"
+                  [class.bi-clipboard-check-fill]="acmeCopied()"
+                ></i>
               </button>
             </div>
           </div>
           <div class="text-muted small">
-            <p class="mb-1">{{ "APIKEYS.CERTBOT_CREDENTIALS_HINT" | translate }}</p>
+            <p class="mb-1">{{ 'APIKEYS.CERTBOT_CREDENTIALS_HINT' | translate }}</p>
             <pre class="bg-body-secondary rounded p-2 small mb-0">
 dns_pdns_endpoint = https://&lt;your-domain&gt;
 dns_pdns_api_key  = {{ createdAcmeKey()!.key }}
@@ -266,7 +293,7 @@ dns_pdns_server_id = localhost</pre>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-primary" (click)="closeAcmeSecretModal()">
-            <i class="bi bi-check-lg me-1"></i>{{ "COMMON.CLOSE" | translate }}
+            <i class="bi bi-check-lg me-1"></i>{{ 'COMMON.CLOSE' | translate }}
           </button>
         </div>
       </div>

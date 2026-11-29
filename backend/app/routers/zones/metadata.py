@@ -39,9 +39,7 @@ async def get_metadata(zone_id: str, kind: str) -> dict[str, Any]:
 
 
 @router.put("/{zone_id}/metadata/{kind}", response_model=Metadata)
-async def replace_metadata(
-    zone_id: str, kind: str, payload: Metadata
-) -> dict[str, Any]:
+async def replace_metadata(zone_id: str, kind: str, payload: Metadata) -> dict[str, Any]:
     try:
         return await pdns_request(  # type: ignore[no-any-return]
             "PUT",

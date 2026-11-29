@@ -19,9 +19,7 @@ router = APIRouter()
 MAX_ZONE_FILE_SIZE = 10 * 1024 * 1024
 
 
-@router.put(
-    "/{zone_id}/notify", status_code=200, dependencies=[Depends(zone_access("admin"))]
-)
+@router.put("/{zone_id}/notify", status_code=200, dependencies=[Depends(zone_access("admin"))])
 async def notify_slaves(zone_id: str) -> dict[str, Any]:
     try:
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/notify")  # type: ignore[no-any-return]
@@ -41,9 +39,7 @@ async def axfr_retrieve(zone_id: str) -> dict[str, Any]:
         raise pdns_error_handler(exc) from exc
 
 
-@router.put(
-    "/{zone_id}/rectify", status_code=200, dependencies=[Depends(zone_access("admin"))]
-)
+@router.put("/{zone_id}/rectify", status_code=200, dependencies=[Depends(zone_access("admin"))])
 async def rectify_zone(zone_id: str) -> dict[str, Any]:
     try:
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/rectify")  # type: ignore[no-any-return]
@@ -71,21 +67,15 @@ async def import_zone(
         content = raw.decode("utf-8")
         imported_rrsets = _parse_zone_file(zone_id, content)
     except Exception as exc:
-        await audit.failure(
-            "import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"}
-        )
-        raise HTTPException(
-            status_code=422, detail=f"Invalid zone file: {exc}"
-        ) from exc
+        await audit.failure("import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"})
+        raise HTTPException(status_code=422, detail=f"Invalid zone file: {exc}") from exc
     try:
         current_zone = await pdns_request("GET", f"{SERVER}/zones/{zone_id}")
         current_rrsets = current_zone.get("rrsets", [])
         # SOA and NS are managed by PowerDNS — never touch them during import.
         safe_rrsets = [r for r in imported_rrsets if r["type"] not in ("SOA", "NS")]
         imported_keys = {(r["name"], r["type"]) for r in safe_rrsets}
-        patch: list[dict[str, Any]] = [
-            {"changetype": "REPLACE", **r} for r in safe_rrsets
-        ]
+        patch: list[dict[str, Any]] = [{"changetype": "REPLACE", **r} for r in safe_rrsets]
         for rrset in current_rrsets:
             if rrset["type"] in ("SOA", "NS"):
                 continue
@@ -117,9 +107,7 @@ def _parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
                     "name": fqdn,
                     "type": dns.rdatatype.to_text(rdataset.rdtype),
                     "ttl": rdataset.ttl,
-                    "records": [
-                        {"content": r.to_text(), "disabled": False} for r in rdataset
-                    ],
+                    "records": [{"content": r.to_text(), "disabled": False} for r in rdataset],
                 }
             )
     return rrsets

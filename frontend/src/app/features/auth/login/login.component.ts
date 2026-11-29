@@ -1,14 +1,14 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { ActivatedRoute, Router } from "@angular/router";
-import { AuthService } from "../../../core/services/auth.service";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-login",
+  selector: 'app-login',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./login.component.html",
-  styleUrl: "./login.component.css",
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.css',
 })
 export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
@@ -20,20 +20,20 @@ export class LoginComponent implements OnInit {
   readonly oidcEnabled = signal(false);
   readonly localLoginDisabled = signal(false);
 
-  readonly loginModel = signal({ username: "", password: "" });
-  readonly loginForm = form(this.loginModel, (s) => {
-    required(s.username, { message: "The username is required" });
-    required(s.password, { message: "The password is required" });
+  readonly loginModel = signal({ username: '', password: '' });
+  readonly loginForm = form(this.loginModel, s => {
+    required(s.username, { message: 'The username is required' });
+    required(s.password, { message: 'The password is required' });
   });
 
   async ngOnInit(): Promise<void> {
     if (this.auth.isAuthenticated()) {
-      await this.router.navigate(["/zones"]);
+      await this.router.navigate(['/zones']);
       return;
     }
-    const oidcError = this.route.snapshot.queryParamMap.get("error");
+    const oidcError = this.route.snapshot.queryParamMap.get('error');
     if (oidcError) {
-      this.error.set("The SSO login failed. Please try again.");
+      this.error.set('The SSO login failed. Please try again.');
     }
     await this.auth.loadOidcConfig();
     this.oidcEnabled.set(this.auth.oidcConfig()?.enabled ?? false);
@@ -47,9 +47,9 @@ export class LoginComponent implements OnInit {
       try {
         const { username, password } = this.loginModel();
         await this.auth.login(username, password);
-        await this.router.navigate(["/zones"]);
+        await this.router.navigate(['/zones']);
       } catch {
-        this.error.set("Incorrect credentials. Please try again.");
+        this.error.set('Incorrect credentials. Please try again.');
       } finally {
         this.isLoading.set(false);
       }
@@ -62,7 +62,7 @@ export class LoginComponent implements OnInit {
     try {
       await this.auth.loginWithOidc();
     } catch {
-      this.error.set("Impossible to contact the SSO provider.");
+      this.error.set('Impossible to contact the SSO provider.');
       this.isLoading.set(false);
     }
   }

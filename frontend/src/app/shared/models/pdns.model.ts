@@ -1,4 +1,4 @@
-export type ZoneRole = "admin" | "manager" | "viewer";
+export type ZoneRole = 'admin' | 'manager' | 'viewer';
 
 export interface ZoneMember {
   user_id: number;
@@ -59,7 +59,7 @@ export interface ZoneUpdate {
 }
 
 interface RRsetChange {
-  changetype: "REPLACE" | "DELETE" | "EXTEND" | "PRUNE";
+  changetype: 'REPLACE' | 'DELETE' | 'EXTEND' | 'PRUNE';
   name: string;
   type: string;
   ttl?: number;
@@ -124,7 +124,7 @@ export interface TsigKeyCreate {
 
 export interface SearchResult {
   name: string;
-  object_type: "zone" | "record" | "comment";
+  object_type: 'zone' | 'record' | 'comment';
   zone_id?: string;
   zone?: string;
   type?: string;

@@ -97,9 +97,7 @@ async def create_zone(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only administrators of an account can create zones",
             )
-        await ensure_no_foreign_parent_zone(
-            payload.name, payload.account, audit, "zone"
-        )
+        await ensure_no_foreign_parent_zone(payload.name, payload.account, audit, "zone")
     data = payload.model_dump(exclude_none=True)
     if not data["name"].endswith("."):
         data["name"] += "."
@@ -134,17 +132,11 @@ async def update_zone(
             "update",
             "zone",
             zone_id,
-            {
-                "detail": "Only a global administrator can modify "
-                "the account associated with a zone"
-            },
+            {"detail": "Only a global administrator can modify the account associated with a zone"},
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Only a global administrator can modify "
-                "the account associated with a zone"
-            ),
+            detail=("Only a global administrator can modify the account associated with a zone"),
         )
     try:
         await pdns_request(
@@ -195,8 +187,7 @@ async def patch_rrsets(
             {
                 change.type.upper()
                 for change in payload.rrsets
-                if change.changetype.upper() != "DELETE"
-                and change.type.upper() not in allowed
+                if change.changetype.upper() != "DELETE" and change.type.upper() not in allowed
             }
         )
         if allowed and refused:
@@ -204,9 +195,7 @@ async def patch_rrsets(
             await audit.failure("update_records", "zone", zone_id, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
     try:
-        await pdns_request(
-            "PATCH", f"{SERVER}/zones/{zone_id}", json=payload.model_dump()
-        )
+        await pdns_request("PATCH", f"{SERVER}/zones/{zone_id}", json=payload.model_dump())
     except httpx.HTTPStatusError as exc:
         raise pdns_error_handler(exc) from exc
     await audit.success("update_records", "zone", zone_id)
@@ -227,13 +216,9 @@ async def get_zone_record_types(
     return await _allowed_record_types(db, zone_id)
 
 
-async def _allowed_record_types(
-    db: AsyncSession, zone_id: str
-) -> ZoneRecordTypesResponse:
+async def _allowed_record_types(db: AsyncSession, zone_id: str) -> ZoneRecordTypesResponse:
     """Return the zone's own record types, or the enabled global ones."""
-    zone_types = await db.exec(
-        select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id)
-    )
+    zone_types = await db.exec(select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id))
     rows = zone_types.all()
     if rows:
         return ZoneRecordTypesResponse(
@@ -259,9 +244,7 @@ async def set_zone_record_types(
     payload: ZoneRecordTypesUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> ZoneRecordTypesResponse:
-    existing = await db.exec(
-        select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id)
-    )
+    existing = await db.exec(select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id))
     for row in existing.all():
         await db.delete(row)
     if not payload.types:
@@ -278,6 +261,4 @@ async def set_zone_record_types(
     for type_name in payload.types:
         db.add(ZoneRecordType(zone_id=zone_id, record_type_name=type_name.upper()))
     await db.commit()
-    return ZoneRecordTypesResponse(
-        types=sorted(t.upper() for t in payload.types), is_custom=True
-    )
+    return ZoneRecordTypesResponse(types=sorted(t.upper() for t in payload.types), is_custom=True)

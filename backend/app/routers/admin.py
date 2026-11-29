@@ -82,9 +82,7 @@ async def update_user(
 ) -> dict[str, Any]:
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
-        await audit.failure(
-            "update", "user", str(user_id), {"detail": "User not found"}
-        )
+        await audit.failure("update", "user", str(user_id), {"detail": "User not found"})
         raise HTTPException(status_code=404, detail="User not found")
     data = payload.model_dump(exclude_none=True)
     demoting = data.get("is_admin") is False
@@ -111,8 +109,7 @@ async def update_user(
             detail = (
                 "Cannot demote the last OIDC admin while local login is disabled"
                 if demoting
-                else "Cannot deactivate the last OIDC admin "
-                "while local login is disabled"
+                else "Cannot deactivate the last OIDC admin while local login is disabled"
             )
             await audit.failure("update", "user", user.username, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
@@ -133,9 +130,7 @@ async def reset_password(
 ) -> None:
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
-        await audit.failure(
-            "reset_password", "user", str(user_id), {"detail": "User not found"}
-        )
+        await audit.failure("reset_password", "user", str(user_id), {"detail": "User not found"})
         raise HTTPException(status_code=404, detail="User not found")
     if user.is_oidc:
         await audit.failure(
@@ -148,9 +143,7 @@ async def reset_password(
             status_code=400,
             detail="SSO users cannot have their password reset",
         )
-    await ensure_password_policy(
-        audit, "reset_password", user.username, payload.new_password
-    )
+    await ensure_password_policy(audit, "reset_password", user.username, payload.new_password)
     await admin_service.reset_password(db, user, payload.new_password)
     await audit.success("reset_password", "user", user.username)
 
@@ -169,14 +162,10 @@ async def delete_user(
             current_admin.username,
             {"detail": "Impossible to delete your own account"},
         )
-        raise HTTPException(
-            status_code=400, detail="Impossible to delete your own account"
-        )
+        raise HTTPException(status_code=400, detail="Impossible to delete your own account")
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
-        await audit.failure(
-            "delete", "user", str(user_id), {"detail": "User not found"}
-        )
+        await audit.failure("delete", "user", str(user_id), {"detail": "User not found"})
         raise HTTPException(status_code=404, detail="User not found")
     # In OIDC-only mode (local login disabled), removing the last OIDC admin would
     # lock everyone out since local admins can no longer sign in.
@@ -218,9 +207,7 @@ async def create_account(
             payload.name,
             {"detail": "An account with this name already exists"},
         )
-        raise HTTPException(
-            status_code=409, detail="An account with this name already exists"
-        )
+        raise HTTPException(status_code=409, detail="An account with this name already exists")
     account = await admin_service.create_account(db, payload.name, payload.description)
     await audit.success("create", "account", payload.name)
     return {**account.model_dump(), "user_count": 0}
@@ -236,16 +223,12 @@ async def update_account(
 ) -> dict[str, Any]:
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
-        await audit.failure(
-            "update", "account", str(account_id), {"detail": "Account not found"}
-        )
+        await audit.failure("update", "account", str(account_id), {"detail": "Account not found"})
         raise HTTPException(status_code=404, detail="Account not found")
     data = payload.model_dump(exclude_none=True)
     account = await admin_service.update_account(db, account, data)
     await audit.success("update", "account", account.name, data)
-    count = await db.exec(
-        select(UserAccount).where(UserAccount.account_id == account.id)
-    )
+    count = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
     return {**account.model_dump(), "user_count": len(count.all())}
 
 
@@ -264,9 +247,7 @@ async def set_account_users(
         )
         raise HTTPException(status_code=404, detail="Account not found")
     await admin_service.set_account_users(db, account_id, payload.user_ids)
-    await audit.success(
-        "assign_users", "account", account.name, {"user_ids": payload.user_ids}
-    )
+    await audit.success("assign_users", "account", account.name, {"user_ids": payload.user_ids})
 
 
 @router.delete("/accounts/{account_id}", status_code=204)
@@ -278,9 +259,7 @@ async def delete_account(
 ) -> None:
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
-        await audit.failure(
-            "delete", "account", str(account_id), {"detail": "Account not found"}
-        )
+        await audit.failure("delete", "account", str(account_id), {"detail": "Account not found"})
         raise HTTPException(status_code=404, detail="Account not found")
     account_name = account.name
     await admin_service.delete_account(db, account)
@@ -302,9 +281,7 @@ async def get_oidc_settings(db: AsyncSession = Depends(get_db)) -> OidcSettingsR
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return _oidc_response(db_cfg)
-    return _oidc_response(
-        OidcSettings(redirect_uri="http://localhost:8080/api/auth/oidc/callback")
-    )
+    return _oidc_response(OidcSettings(redirect_uri="http://localhost:8080/api/auth/oidc/callback"))
 
 
 @router.put("/oidc", response_model=OidcSettingsResponse)

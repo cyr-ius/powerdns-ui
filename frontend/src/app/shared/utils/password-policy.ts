@@ -9,14 +9,14 @@ export interface PasswordCriterion {
 
 export function passwordCriteria(password: string): PasswordCriterion[] {
   return [
-    { key: "MIN_LENGTH", met: password.length >= PASSWORD_MIN_LENGTH },
-    { key: "LOWERCASE", met: /\p{Ll}/u.test(password) },
-    { key: "UPPERCASE", met: /\p{Lu}/u.test(password) },
-    { key: "DIGIT", met: /\p{Decimal_Number}/u.test(password) },
-    { key: "SYMBOL", met: /[^\p{L}\p{N}]/u.test(password) },
+    { key: 'MIN_LENGTH', met: password.length >= PASSWORD_MIN_LENGTH },
+    { key: 'LOWERCASE', met: /\p{Ll}/u.test(password) },
+    { key: 'UPPERCASE', met: /\p{Lu}/u.test(password) },
+    { key: 'DIGIT', met: /\p{Decimal_Number}/u.test(password) },
+    { key: 'SYMBOL', met: /[^\p{L}\p{N}]/u.test(password) },
   ];
 }
 
 export function passwordMeetsPolicy(password: string): boolean {
-  return passwordCriteria(password).every((c) => c.met);
+  return passwordCriteria(password).every(c => c.met);
 }

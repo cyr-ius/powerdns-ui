@@ -3,10 +3,11 @@
   <div class="card shadow-sm mb-3">
     <div class="card-header py-2 d-flex align-items-center justify-content-between">
       <span class="fw-semibold small">
-        <i class="bi bi-arrow-repeat me-2 text-info"></i>{{ "ZONE_DETAIL.SOA_CHECK_TITLE" | translate }}
+        <i class="bi bi-arrow-repeat me-2 text-info"></i
+        >{{ 'ZONE_DETAIL.SOA_CHECK_TITLE' | translate }}
         @if (soaCheck()) {
           <span class="text-muted fw-normal ms-2">
-            — {{ "ZONE_DETAIL.SOA_AUTH_SERIAL" | translate }} :
+            — {{ 'ZONE_DETAIL.SOA_AUTH_SERIAL' | translate }} :
             <span class="font-monospace">{{ soaCheck()!.authoritative_serial }}</span>
           </span>
         }
@@ -17,7 +18,7 @@
       @if (isCheckingSoa()) {
         <div class="text-center py-3">
           <div class="spinner-border spinner-border-sm text-info" role="status"></div>
-          <span class="text-muted small ms-2">{{ "ZONE_DETAIL.SOA_CHECKING" | translate }}</span>
+          <span class="text-muted small ms-2">{{ 'ZONE_DETAIL.SOA_CHECKING' | translate }}</span>
         </div>
       } @else if (soaCheckError()) {
         <div class="alert alert-danger m-3 py-2 small mb-0">
@@ -27,24 +28,24 @@
         <table class="table table-sm align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="ps-3">{{ "ZONE_DETAIL.SOA_COL_NS" | translate }}</th>
-              <th>{{ "ZONE_DETAIL.SOA_COL_IP" | translate }}</th>
-              <th>{{ "ZONE_DETAIL.SOA_COL_SERIAL" | translate }}</th>
-              <th>{{ "ZONE_DETAIL.SOA_COL_STATUS" | translate }}</th>
+              <th class="ps-3">{{ 'ZONE_DETAIL.SOA_COL_NS' | translate }}</th>
+              <th>{{ 'ZONE_DETAIL.SOA_COL_IP' | translate }}</th>
+              <th>{{ 'ZONE_DETAIL.SOA_COL_SERIAL' | translate }}</th>
+              <th>{{ 'ZONE_DETAIL.SOA_COL_STATUS' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (ns of soaCheck()!.nameservers; track ns.ns) {
               <tr>
                 <td class="ps-3 font-monospace small">{{ ns.ns }}</td>
-                <td class="font-monospace small text-muted">{{ ns.ip ?? "—" }}</td>
+                <td class="font-monospace small text-muted">{{ ns.ip ?? '—' }}</td>
                 <td class="font-monospace small">
                   @if (ns.serial !== null) {
                     {{ ns.serial }}
                     @if (ns.serial < soaCheck()!.authoritative_serial!) {
                       <span class="text-warning small ms-1"
                         >({{ soaCheck()!.authoritative_serial! - ns.serial }}
-                        {{ "ZONE_DETAIL.SOA_BEHIND" | translate }})</span
+                        {{ 'ZONE_DETAIL.SOA_BEHIND' | translate }})</span
                       >
                     }
                   } @else {
@@ -52,22 +53,28 @@
                   }
                 </td>
                 <td>
-                  @if (ns.status === "synced") {
+                  @if (ns.status === 'synced') {
                     <span class="badge bg-success-subtle text-success-emphasis">
-                      <i class="bi bi-check-circle-fill me-1"></i>{{ "ZONE_DETAIL.SOA_STATUS_SYNCED" | translate }}
+                      <i class="bi bi-check-circle-fill me-1"></i
+                      >{{ 'ZONE_DETAIL.SOA_STATUS_SYNCED' | translate }}
                     </span>
-                  } @else if (ns.status === "outdated") {
+                  } @else if (ns.status === 'outdated') {
                     <span class="badge bg-warning-subtle text-warning-emphasis">
                       <i class="bi bi-exclamation-triangle-fill me-1"></i
-                      >{{ "ZONE_DETAIL.SOA_STATUS_OUTDATED" | translate }}
+                      >{{ 'ZONE_DETAIL.SOA_STATUS_OUTDATED' | translate }}
                     </span>
-                  } @else if (ns.status === "ahead") {
+                  } @else if (ns.status === 'ahead') {
                     <span class="badge bg-info-subtle text-info-emphasis">
-                      <i class="bi bi-arrow-up-circle-fill me-1"></i>{{ "ZONE_DETAIL.SOA_STATUS_AHEAD" | translate }}
+                      <i class="bi bi-arrow-up-circle-fill me-1"></i
+                      >{{ 'ZONE_DETAIL.SOA_STATUS_AHEAD' | translate }}
                     </span>
                   } @else {
-                    <span class="badge bg-danger-subtle text-danger-emphasis" [title]="ns.error ?? ''">
-                      <i class="bi bi-x-circle-fill me-1"></i>{{ "ZONE_DETAIL.SOA_STATUS_ERROR" | translate }}
+                    <span
+                      class="badge bg-danger-subtle text-danger-emphasis"
+                      [title]="ns.error ?? ''"
+                    >
+                      <i class="bi bi-x-circle-fill me-1"></i
+                      >{{ 'ZONE_DETAIL.SOA_STATUS_ERROR' | translate }}
                     </span>
                   }
                 </td>
@@ -85,7 +92,8 @@
   <div class="card shadow-sm mb-3">
     <div class="card-header py-2 d-flex align-items-center justify-content-between">
       <span class="fw-semibold small">
-        <i class="bi bi-envelope-check me-2 text-secondary"></i>{{ "ZONE_DETAIL.EMAIL_CHECK_TITLE" | translate }}
+        <i class="bi bi-envelope-check me-2 text-secondary"></i
+        >{{ 'ZONE_DETAIL.EMAIL_CHECK_TITLE' | translate }}
       </span>
       <button type="button" class="btn-close btn-sm" (click)="showEmailPanel.set(false)"></button>
     </div>
@@ -93,7 +101,7 @@
       @if (isCheckingEmail()) {
         <div class="text-center py-3">
           <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
-          <span class="text-muted small ms-2">{{ "ZONE_DETAIL.EMAIL_CHECKING" | translate }}</span>
+          <span class="text-muted small ms-2">{{ 'ZONE_DETAIL.EMAIL_CHECKING' | translate }}</span>
         </div>
       } @else if (emailCheckError()) {
         <div class="alert alert-danger py-2 small mb-0">
@@ -166,16 +174,19 @@
                   @if (emailCheck()!.dkim.length === 0) {
                     <span class="badge bg-warning-subtle text-warning-emphasis">
                       <i class="bi bi-exclamation-triangle-fill me-1"></i
-                      >{{ "ZONE_DETAIL.EMAIL_DKIM_NONE" | translate }}
+                      >{{ 'ZONE_DETAIL.EMAIL_DKIM_NONE' | translate }}
                     </span>
                   } @else {
                     <span class="badge bg-secondary-subtle text-secondary-emphasis">
-                      {{ emailCheck()!.dkim.length }} {{ "ZONE_DETAIL.EMAIL_DKIM_SELECTORS" | translate }}
+                      {{ emailCheck()!.dkim.length }}
+                      {{ 'ZONE_DETAIL.EMAIL_DKIM_SELECTORS' | translate }}
                     </span>
                   }
                 </div>
                 @if (emailCheck()!.dkim.length === 0) {
-                  <p class="small text-muted mb-0">{{ "ZONE_DETAIL.EMAIL_DKIM_NONE_HELP" | translate }}</p>
+                  <p class="small text-muted mb-0">
+                    {{ 'ZONE_DETAIL.EMAIL_DKIM_NONE_HELP' | translate }}
+                  </p>
                 } @else {
                   <div class="d-flex flex-column gap-2">
                     @for (sel of emailCheck()!.dkim; track sel.selector) {
@@ -187,7 +198,9 @@
                             [ngTemplateOutletContext]="{ status: sel.status }"
                           ></ng-container>
                         </div>
-                        <p class="small text-muted mb-0" style="font-size: 0.78rem">{{ sel.details }}</p>
+                        <p class="small text-muted mb-0" style="font-size: 0.78rem">
+                          {{ sel.details }}
+                        </p>
                       </div>
                     }
                   </div>
@@ -203,23 +216,29 @@
 
 <!-- Status badge template -->
 <ng-template #emailBadge let-status="status">
-  @if (status === "ok") {
-    <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle-fill me-1"></i>OK</span>
-  } @else if (status === "warning") {
+  @if (status === 'ok') {
+    <span class="badge bg-success-subtle text-success-emphasis"
+      ><i class="bi bi-check-circle-fill me-1"></i>OK</span
+    >
+  } @else if (status === 'warning') {
     <span class="badge bg-warning-subtle text-warning-emphasis"
-      ><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ "ZONE_DETAIL.EMAIL_STATUS_WARNING" | translate }}</span
+      ><i class="bi bi-exclamation-triangle-fill me-1"></i
+      >{{ 'ZONE_DETAIL.EMAIL_STATUS_WARNING' | translate }}</span
     >
-  } @else if (status === "missing") {
+  } @else if (status === 'missing') {
     <span class="badge bg-danger-subtle text-danger-emphasis"
-      ><i class="bi bi-x-circle-fill me-1"></i>{{ "ZONE_DETAIL.EMAIL_STATUS_MISSING" | translate }}</span
+      ><i class="bi bi-x-circle-fill me-1"></i
+      >{{ 'ZONE_DETAIL.EMAIL_STATUS_MISSING' | translate }}</span
     >
-  } @else if (status === "revoked") {
+  } @else if (status === 'revoked') {
     <span class="badge bg-secondary-subtle text-secondary-emphasis"
-      ><i class="bi bi-slash-circle me-1"></i>{{ "ZONE_DETAIL.EMAIL_STATUS_REVOKED" | translate }}</span
+      ><i class="bi bi-slash-circle me-1"></i
+      >{{ 'ZONE_DETAIL.EMAIL_STATUS_REVOKED' | translate }}</span
     >
   } @else {
     <span class="badge bg-danger-subtle text-danger-emphasis"
-      ><i class="bi bi-x-circle-fill me-1"></i>{{ "ZONE_DETAIL.EMAIL_STATUS_ERROR" | translate }}</span
+      ><i class="bi bi-x-circle-fill me-1"></i
+      >{{ 'ZONE_DETAIL.EMAIL_STATUS_ERROR' | translate }}</span
     >
   }
 </ng-template>

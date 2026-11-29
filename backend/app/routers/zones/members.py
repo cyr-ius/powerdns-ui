@@ -47,9 +47,7 @@ async def add_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     target_user = await admin_service.get_user_by_id(db, payload.user_id)
     if not target_user:
         await audit.failure(
@@ -59,9 +57,7 @@ async def add_zone_member(
             {"detail": "User not found", "user_id": payload.user_id},
         )
         raise HTTPException(status_code=404, detail="User not found")
-    await admin_service.upsert_account_member(
-        db, account, payload.user_id, payload.role
-    )
+    await admin_service.upsert_account_member(db, account, payload.user_id, payload.role)
     await audit.success(
         "add_member",
         "zone",
@@ -93,9 +89,7 @@ async def update_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     target_user = await admin_service.get_user_by_id(db, user_id)
     if not target_user:
         await audit.failure(
@@ -136,9 +130,7 @@ async def remove_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     removed = await admin_service.remove_account_member(db, account, user_id)
     if not removed:
         await audit.failure(

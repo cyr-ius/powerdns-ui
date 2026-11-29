@@ -1,13 +1,13 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { PdnsService } from "../../core/services/pdns.service";
-import { ViewDetail } from "../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { PdnsService } from '../../core/services/pdns.service';
+import { ViewDetail } from '../../shared/models/pdns.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-views",
+  selector: 'app-views',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./views.component.html",
+  templateUrl: './views.component.html',
 })
 export class ViewsComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
@@ -22,15 +22,15 @@ export class ViewsComponent implements OnInit {
   readonly isSubmitting = signal(false);
   readonly modalError = signal<string | null>(null);
 
-  readonly newViewModel = signal({ viewName: "", zoneName: "" });
-  readonly newViewForm = form(this.newViewModel, (s) => {
-    required(s.viewName, { message: "Le nom de la vue est requis" });
-    required(s.zoneName, { message: "Le nom de la zone est requis" });
+  readonly newViewModel = signal({ viewName: '', zoneName: '' });
+  readonly newViewForm = form(this.newViewModel, s => {
+    required(s.viewName, { message: 'Le nom de la vue est requis' });
+    required(s.zoneName, { message: 'Le nom de la zone est requis' });
   });
 
-  readonly addZoneModel = signal({ zoneName: "" });
-  readonly addZoneForm = form(this.addZoneModel, (s) => {
-    required(s.zoneName, { message: "Le nom de la zone est requis" });
+  readonly addZoneModel = signal({ zoneName: '' });
+  readonly addZoneForm = form(this.addZoneModel, s => {
+    required(s.zoneName, { message: 'Le nom de la zone est requis' });
   });
 
   readonly selectedZones = computed(() => this.selectedView()?.zones ?? []);
@@ -45,19 +45,19 @@ export class ViewsComponent implements OnInit {
     try {
       const viewNames = await this.pdns.getViews();
       const details = await Promise.all(
-        viewNames.map(async (name) => {
+        viewNames.map(async name => {
           const zones = await this.pdns.getViewZones(name);
           return { name, zones } as ViewDetail;
-        }),
+        })
       );
       this.views.set(details);
       const current = this.selectedView();
       if (current) {
-        const refreshed = details.find((v) => v.name === current.name) ?? null;
+        const refreshed = details.find(v => v.name === current.name) ?? null;
         this.selectedView.set(refreshed);
       }
     } catch {
-      this.error.set("Impossible de charger les vues.");
+      this.error.set('Impossible de charger les vues.');
     } finally {
       this.isLoading.set(false);
     }
@@ -68,7 +68,7 @@ export class ViewsComponent implements OnInit {
   }
 
   openAddViewModal(): void {
-    this.newViewModel.set({ viewName: "", zoneName: "" });
+    this.newViewModel.set({ viewName: '', zoneName: '' });
     this.modalError.set(null);
     this.showAddViewModal.set(true);
   }
@@ -83,13 +83,13 @@ export class ViewsComponent implements OnInit {
       this.modalError.set(null);
       try {
         const { viewName, zoneName } = this.newViewModel();
-        const name = zoneName.endsWith(".") ? zoneName : `${zoneName}.`;
+        const name = zoneName.endsWith('.') ? zoneName : `${zoneName}.`;
         await this.pdns.addZoneToView(viewName, name);
         this.showAddViewModal.set(false);
         await this.loadViews();
       } catch (err: unknown) {
         const httpErr = err as { error?: { detail?: string } };
-        this.modalError.set(httpErr?.error?.detail ?? "Erreur lors de la création de la vue.");
+        this.modalError.set(httpErr?.error?.detail ?? 'Erreur lors de la création de la vue.');
       } finally {
         this.isSubmitting.set(false);
       }
@@ -97,7 +97,7 @@ export class ViewsComponent implements OnInit {
   }
 
   openAddZoneModal(): void {
-    this.addZoneModel.set({ zoneName: "" });
+    this.addZoneModel.set({ zoneName: '' });
     this.modalError.set(null);
     this.showAddZoneModal.set(true);
   }
@@ -114,7 +114,7 @@ export class ViewsComponent implements OnInit {
         const view = this.selectedView();
         if (!view) return;
         const zoneName = this.addZoneModel().zoneName;
-        const name = zoneName.endsWith(".") ? zoneName : `${zoneName}.`;
+        const name = zoneName.endsWith('.') ? zoneName : `${zoneName}.`;
         await this.pdns.addZoneToView(view.name, name);
         this.showAddZoneModal.set(false);
         await this.loadViews();
@@ -142,7 +142,7 @@ export class ViewsComponent implements OnInit {
   async deleteView(view: ViewDetail): Promise<void> {
     if (!confirm(`Supprimer la vue "${view.name}" et toutes ses associations de zones ?`)) return;
     try {
-      await Promise.all(view.zones.map((z) => this.pdns.removeZoneFromView(view.name, z)));
+      await Promise.all(view.zones.map(z => this.pdns.removeZoneFromView(view.name, z)));
       if (this.selectedView()?.name === view.name) this.selectedView.set(null);
       await this.loadViews();
     } catch {

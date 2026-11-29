@@ -128,9 +128,7 @@ async def ensure_password_policy(
     if password_meets_policy(password):
         return
     await audit.failure(action, "user", username, {"detail": PASSWORD_POLICY})
-    raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=PASSWORD_POLICY
-    )
+    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=PASSWORD_POLICY)
 
 
 def get_audit_logger(
@@ -138,6 +136,4 @@ def get_audit_logger(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> AuditLogger:
-    return AuditLogger(
-        db, current_user.username, current_user.id, get_client_ip(request)
-    )
+    return AuditLogger(db, current_user.username, current_user.id, get_client_ip(request))

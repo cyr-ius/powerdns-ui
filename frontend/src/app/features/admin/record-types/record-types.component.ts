@@ -1,13 +1,13 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { AdminService } from "../../../core/services/admin.service";
-import { RecordType } from "../../../shared/models/admin.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { AdminService } from '../../../core/services/admin.service';
+import { RecordType } from '../../../shared/models/admin.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-admin-record-types",
+  selector: 'app-admin-record-types',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./record-types.component.html",
+  templateUrl: './record-types.component.html',
 })
 export class AdminRecordTypesComponent implements OnInit {
   private readonly adminService = inject(AdminService);
@@ -19,18 +19,22 @@ export class AdminRecordTypesComponent implements OnInit {
   readonly showCreateModal = signal(false);
   readonly isCreating = signal(false);
   readonly createError = signal<string | null>(null);
-  readonly createModel = signal({ name: "", applicable_to: "both" as "direct" | "reverse" | "both", enabled: true });
-  readonly createForm = form(this.createModel, (s) => {
-    required(s.name, { message: "Nom requis" });
+  readonly createModel = signal({
+    name: '',
+    applicable_to: 'both' as 'direct' | 'reverse' | 'both',
+    enabled: true,
+  });
+  readonly createForm = form(this.createModel, s => {
+    required(s.name, { message: 'Nom requis' });
   });
 
   readonly deleteTarget = signal<RecordType | null>(null);
   readonly isDeleting = signal(false);
 
   readonly applicableOptions = [
-    { value: "direct", label: "Direct zone only" },
-    { value: "reverse", label: "Reverse zone only" },
-    { value: "both", label: "Both" },
+    { value: 'direct', label: 'Direct zone only' },
+    { value: 'reverse', label: 'Reverse zone only' },
+    { value: 'both', label: 'Both' },
   ];
 
   async ngOnInit(): Promise<void> {
@@ -43,14 +47,14 @@ export class AdminRecordTypesComponent implements OnInit {
     try {
       this.recordTypes.set(await this.adminService.listRecordTypes());
     } catch {
-      this.error.set("Impossible to load record types.");
+      this.error.set('Impossible to load record types.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
   openCreate(): void {
-    this.createModel.set({ name: "", applicable_to: "both", enabled: true });
+    this.createModel.set({ name: '', applicable_to: 'both', enabled: true });
     this.createError.set(null);
     this.showCreateModal.set(true);
   }
@@ -66,7 +70,7 @@ export class AdminRecordTypesComponent implements OnInit {
         await this.load();
       } catch (err: unknown) {
         const detail = (err as { error?: { detail?: string } })?.error?.detail;
-        this.createError.set(detail ?? "Error occurred while creating the record type");
+        this.createError.set(detail ?? 'Error occurred while creating the record type');
       } finally {
         this.isCreating.set(false);
       }
@@ -78,7 +82,7 @@ export class AdminRecordTypesComponent implements OnInit {
       await this.adminService.updateRecordType(rt.id, { enabled: !rt.enabled });
       await this.load();
     } catch {
-      this.error.set("Error occurred while updating.");
+      this.error.set('Error occurred while updating.');
     }
   }
 
@@ -87,7 +91,7 @@ export class AdminRecordTypesComponent implements OnInit {
       await this.adminService.updateRecordType(rt.id, { applicable_to: value });
       await this.load();
     } catch {
-      this.error.set("Error occurred while updating.");
+      this.error.set('Error occurred while updating.');
     }
   }
 
@@ -105,7 +109,7 @@ export class AdminRecordTypesComponent implements OnInit {
       await this.load();
     } catch (err: unknown) {
       const detail = (err as { error?: { detail?: string } })?.error?.detail;
-      this.error.set(detail ?? "Error occurred while deleting the record type");
+      this.error.set(detail ?? 'Error occurred while deleting the record type');
       this.deleteTarget.set(null);
     } finally {
       this.isDeleting.set(false);
@@ -113,6 +117,6 @@ export class AdminRecordTypesComponent implements OnInit {
   }
 
   applicableLabel(value: string): string {
-    return this.applicableOptions.find((o) => o.value === value)?.label ?? value;
+    return this.applicableOptions.find(o => o.value === value)?.label ?? value;
   }
 }

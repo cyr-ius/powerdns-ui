@@ -1,7 +1,9 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h2 class="h4 mb-0 fw-bold"><i class="bi bi-journal-text me-2 text-primary"></i>{{ "AUDIT.TITLE" | translate }}</h2>
-    <p class="text-muted small mb-0">{{ "AUDIT.SUBTITLE" | translate }}</p>
+    <h2 class="h4 mb-0 fw-bold">
+      <i class="bi bi-journal-text me-2 text-primary"></i>{{ 'AUDIT.TITLE' | translate }}
+    </h2>
+    <p class="text-muted small mb-0">{{ 'AUDIT.SUBTITLE' | translate }}</p>
   </div>
   <div class="d-flex align-items-center gap-3">
     <!-- Email audit status badge -->
@@ -11,14 +13,19 @@
       [title]="'AUDIT.EMAIL_TITLE' | translate"
       (click)="openEmailModal()"
     >
-      <i class="bi" [class]="smtpSettings().enabled ? 'bi-envelope-check text-success' : 'bi-envelope text-muted'"></i>
+      <i
+        class="bi"
+        [class]="
+          smtpSettings().enabled ? 'bi-envelope-check text-success' : 'bi-envelope text-muted'
+        "
+      ></i>
       <span>{{
-        "AUDIT.EMAIL_LABEL"
+        'AUDIT.EMAIL_LABEL'
           | translate
             : {
                 status: smtpSettings().enabled
-                  ? ("AUDIT.EMAIL_ACTIVE" | translate)
-                  : ("AUDIT.EMAIL_INACTIVE" | translate),
+                  ? ('AUDIT.EMAIL_ACTIVE' | translate)
+                  : ('AUDIT.EMAIL_INACTIVE' | translate),
               }
       }}</span>
     </button>
@@ -31,15 +38,17 @@
     >
       <i
         class="bi"
-        [class]="syslogSettings().enabled ? 'bi-broadcast text-success' : 'bi-broadcast-pin text-muted'"
+        [class]="
+          syslogSettings().enabled ? 'bi-broadcast text-success' : 'bi-broadcast-pin text-muted'
+        "
       ></i>
       <span>{{
-        "AUDIT.SYSLOG_LABEL"
+        'AUDIT.SYSLOG_LABEL'
           | translate
             : {
                 status: syslogSettings().enabled
-                  ? ("AUDIT.SYSLOG_ACTIVE" | translate)
-                  : ("AUDIT.SYSLOG_INACTIVE" | translate),
+                  ? ('AUDIT.SYSLOG_ACTIVE' | translate)
+                  : ('AUDIT.SYSLOG_INACTIVE' | translate),
               }
       }}</span>
     </button>
@@ -50,24 +59,24 @@
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item">
     <button class="nav-link" [class.active]="activeTab() === 'audit'" (click)="switchTab('audit')">
-      <i class="bi bi-list-check me-1"></i>{{ "AUDIT.TAB_USER_ACTIONS" | translate }}
+      <i class="bi bi-list-check me-1"></i>{{ 'AUDIT.TAB_USER_ACTIONS' | translate }}
     </button>
   </li>
   <li class="nav-item">
     <button class="nav-link" [class.active]="activeTab() === 'pdns'" (click)="switchTab('pdns')">
-      <i class="bi bi-terminal me-1"></i>{{ "AUDIT.TAB_PDNS_LOGS" | translate }}
+      <i class="bi bi-terminal me-1"></i>{{ 'AUDIT.TAB_PDNS_LOGS' | translate }}
     </button>
   </li>
 </ul>
 
 <!-- ── Audit logs tab ──────────────────────────────────────────────────────── -->
-@if (activeTab() === "audit") {
+@if (activeTab() === 'audit') {
   <!-- Filters -->
   <div class="card shadow-sm mb-3">
     <div class="card-body py-2">
       <div class="row g-2 align-items-end">
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_USER" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_USER' | translate }}</label>
           <input
             type="text"
             class="form-control form-control-sm"
@@ -77,51 +86,53 @@
           />
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_ACTION" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_ACTION' | translate }}</label>
           <select
             class="form-select form-select-sm"
             [value]="filterAction()"
             (change)="filterAction.set($any($event.target).value); applyFilters()"
           >
-            <option value="">{{ "AUDIT.ALL" | translate }}</option>
-            <option value="login">{{ "AUDIT.ACTION_LOGIN" | translate }}</option>
-            <option value="change_password">{{ "AUDIT.ACTION_CHANGE_PASSWORD" | translate }}</option>
-            <option value="reset_password">{{ "AUDIT.ACTION_RESET_PASSWORD" | translate }}</option>
-            <option value="create">{{ "AUDIT.ACTION_CREATE" | translate }}</option>
-            <option value="update">{{ "AUDIT.ACTION_UPDATE" | translate }}</option>
-            <option value="delete">{{ "AUDIT.ACTION_DELETE" | translate }}</option>
-            <option value="update_records">{{ "AUDIT.ACTION_UPDATE_RECORDS" | translate }}</option>
+            <option value="">{{ 'AUDIT.ALL' | translate }}</option>
+            <option value="login">{{ 'AUDIT.ACTION_LOGIN' | translate }}</option>
+            <option value="change_password">
+              {{ 'AUDIT.ACTION_CHANGE_PASSWORD' | translate }}
+            </option>
+            <option value="reset_password">{{ 'AUDIT.ACTION_RESET_PASSWORD' | translate }}</option>
+            <option value="create">{{ 'AUDIT.ACTION_CREATE' | translate }}</option>
+            <option value="update">{{ 'AUDIT.ACTION_UPDATE' | translate }}</option>
+            <option value="delete">{{ 'AUDIT.ACTION_DELETE' | translate }}</option>
+            <option value="update_records">{{ 'AUDIT.ACTION_UPDATE_RECORDS' | translate }}</option>
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_RESOURCE" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_RESOURCE' | translate }}</label>
           <select
             class="form-select form-select-sm"
             [value]="filterResource()"
             (change)="filterResource.set($any($event.target).value); applyFilters()"
           >
-            <option value="">{{ "AUDIT.ALL" | translate }}</option>
-            <option value="auth">{{ "AUDIT.RESOURCE_AUTH" | translate }}</option>
-            <option value="user">{{ "AUDIT.RESOURCE_USER" | translate }}</option>
-            <option value="account">{{ "AUDIT.RESOURCE_ACCOUNT" | translate }}</option>
-            <option value="zone">{{ "AUDIT.RESOURCE_ZONE" | translate }}</option>
-            <option value="oidc_settings">{{ "AUDIT.RESOURCE_OIDC" | translate }}</option>
+            <option value="">{{ 'AUDIT.ALL' | translate }}</option>
+            <option value="auth">{{ 'AUDIT.RESOURCE_AUTH' | translate }}</option>
+            <option value="user">{{ 'AUDIT.RESOURCE_USER' | translate }}</option>
+            <option value="account">{{ 'AUDIT.RESOURCE_ACCOUNT' | translate }}</option>
+            <option value="zone">{{ 'AUDIT.RESOURCE_ZONE' | translate }}</option>
+            <option value="oidc_settings">{{ 'AUDIT.RESOURCE_OIDC' | translate }}</option>
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_STATUS" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_STATUS' | translate }}</label>
           <select
             class="form-select form-select-sm"
             [value]="filterStatus()"
             (change)="filterStatus.set($any($event.target).value); applyFilters()"
           >
-            <option value="">{{ "AUDIT.ALL" | translate }}</option>
-            <option value="success">{{ "AUDIT.STATUS_SUCCESS" | translate }}</option>
-            <option value="failure">{{ "AUDIT.STATUS_FAILURE" | translate }}</option>
+            <option value="">{{ 'AUDIT.ALL' | translate }}</option>
+            <option value="success">{{ 'AUDIT.STATUS_SUCCESS' | translate }}</option>
+            <option value="failure">{{ 'AUDIT.STATUS_FAILURE' | translate }}</option>
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_FROM" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_FROM' | translate }}</label>
           <input
             type="datetime-local"
             class="form-control form-control-sm"
@@ -130,7 +141,7 @@
           />
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ "AUDIT.FILTER_TO" | translate }}</label>
+          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_TO' | translate }}</label>
           <input
             type="datetime-local"
             class="form-control form-control-sm"
@@ -140,10 +151,10 @@
         </div>
         <div class="col-sm-auto d-flex align-items-end gap-2">
           <button class="btn btn-sm btn-outline-secondary" (click)="resetFilters()">
-            <i class="bi bi-x-circle me-1"></i>{{ "COMMON.RESET" | translate }}
+            <i class="bi bi-x-circle me-1"></i>{{ 'COMMON.RESET' | translate }}
           </button>
           <span class="text-muted small align-self-center">{{
-            "AUDIT.ENTRIES" | translate: { count: totalCount() }
+            'AUDIT.ENTRIES' | translate: { count: totalCount() }
           }}</span>
         </div>
       </div>
@@ -155,7 +166,7 @@
       <i class="bi bi-exclamation-triangle-fill"></i>
       <span>{{ error() }}</span>
       <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadLogs()">
-        {{ "COMMON.RETRY" | translate }}
+        {{ 'COMMON.RETRY' | translate }}
       </button>
     </div>
   }
@@ -165,25 +176,25 @@
       @if (isLoading()) {
         <div class="text-center py-5">
           <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">{{ "COMMON.LOADING" | translate }}</p>
+          <p class="text-muted mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
         </div>
       } @else if (logs().length === 0) {
         <div class="text-center py-5">
           <i class="bi bi-journal-x text-muted" style="font-size: 2.5rem"></i>
-          <p class="text-muted mt-2 mb-0">{{ "AUDIT.NO_ENTRIES" | translate }}</p>
+          <p class="text-muted mt-2 mb-0">{{ 'AUDIT.NO_ENTRIES' | translate }}</p>
         </div>
       } @else {
         <table class="table table-hover table-sm align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th>{{ "AUDIT.COL_DATE" | translate }}</th>
-              <th>{{ "AUDIT.COL_USER" | translate }}</th>
-              <th>{{ "AUDIT.COL_ACTION" | translate }}</th>
-              <th>{{ "AUDIT.COL_RESOURCE" | translate }}</th>
-              <th>{{ "AUDIT.COL_RESOURCE_ID" | translate }}</th>
-              <th>{{ "AUDIT.COL_IP" | translate }}</th>
-              <th>{{ "AUDIT.COL_STATUS" | translate }}</th>
-              <th>{{ "AUDIT.COL_DETAILS" | translate }}</th>
+              <th>{{ 'AUDIT.COL_DATE' | translate }}</th>
+              <th>{{ 'AUDIT.COL_USER' | translate }}</th>
+              <th>{{ 'AUDIT.COL_ACTION' | translate }}</th>
+              <th>{{ 'AUDIT.COL_RESOURCE' | translate }}</th>
+              <th>{{ 'AUDIT.COL_RESOURCE_ID' | translate }}</th>
+              <th>{{ 'AUDIT.COL_IP' | translate }}</th>
+              <th>{{ 'AUDIT.COL_STATUS' | translate }}</th>
+              <th>{{ 'AUDIT.COL_DETAILS' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -192,21 +203,23 @@
                 <td class="text-muted small font-monospace">{{ formatDate(log.created_at) }}</td>
                 <td class="fw-semibold font-monospace small">{{ log.username }}</td>
                 <td>
-                  <span class="badge bg-primary-subtle text-primary-emphasis">{{ actionLabel(log.action) }}</span>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">{{
+                    actionLabel(log.action)
+                  }}</span>
                 </td>
                 <td>
                   <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
                     resourceLabel(log.resource_type)
                   }}</span>
                 </td>
-                <td class="font-monospace small text-muted">{{ log.resource_id ?? "—" }}</td>
-                <td class="font-monospace small text-muted">{{ log.ip_address ?? "—" }}</td>
+                <td class="font-monospace small text-muted">{{ log.resource_id ?? '—' }}</td>
+                <td class="font-monospace small text-muted">{{ log.ip_address ?? '—' }}</td>
                 <td>
                   <span class="badge" [class]="statusClass(log.status)">
                     {{
-                      log.status === "success"
-                        ? ("AUDIT.STATUS_SUCCESS" | translate)
-                        : ("AUDIT.STATUS_FAILURE" | translate)
+                      log.status === 'success'
+                        ? ('AUDIT.STATUS_SUCCESS' | translate)
+                        : ('AUDIT.STATUS_FAILURE' | translate)
                     }}
                   </span>
                 </td>
@@ -228,19 +241,29 @@
   <!-- Pagination -->
   @if (totalPages > 1) {
     <div class="d-flex justify-content-between align-items-center mt-3">
-      <button class="btn btn-sm btn-outline-secondary" [disabled]="page() === 0" (click)="prevPage()">
-        <i class="bi bi-chevron-left"></i> {{ "COMMON.PREVIOUS" | translate }}
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="page() === 0"
+        (click)="prevPage()"
+      >
+        <i class="bi bi-chevron-left"></i> {{ 'COMMON.PREVIOUS' | translate }}
       </button>
-      <span class="text-muted small">{{ "AUDIT.PAGE" | translate: { page: page() + 1, total: totalPages } }}</span>
-      <button class="btn btn-sm btn-outline-secondary" [disabled]="page() >= totalPages - 1" (click)="nextPage()">
-        {{ "COMMON.NEXT" | translate }} <i class="bi bi-chevron-right"></i>
+      <span class="text-muted small">{{
+        'AUDIT.PAGE' | translate: { page: page() + 1, total: totalPages }
+      }}</span>
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="page() >= totalPages - 1"
+        (click)="nextPage()"
+      >
+        {{ 'COMMON.NEXT' | translate }} <i class="bi bi-chevron-right"></i>
       </button>
     </div>
   }
 }
 
 <!-- ── PDNS logs tab ───────────────────────────────────────────────────────── -->
-@if (activeTab() === "pdns") {
+@if (activeTab() === 'pdns') {
   <div class="alert alert-info py-2 small d-flex align-items-start gap-2">
     <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
     <span [innerHTML]="'AUDIT.PDNS_CONFIG_HINT' | translate"></span>
@@ -265,11 +288,18 @@
     <div class="d-flex align-items-center gap-2">
       @if (pdnsSearch() && !pdnsLoading() && pdnsLogs().length > 0) {
         <span class="text-muted small">
-          {{ "AUDIT.PDNS_MATCH_COUNT" | translate: { count: filteredPdnsLogs().length, total: pdnsLogs().length } }}
+          {{
+            'AUDIT.PDNS_MATCH_COUNT'
+              | translate: { count: filteredPdnsLogs().length, total: pdnsLogs().length }
+          }}
         </span>
       }
-      <button class="btn btn-sm btn-outline-primary" (click)="loadPdnsLogs()" [disabled]="pdnsLoading()">
-        <i class="bi bi-arrow-clockwise me-1"></i>{{ "COMMON.REFRESH" | translate }}
+      <button
+        class="btn btn-sm btn-outline-primary"
+        (click)="loadPdnsLogs()"
+        [disabled]="pdnsLoading()"
+      >
+        <i class="bi bi-arrow-clockwise me-1"></i>{{ 'COMMON.REFRESH' | translate }}
       </button>
     </div>
   </div>
@@ -286,24 +316,24 @@
       @if (pdnsLoading()) {
         <div class="text-center py-5">
           <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">{{ "COMMON.LOADING" | translate }}</p>
+          <p class="text-muted mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
         </div>
       } @else if (pdnsLogs().length === 0) {
         <div class="text-center py-5">
           <i class="bi bi-terminal text-muted" style="font-size: 2.5rem"></i>
-          <p class="text-muted mt-2 mb-0">{{ "AUDIT.PDNS_NO_LOGS" | translate }}</p>
-          <p class="text-muted small">{{ "AUDIT.PDNS_RING_EMPTY" | translate }}</p>
+          <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_LOGS' | translate }}</p>
+          <p class="text-muted small">{{ 'AUDIT.PDNS_RING_EMPTY' | translate }}</p>
         </div>
       } @else if (filteredPdnsLogs().length === 0) {
         <div class="text-center py-5">
           <i class="bi bi-search text-muted" style="font-size: 2.5rem"></i>
-          <p class="text-muted mt-2 mb-0">{{ "AUDIT.PDNS_NO_MATCH" | translate }}</p>
+          <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_MATCH' | translate }}</p>
         </div>
       } @else {
         <div class="pdns-log-console">
           @for (entry of filteredPdnsLogs(); track $index) {
             <div class="pdns-log-line {{ pdnsLevelClass(entry.prio) }}">
-              <span class="pdns-log-time">{{ entry.timestamp ?? "—" }}</span>
+              <span class="pdns-log-time">{{ entry.timestamp ?? '—' }}</span>
               @if (entry.prio) {
                 <span class="pdns-log-level">{{ entry.prio }}</span>
               }
@@ -317,7 +347,9 @@
                 }
               </span>
               @if (entry.count > 1) {
-                <span class="pdns-log-count" [title]="entry.count + ' occurrences'">×{{ entry.count }}</span>
+                <span class="pdns-log-count" [title]="entry.count + ' occurrences'"
+                  >×{{ entry.count }}</span
+                >
               }
             </div>
           }
@@ -335,7 +367,7 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-envelope me-2 text-primary"></i>{{ "AUDIT.EMAIL_TITLE" | translate }}
+            <i class="bi bi-envelope me-2 text-primary"></i>{{ 'AUDIT.EMAIL_TITLE' | translate }}
           </h5>
           <button class="btn-close" (click)="showEmailModal.set(false)"></button>
         </div>
@@ -346,22 +378,32 @@
             }
 
             <div class="form-check form-switch mb-3">
-              <input class="form-check-input" type="checkbox" id="email_enabled" [formField]="emailForm.enabled" />
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="email_enabled"
+                [formField]="emailForm.enabled"
+              />
               <label class="form-check-label fw-medium" for="email_enabled">{{
-                "AUDIT.EMAIL_ACTIVATE" | translate
+                'AUDIT.EMAIL_ACTIVATE' | translate
               }}</label>
             </div>
 
             <fieldset [disabled]="!emailModel().enabled" [class.opacity-50]="!emailModel().enabled">
               <div class="mb-3">
-                <label class="form-label fw-medium">{{ "AUDIT.EMAIL_RECIPIENT" | translate }}</label>
+                <label class="form-label fw-medium">{{
+                  'AUDIT.EMAIL_RECIPIENT' | translate
+                }}</label>
                 <input
                   type="email"
                   class="form-control"
                   [formField]="emailForm.recipient_email"
                   placeholder="admin@example.com"
                 />
-                @if (emailForm.recipient_email().touched() && emailForm.recipient_email().errors().length) {
+                @if (
+                  emailForm.recipient_email().touched() &&
+                  emailForm.recipient_email().errors().length
+                ) {
                   <div class="invalid-feedback d-block">
                     {{ emailForm.recipient_email().errors()[0].message | translate }}
                   </div>
@@ -370,12 +412,16 @@
 
               <hr class="my-3" />
 
-              <p class="form-label fw-medium mb-2">{{ "AUDIT.EMAIL_ALERT_FILTERS_TITLE" | translate }}</p>
-              <p class="text-muted small mb-3">{{ "AUDIT.EMAIL_ALERT_FILTERS_HINT" | translate }}</p>
+              <p class="form-label fw-medium mb-2">
+                {{ 'AUDIT.EMAIL_ALERT_FILTERS_TITLE' | translate }}
+              </p>
+              <p class="text-muted small mb-3">
+                {{ 'AUDIT.EMAIL_ALERT_FILTERS_HINT' | translate }}
+              </p>
 
               <div class="mb-3">
                 <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  "AUDIT.FILTER_ACTION" | translate
+                  'AUDIT.FILTER_ACTION' | translate
                 }}</label>
                 <div class="d-flex flex-wrap gap-2">
                   @for (a of alertActions; track a) {
@@ -397,7 +443,7 @@
 
               <div class="mb-3">
                 <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  "AUDIT.FILTER_RESOURCE" | translate
+                  'AUDIT.FILTER_RESOURCE' | translate
                 }}</label>
                 <div class="d-flex flex-wrap gap-2">
                   @for (r of alertResources; track r) {
@@ -419,7 +465,7 @@
 
               <div class="mb-3">
                 <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  "AUDIT.FILTER_STATUS" | translate
+                  'AUDIT.FILTER_STATUS' | translate
                 }}</label>
                 <div class="d-flex flex-wrap gap-2">
                   @for (s of alertStatuses; track s) {
@@ -433,7 +479,9 @@
                       />
                       <label class="form-check-label small" [for]="'alert_status_' + s">
                         {{
-                          s === "success" ? ("AUDIT.STATUS_SUCCESS" | translate) : ("AUDIT.STATUS_FAILURE" | translate)
+                          s === 'success'
+                            ? ('AUDIT.STATUS_SUCCESS' | translate)
+                            : ('AUDIT.STATUS_FAILURE' | translate)
                         }}
                       </label>
                     </div>
@@ -449,13 +497,17 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="showEmailModal.set(false)">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
-            <button type="submit" class="btn btn-primary" [disabled]="emailForm().pending() || emailForm().invalid()">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="emailForm().pending() || emailForm().invalid()"
+            >
               @if (emailForm().submitting()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              <i class="bi bi-floppy me-1"></i>{{ "COMMON.SAVE" | translate }}
+              <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
             </button>
           </div>
         </form>
@@ -472,7 +524,7 @@
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-broadcast me-2 text-warning"></i>{{ "AUDIT.SYSLOG_TITLE" | translate }}
+            <i class="bi bi-broadcast me-2 text-warning"></i>{{ 'AUDIT.SYSLOG_TITLE' | translate }}
           </h5>
           <button class="btn-close" (click)="showSyslogModal.set(false)"></button>
         </div>
@@ -483,17 +535,30 @@
             }
 
             <div class="form-check form-switch mb-3">
-              <input class="form-check-input" type="checkbox" id="syslog_enabled" [formField]="syslogForm.enabled" />
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="syslog_enabled"
+                [formField]="syslogForm.enabled"
+              />
               <label class="form-check-label fw-medium" for="syslog_enabled">{{
-                "AUDIT.SYSLOG_ACTIVATE" | translate
+                'AUDIT.SYSLOG_ACTIVATE' | translate
               }}</label>
             </div>
 
-            <fieldset [disabled]="!syslogModel().enabled" [class.opacity-50]="!syslogModel().enabled">
+            <fieldset
+              [disabled]="!syslogModel().enabled"
+              [class.opacity-50]="!syslogModel().enabled"
+            >
               <div class="row g-3">
                 <div class="col-8">
-                  <label class="form-label fw-medium">{{ "AUDIT.SYSLOG_HOST" | translate }}</label>
-                  <input type="text" class="form-control" [formField]="syslogForm.host" placeholder="localhost" />
+                  <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_HOST' | translate }}</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [formField]="syslogForm.host"
+                    placeholder="localhost"
+                  />
                   @if (syslogForm.host().touched() && syslogForm.host().errors().length) {
                     <div class="invalid-feedback d-block">
                       {{ syslogForm.host().errors()[0].message | translate }}
@@ -501,7 +566,7 @@
                   }
                 </div>
                 <div class="col-4">
-                  <label class="form-label fw-medium">{{ "AUDIT.SYSLOG_PORT" | translate }}</label>
+                  <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_PORT' | translate }}</label>
                   <input type="number" class="form-control" [formField]="syslogForm.port" />
                   @if (syslogForm.port().touched() && syslogForm.port().errors().length) {
                     <div class="invalid-feedback d-block">
@@ -510,14 +575,18 @@
                   }
                 </div>
                 <div class="col-6">
-                  <label class="form-label fw-medium">{{ "AUDIT.SYSLOG_PROTOCOL" | translate }}</label>
+                  <label class="form-label fw-medium">{{
+                    'AUDIT.SYSLOG_PROTOCOL' | translate
+                  }}</label>
                   <select class="form-select" [formField]="syslogForm.protocol">
                     <option value="udp">UDP</option>
                     <option value="tcp">TCP</option>
                   </select>
                 </div>
                 <div class="col-6">
-                  <label class="form-label fw-medium">{{ "AUDIT.SYSLOG_FACILITY" | translate }}</label>
+                  <label class="form-label fw-medium">{{
+                    'AUDIT.SYSLOG_FACILITY' | translate
+                  }}</label>
                   <select class="form-select" [formField]="syslogForm.facility">
                     @for (f of facilities; track f) {
                       <option [value]="f">{{ f }}</option>
@@ -525,21 +594,32 @@
                   </select>
                 </div>
                 <div class="col-12">
-                  <label class="form-label fw-medium">{{ "AUDIT.SYSLOG_APP_NAME" | translate }}</label>
-                  <input type="text" class="form-control" [formField]="syslogForm.app_name" placeholder="pdns-ui" />
+                  <label class="form-label fw-medium">{{
+                    'AUDIT.SYSLOG_APP_NAME' | translate
+                  }}</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [formField]="syslogForm.app_name"
+                    placeholder="pdns-ui"
+                  />
                 </div>
               </div>
             </fieldset>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="showSyslogModal.set(false)">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
-            <button type="submit" class="btn btn-primary" [disabled]="syslogForm().pending() || syslogForm().invalid()">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="syslogForm().pending() || syslogForm().invalid()"
+            >
               @if (syslogForm().submitting()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              <i class="bi bi-floppy me-1"></i>{{ "COMMON.SAVE" | translate }}
+              <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
             </button>
           </div>
         </form>

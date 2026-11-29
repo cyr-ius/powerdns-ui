@@ -200,9 +200,7 @@ async def oidc_login(
 ) -> OidcLoginResponse:
     cfg = await _get_oidc_cfg(db)
     if not cfg:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured")
     url, flow_token = await auth_service.start_oidc_flow(cfg)
     set_oidc_flow_cookie(
         response,
@@ -226,9 +224,7 @@ async def oidc_callback(
 ) -> RedirectResponse:
     cfg = await _get_oidc_cfg(db)
     if not cfg:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured")
     try:
         nonce, code_verifier = auth_service.validate_oidc_flow(
             request.cookies.get(OIDC_FLOW_COOKIE_NAME), state
@@ -241,15 +237,11 @@ async def oidc_callback(
         return _oidc_redirect("/login?error=oidc_state_invalid")
     try:
         tokens = await auth_service.exchange_oidc_code(code, code_verifier, cfg)
-        claims = await auth_service.verify_oidc_id_token(
-            tokens.get("id_token", ""), nonce, cfg
-        )
+        claims = await auth_service.verify_oidc_id_token(tokens.get("id_token", ""), nonce, cfg)
     except Exception as exc:
         _log_oidc_error("token exchange", exc)
         audit = AuditLogger(db, "oidc", ip=get_client_ip(request))
-        await audit.failure(
-            "login", "auth", details={"detail": "OIDC token exchange failed"}
-        )
+        await audit.failure("login", "auth", details={"detail": "OIDC token exchange failed"})
         return _oidc_redirect("/login?error=oidc_failed")
     try:
         userinfo = await auth_service.get_oidc_userinfo(tokens["access_token"], cfg)
@@ -259,9 +251,7 @@ async def oidc_callback(
     except Exception as exc:
         _log_oidc_error("userinfo fetch", exc)
         audit = AuditLogger(db, "oidc", ip=get_client_ip(request))
-        await audit.failure(
-            "login", "auth", details={"detail": "OIDC userinfo fetch failed"}
-        )
+        await audit.failure("login", "auth", details={"detail": "OIDC userinfo fetch failed"})
         return _oidc_redirect("/login?error=oidc_failed")
     username: str = userinfo.get("preferred_username") or claims["sub"]
     try:
@@ -273,9 +263,7 @@ async def oidc_callback(
             username=username,
             email=email,
         )
-        audit = AuditLogger(
-            db, user.username, user_id=user.id, ip=get_client_ip(request)
-        )
+        audit = AuditLogger(db, user.username, user_id=user.id, ip=get_client_ip(request))
         await audit.success("login", "auth", details={"method": "oidc"})
         jwt_token = auth_service.create_session_token(user)
         redirect = _oidc_redirect("/")
@@ -285,9 +273,7 @@ async def oidc_callback(
     except Exception as exc:
         _log_oidc_error("user provisioning", exc)
         audit = AuditLogger(db, username or "oidc", ip=get_client_ip(request))
-        await audit.failure(
-            "login", "auth", details={"detail": "OIDC user provisioning failed"}
-        )
+        await audit.failure("login", "auth", details={"detail": "OIDC user provisioning failed"})
         return _oidc_redirect("/login?error=oidc_failed")
 
 

@@ -1,6 +1,6 @@
-import { inject } from "@angular/core";
-import { CanActivateFn, Router } from "@angular/router";
-import { ServerService } from "../services/server.service";
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { ServerService } from '../services/server.service';
 
 export const lmdbGuard: CanActivateFn = () => {
   const server = inject(ServerService);
@@ -8,5 +8,5 @@ export const lmdbGuard: CanActivateFn = () => {
   if (server.supportsViewsAndNetworks()) {
     return true;
   }
-  return router.createUrlTree(["/zones"]);
+  return router.createUrlTree(['/zones']);
 };

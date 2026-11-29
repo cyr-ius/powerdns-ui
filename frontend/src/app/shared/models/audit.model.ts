@@ -15,7 +15,7 @@ export interface SyslogSettings {
   enabled: boolean;
   host: string;
   port: number;
-  protocol: "udp" | "tcp";
+  protocol: 'udp' | 'tcp';
   facility: string;
   app_name: string;
 }

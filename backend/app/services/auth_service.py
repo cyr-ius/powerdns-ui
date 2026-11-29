@@ -65,9 +65,7 @@ async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
     return result.first()
 
 
-async def authenticate_user(
-    db: AsyncSession, username: str, password: str
-) -> User | None:
+async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
     user = await get_user_by_username(db, username)
     if not user or not user.hashed_password:
         return None
@@ -214,9 +212,7 @@ def validate_oidc_flow(flow_token: str | None, state: str) -> tuple[str, str]:
     if not flow_token:
         raise ValueError("Missing OIDC flow cookie")
     try:
-        payload = jwt.decode(
-            flow_token, settings.secret_key, algorithms=[settings.algorithm]
-        )
+        payload = jwt.decode(flow_token, settings.secret_key, algorithms=[settings.algorithm])
     except jwt.PyJWTError as exc:
         raise ValueError("Invalid or expired OIDC flow cookie") from exc
     expected = payload.get("state")

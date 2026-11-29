@@ -38,13 +38,13 @@ export interface RecordType {
   id: number;
   name: string;
   enabled: boolean;
-  applicable_to: "direct" | "reverse" | "both";
+  applicable_to: 'direct' | 'reverse' | 'both';
 }
 
 export interface RecordTypeCreate {
   name: string;
   enabled: boolean;
-  applicable_to: "direct" | "reverse" | "both";
+  applicable_to: 'direct' | 'reverse' | 'both';
 }
 
 export interface ZoneRecordTypes {

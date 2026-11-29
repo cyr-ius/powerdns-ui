@@ -1,7 +1,9 @@
 <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
   <div>
-    <h2 class="h4 mb-0 fw-bold"><i class="bi bi-search me-2 text-primary"></i>{{ "SEARCH.TITLE" | translate }}</h2>
-    <p class="text-muted small mb-0">{{ "SEARCH.SUBTITLE" | translate }}</p>
+    <h2 class="h4 mb-0 fw-bold">
+      <i class="bi bi-search me-2 text-primary"></i>{{ 'SEARCH.TITLE' | translate }}
+    </h2>
+    <p class="text-muted small mb-0">{{ 'SEARCH.SUBTITLE' | translate }}</p>
   </div>
 </div>
 
@@ -20,26 +22,35 @@
           autofocus
         />
       </div>
-      <div class="form-text mb-3">{{ "SEARCH.WILDCARD_HELP" | translate }}</div>
+      <div class="form-text mb-3">{{ 'SEARCH.WILDCARD_HELP' | translate }}</div>
 
       <!-- Options row -->
       <div class="d-flex gap-2 align-items-center flex-wrap">
         <div class="d-flex align-items-center gap-2">
           <label class="form-label mb-0 text-muted small fw-medium text-nowrap">{{
-            "SEARCH.OBJECT_TYPE" | translate
+            'SEARCH.OBJECT_TYPE' | translate
           }}</label>
-          <select class="form-select form-select-sm" style="width: auto" [formField]="searchForm.objectType">
-            <option value="all">{{ "SEARCH.ALL" | translate }}</option>
-            <option value="zone">{{ "SEARCH.ZONES_ONLY" | translate }}</option>
-            <option value="record">{{ "SEARCH.RECORDS_ONLY" | translate }}</option>
-            <option value="comment">{{ "SEARCH.COMMENTS_ONLY" | translate }}</option>
+          <select
+            class="form-select form-select-sm"
+            style="width: auto"
+            [formField]="searchForm.objectType"
+          >
+            <option value="all">{{ 'SEARCH.ALL' | translate }}</option>
+            <option value="zone">{{ 'SEARCH.ZONES_ONLY' | translate }}</option>
+            <option value="record">{{ 'SEARCH.RECORDS_ONLY' | translate }}</option>
+            <option value="comment">{{ 'SEARCH.COMMENTS_ONLY' | translate }}</option>
           </select>
         </div>
         <div class="d-flex align-items-center gap-2">
           <label class="form-label mb-0 text-muted small fw-medium text-nowrap">{{
-            "SEARCH.MAX_RESULTS" | translate
+            'SEARCH.MAX_RESULTS' | translate
           }}</label>
-          <input type="number" class="form-control form-control-sm" style="width: 80px" [formField]="searchForm.max" />
+          <input
+            type="number"
+            class="form-control form-control-sm"
+            style="width: 80px"
+            [formField]="searchForm.max"
+          />
         </div>
         <button
           type="submit"
@@ -51,7 +62,7 @@
           } @else {
             <i class="bi bi-search me-1"></i>
           }
-          {{ "SEARCH.SEARCH_TERM" | translate }}
+          {{ 'SEARCH.SEARCH_TERM' | translate }}
         </button>
       </div>
     </form>
@@ -67,16 +78,21 @@
 @if (isLoading()) {
   <div class="text-center py-5">
     <div class="spinner-border text-primary" role="status"></div>
-    <p class="text-muted mt-2">{{ "SEARCH.SEARCHING" | translate }}</p>
+    <p class="text-muted mt-2">{{ 'SEARCH.SEARCHING' | translate }}</p>
   </div>
 } @else if (hasSearched()) {
   <!-- Summary -->
   <div class="d-flex align-items-center gap-2 mb-3">
     <span class="text-muted small">
       {{
-        "SEARCH.RESULTS"
+        'SEARCH.RESULTS'
           | translate
-            : { total: results().length, zones: zones().length, records: records().length, comments: comments().length }
+            : {
+                total: results().length,
+                zones: zones().length,
+                records: records().length,
+                comments: comments().length,
+              }
       }}
     </span>
   </div>
@@ -84,8 +100,8 @@
   @if (results().length === 0) {
     <div class="text-center py-5">
       <i class="bi bi-search text-muted" style="font-size: 2.5rem"></i>
-      <p class="text-muted mt-2 mb-0">{{ "SEARCH.NO_RESULTS" | translate }}</p>
-      <p class="text-muted small">{{ "SEARCH.NO_RESULTS_HELP" | translate }}</p>
+      <p class="text-muted mt-2 mb-0">{{ 'SEARCH.NO_RESULTS' | translate }}</p>
+      <p class="text-muted small">{{ 'SEARCH.NO_RESULTS_HELP' | translate }}</p>
     </div>
   } @else {
     <!-- Zones -->
@@ -93,8 +109,10 @@
       <div class="card shadow-sm mb-4">
         <div class="card-header py-2">
           <span class="fw-semibold text-primary">
-            <i class="bi bi-globe2 me-2"></i>{{ "NAV.DNS_ZONES" | translate }}
-            <span class="badge bg-primary-subtle text-primary-emphasis ms-1">{{ zones().length }}</span>
+            <i class="bi bi-globe2 me-2"></i>{{ 'NAV.DNS_ZONES' | translate }}
+            <span class="badge bg-primary-subtle text-primary-emphasis ms-1">{{
+              zones().length
+            }}</span>
           </span>
         </div>
         <div class="list-group list-group-flush">
@@ -121,18 +139,20 @@
         <div class="card-header py-2">
           <span class="fw-semibold text-success">
             <i class="bi bi-list-ul me-2"></i>DNS Records
-            <span class="badge bg-success-subtle text-success-emphasis ms-1">{{ records().length }}</span>
+            <span class="badge bg-success-subtle text-success-emphasis ms-1">{{
+              records().length
+            }}</span>
           </span>
         </div>
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>{{ "SEARCH.COL_NAME" | translate }}</th>
-                <th>{{ "SEARCH.COL_TYPE" | translate }}</th>
-                <th>{{ "SEARCH.COL_TTL" | translate }}</th>
-                <th>{{ "SEARCH.COL_CONTENT" | translate }}</th>
-                <th>{{ "SEARCH.COL_ZONE" | translate }}</th>
+                <th>{{ 'SEARCH.COL_NAME' | translate }}</th>
+                <th>{{ 'SEARCH.COL_TYPE' | translate }}</th>
+                <th>{{ 'SEARCH.COL_TTL' | translate }}</th>
+                <th>{{ 'SEARCH.COL_CONTENT' | translate }}</th>
+                <th>{{ 'SEARCH.COL_ZONE' | translate }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -142,7 +162,9 @@
                   <td class="font-monospace small">
                     {{ r.name }}
                     @if (r.disabled) {
-                      <span class="badge bg-warning-subtle text-warning-emphasis ms-1">disabled</span>
+                      <span class="badge bg-warning-subtle text-warning-emphasis ms-1"
+                        >disabled</span
+                      >
                     }
                   </td>
                   <td>
@@ -176,7 +198,9 @@
         <div class="card-header py-2">
           <span class="fw-semibold text-secondary">
             <i class="bi bi-chat-text me-2"></i>Comments
-            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ comments().length }}</span>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{
+              comments().length
+            }}</span>
           </span>
         </div>
         <div class="list-group list-group-flush">
@@ -185,7 +209,9 @@
               <div class="d-flex align-items-center gap-2 mb-1">
                 <span class="font-monospace small fw-medium">{{ r.name }}</span>
                 @if (r.type) {
-                  <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ r.type }}</span>
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
+                    r.type
+                  }}</span>
                 }
                 <span class="ms-auto small text-muted font-monospace">{{ r.zone }}</span>
               </div>

@@ -1,17 +1,17 @@
-import { Component, computed, inject, linkedSignal, signal } from "@angular/core";
-import { RouterLink } from "@angular/router";
-import { TranslatePipe } from "@ngx-translate/core";
-import { TsigKey } from "../../../../shared/models/pdns.model";
-import { ZoneDetailStore } from "../zone-detail.store";
-import { ZoneMetadataEntries } from "../zone-metadata-entries";
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { TsigKey } from '../../../../shared/models/pdns.model';
+import { ZoneDetailStore } from '../zone-detail.store';
+import { ZoneMetadataEntries } from '../zone-metadata-entries';
 
 /** DNS Update tab: RFC 2136 access to the zone (addresses and TSIG keys). */
 @Component({
-  selector: "app-zone-dnsupdate",
+  selector: 'app-zone-dnsupdate',
   imports: [RouterLink, TranslatePipe],
-  templateUrl: "./zone-dnsupdate.component.html",
+  templateUrl: './zone-dnsupdate.component.html',
   providers: [ZoneMetadataEntries],
-  host: { class: "d-block" },
+  host: { class: 'd-block' },
 })
 export class ZoneDnsupdateComponent {
   private readonly store = inject(ZoneDetailStore);
@@ -26,24 +26,26 @@ export class ZoneDnsupdateComponent {
   readonly transferError = this.entries.error;
   readonly transferSuccess = this.entries.success;
 
-  readonly newTsigAllowDnsupdate = signal("");
-  readonly newAllowDnsupdateFrom = signal("");
+  readonly newTsigAllowDnsupdate = signal('');
+  readonly newAllowDnsupdateFrom = signal('');
 
   readonly availableTsigForDnsupdate = computed(() =>
-    this.tsigKeys().filter((k) => !this.tsigAllowDnsupdate().includes(k.id)),
+    this.tsigKeys().filter(k => !this.tsigAllowDnsupdate().includes(k.id))
   );
 
   // Editable copy, reset whenever the metadata is reloaded.
-  readonly editForwardDnsupdate = linkedSignal(() => this.entries.values("FORWARD-DNSUPDATE")[0] ?? "");
+  readonly editForwardDnsupdate = linkedSignal(
+    () => this.entries.values('FORWARD-DNSUPDATE')[0] ?? ''
+  );
 
   async addTsigAllowDnsupdateEntry(): Promise<void> {
-    await this.entries.add("TSIG-ALLOW-DNSUPDATE", this.newTsigAllowDnsupdate());
-    this.newTsigAllowDnsupdate.set("");
+    await this.entries.add('TSIG-ALLOW-DNSUPDATE', this.newTsigAllowDnsupdate());
+    this.newTsigAllowDnsupdate.set('');
   }
 
   async addAllowDnsupdateFromEntry(): Promise<void> {
-    await this.entries.add("ALLOW-DNSUPDATE-FROM", this.newAllowDnsupdateFrom());
-    this.newAllowDnsupdateFrom.set("");
+    await this.entries.add('ALLOW-DNSUPDATE-FROM', this.newAllowDnsupdateFrom());
+    this.newAllowDnsupdateFrom.set('');
   }
 
   removeMetadataEntry(kind: string, value: string): Promise<void> {
@@ -55,6 +57,6 @@ export class ZoneDnsupdateComponent {
   }
 
   getTsigKeyById(id: string): TsigKey | undefined {
-    return this.tsigKeys().find((k) => k.id === id);
+    return this.tsigKeys().find(k => k.id === id);
   }
 }

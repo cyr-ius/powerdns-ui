@@ -1,13 +1,13 @@
-import { Component, computed, input } from "@angular/core";
-import { TranslatePipe } from "@ngx-translate/core";
-import { PASSWORD_MIN_LENGTH, passwordCriteria } from "../../utils/password-policy";
+import { Component, computed, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { PASSWORD_MIN_LENGTH, passwordCriteria } from '../../utils/password-policy';
 
 /** Live checklist of the password policy, and of the confirmation when given. */
 @Component({
-  selector: "app-password-policy",
+  selector: 'app-password-policy',
   imports: [TranslatePipe],
-  templateUrl: "./password-policy.component.html",
-  host: { class: "d-block" },
+  templateUrl: './password-policy.component.html',
+  host: { class: 'd-block' },
 })
 export class PasswordPolicyComponent {
   readonly password = input.required<string>();
@@ -18,7 +18,7 @@ export class PasswordPolicyComponent {
   protected readonly criteria = computed(() => passwordCriteria(this.password()));
   protected readonly confirmState = computed(() => {
     const confirm = this.confirm();
-    if (confirm === undefined || confirm === "") return null;
-    return confirm === this.password() ? "match" : "mismatch";
+    if (confirm === undefined || confirm === '') return null;
+    return confirm === this.password() ? 'match' : 'mismatch';
   });
 }

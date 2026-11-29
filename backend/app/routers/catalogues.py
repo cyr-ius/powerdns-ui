@@ -62,9 +62,7 @@ async def _ensure_account_admin(
     )
     if ua is None or ROLE_LEVELS.get(str(ua.role), -1) < ROLE_LEVELS["admin"]:
         detail = "Only administrators of the account can perform this operation"
-        await audit.failure(
-            action, resource, target, {**(details or {}), "detail": detail}
-        )
+        await audit.failure(action, resource, target, {**(details or {}), "detail": detail})
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
@@ -98,17 +96,11 @@ async def create_catalogue(
                 "create",
                 "catalogue",
                 payload.name,
-                {
-                    "detail": "You must specify an account to which you belong "
-                    "to create a catalogue"
-                },
+                {"detail": "You must specify an account to which you belong to create a catalogue"},
             )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    "You must specify an account to which you belong "
-                    "to create a catalogue"
-                ),
+                detail=("You must specify an account to which you belong to create a catalogue"),
             )
         await _ensure_account_admin(
             db,
@@ -119,24 +111,18 @@ async def create_catalogue(
             "catalogue",
             payload.name,
         )
-        await ensure_no_foreign_parent_zone(
-            payload.name, payload.account, audit, "catalogue"
-        )
+        await ensure_no_foreign_parent_zone(payload.name, payload.account, audit, "catalogue")
     data = payload.model_dump(exclude_none=True)
     data["kind"] = "Producer"
     if not data["name"].endswith("."):
         data["name"] += "."
     try:
-        result: dict[str, Any] = await pdns_request(
-            "POST", f"{_SERVER}/zones", json=data
-        )
+        result: dict[str, Any] = await pdns_request("POST", f"{_SERVER}/zones", json=data)
         await audit.success("create", "catalogue", data["name"])
         return result
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "create", "catalogue", data["name"], {"detail": http_exc.detail}
-        )
+        await audit.failure("create", "catalogue", data["name"], {"detail": http_exc.detail})
         raise http_exc from exc
 
 
@@ -195,9 +181,7 @@ async def add_member(
 ) -> None:
     catalog = await _get_catalog_zone(zone_id)
     try:
-        member: dict[str, Any] = await pdns_request(
-            "GET", f"{_SERVER}/zones/{member_zone_id}"
-        )
+        member: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{member_zone_id}")
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
     await _ensure_account_admin(
@@ -234,9 +218,7 @@ async def add_member(
                 "catalog": catalog["name"],
             },
         )
-        await audit.success(
-            "add_member", "catalogue", zone_id, {"member": member_zone_id}
-        )
+        await audit.success("add_member", "catalogue", zone_id, {"member": member_zone_id})
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
         await audit.failure(
@@ -258,9 +240,7 @@ async def remove_member(
 ) -> None:
     await _get_catalog_zone(zone_id)
     try:
-        member: dict[str, Any] = await pdns_request(
-            "GET", f"{_SERVER}/zones/{member_zone_id}"
-        )
+        member: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{member_zone_id}")
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
     await _ensure_account_admin(
@@ -285,9 +265,7 @@ async def remove_member(
                 "catalog": "",
             },
         )
-        await audit.success(
-            "remove_member", "catalogue", zone_id, {"member": member_zone_id}
-        )
+        await audit.success("remove_member", "catalogue", zone_id, {"member": member_zone_id})
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
         await audit.failure(
@@ -339,33 +317,22 @@ async def create_consumer(
                 "create",
                 "consumer",
                 payload.name,
-                {
-                    "detail": "You must specify an account to which you belong "
-                    "to create a consumer"
-                },
+                {"detail": "You must specify an account to which you belong to create a consumer"},
             )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    "You must specify an account to which you belong "
-                    "to create a consumer"
-                ),
+                detail=("You must specify an account to which you belong to create a consumer"),
             )
         await _ensure_account_admin(
             db, current_user, payload.account, audit, "create", "consumer", payload.name
         )
-        await ensure_no_foreign_parent_zone(
-            payload.name, payload.account, audit, "consumer"
-        )
+        await ensure_no_foreign_parent_zone(payload.name, payload.account, audit, "consumer")
     if not payload.masters:
         await audit.failure(
             "create",
             "consumer",
             payload.name,
-            {
-                "detail": "At least one master server is required "
-                "for a Consumer catalog zone"
-            },
+            {"detail": "At least one master server is required for a Consumer catalog zone"},
         )
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -377,16 +344,12 @@ async def create_consumer(
     if not data["name"].endswith("."):
         data["name"] += "."
     try:
-        result: dict[str, Any] = await pdns_request(
-            "POST", f"{_SERVER}/zones", json=data
-        )
+        result: dict[str, Any] = await pdns_request("POST", f"{_SERVER}/zones", json=data)
         await audit.success("create", "consumer", data["name"])
         return result
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "create", "consumer", data["name"], {"detail": http_exc.detail}
-        )
+        await audit.failure("create", "consumer", data["name"], {"detail": http_exc.detail})
         raise http_exc from exc
 
 

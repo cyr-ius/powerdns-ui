@@ -30,9 +30,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 async def list_networks() -> list[Any]:
     try:
         result: Any = await pdns_request("GET", f"{_SERVER}/networks")
-        networks: list[Any] = (
-            result.get("networks", result) if isinstance(result, dict) else result
-        )
+        networks: list[Any] = result.get("networks", result) if isinstance(result, dict) else result
         return networks
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
@@ -61,9 +59,7 @@ async def assign_network_view(
         )
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "assign", "network", f"{ip}/{prefixlen}", {"detail": http_exc.detail}
-        )
+        await audit.failure("assign", "network", f"{ip}/{prefixlen}", {"detail": http_exc.detail})
         raise http_exc from exc
 
 
@@ -80,7 +76,5 @@ async def delete_network(
         await audit.success("delete", "network", f"{ip}/{prefixlen}")
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "delete", "network", f"{ip}/{prefixlen}", {"detail": http_exc.detail}
-        )
+        await audit.failure("delete", "network", f"{ip}/{prefixlen}", {"detail": http_exc.detail})
         raise http_exc from exc

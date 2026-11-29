@@ -77,9 +77,7 @@ def public_api_url() -> str:
 async def get_server_status() -> dict[str, Any]:
     """Probe the PowerDNS API and return whether it answers, with its version."""
     try:
-        resp = await _get_client().get(
-            f"{_API_PREFIX}/servers/localhost", timeout=_STATUS_TIMEOUT
-        )
+        resp = await _get_client().get(f"{_API_PREFIX}/servers/localhost", timeout=_STATUS_TIMEOUT)
         resp.raise_for_status()
         version = resp.json().get("version")
     except (httpx.HTTPError, ValueError) as exc:

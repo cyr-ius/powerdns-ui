@@ -43,9 +43,7 @@ async def create_token(
 ) -> tuple[PersonalAccessToken, str]:
     if not raw:
         raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
-    expires_at = (
-        datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
-    )
+    expires_at = datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
     token = PersonalAccessToken(
         user_id=user_id,
         name=name,
@@ -81,9 +79,7 @@ async def list_all_tokens(
     return [(token, username, uid) for token, username, uid in rows.all()]
 
 
-async def get_token(
-    db: AsyncSession, token_id: int, user_id: int
-) -> PersonalAccessToken | None:
+async def get_token(db: AsyncSession, token_id: int, user_id: int) -> PersonalAccessToken | None:
     result = await db.exec(
         select(PersonalAccessToken).where(
             PersonalAccessToken.id == token_id,
@@ -117,9 +113,7 @@ async def delete_token(db: AsyncSession, token_id: int, user_id: int) -> bool:
 
 async def delete_token_any(db: AsyncSession, token_id: int) -> bool:
     """Delete any token by ID (admin use)."""
-    result = await db.exec(
-        select(PersonalAccessToken).where(PersonalAccessToken.id == token_id)
-    )
+    result = await db.exec(select(PersonalAccessToken).where(PersonalAccessToken.id == token_id))
     token = result.first()
     if token is None:
         return False
@@ -140,9 +134,7 @@ async def delete_user_tokens(db: AsyncSession, user_id: int) -> None:
 async def verify_token(db: AsyncSession, raw_token: str) -> PersonalAccessToken | None:
     """Look up a token by its SHA-256 hash and reject expired tokens."""
     result = await db.exec(
-        select(PersonalAccessToken).where(
-            PersonalAccessToken.token_hash == _hash(raw_token)
-        )
+        select(PersonalAccessToken).where(PersonalAccessToken.token_hash == _hash(raw_token))
     )
     token = result.first()
     if token is None or is_expired(token):

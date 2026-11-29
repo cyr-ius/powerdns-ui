@@ -1,6 +1,6 @@
-import { HttpClient } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
-import { firstValueFrom } from "rxjs";
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 export interface AppInfo {
   version: string;
@@ -31,7 +31,7 @@ export interface HealthStatus {
   version: string;
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class AppInfoService {
   private readonly http = inject(HttpClient);
 
@@ -41,7 +41,7 @@ export class AppInfoService {
 
   readonly health = signal<HealthStatus | null>(null);
   readonly healthChecking = signal(false);
-  readonly healthy = computed(() => this.health()?.status === "healthy");
+  readonly healthy = computed(() => this.health()?.status === 'healthy');
   readonly pdnsStatus = signal<PdnsStatus | null>(null);
 
   // Personal access tokens are hidden entirely when the backend disables them.
@@ -52,7 +52,7 @@ export class AppInfoService {
     const info = this.appInfo();
     const latest = this.latestRelease();
     if (!info || !latest) return false;
-    return latest.tag_name.replace(/^v/, "") !== info.version;
+    return latest.tag_name.replace(/^v/, '') !== info.version;
   });
 
   private inFlight: Promise<void> | null = null;
@@ -66,13 +66,16 @@ export class AppInfoService {
 
   private async fetch(): Promise<void> {
     try {
-      const info = await firstValueFrom(this.http.get<AppInfo>("/api/info"));
+      const info = await firstValueFrom(this.http.get<AppInfo>('/api/info'));
       this.appInfo.set(info);
       try {
         const release = await firstValueFrom(
-          this.http.get<GithubRelease>(`https://api.github.com/repos/${info.github_repository}/releases/latest`, {
-            headers: { Accept: "application/vnd.github+json" },
-          }),
+          this.http.get<GithubRelease>(
+            `https://api.github.com/repos/${info.github_repository}/releases/latest`,
+            {
+              headers: { Accept: 'application/vnd.github+json' },
+            }
+          )
         );
         this.latestRelease.set(release);
       } catch {
@@ -97,7 +100,7 @@ export class AppInfoService {
 
   private async fetchHealth(): Promise<void> {
     try {
-      this.health.set(await firstValueFrom(this.http.get<HealthStatus>("/api/health")));
+      this.health.set(await firstValueFrom(this.http.get<HealthStatus>('/api/health')));
     } catch {
       this.health.set(null);
     }
@@ -105,7 +108,7 @@ export class AppInfoService {
 
   private async fetchPdnsStatus(): Promise<void> {
     try {
-      this.pdnsStatus.set(await firstValueFrom(this.http.get<PdnsStatus>("/api/server/status")));
+      this.pdnsStatus.set(await firstValueFrom(this.http.get<PdnsStatus>('/api/server/status')));
     } catch {
       this.pdnsStatus.set(null);
     }

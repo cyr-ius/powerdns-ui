@@ -89,9 +89,7 @@ async def update_token(
         payload.comment,
     )
     if updated is None:
-        await audit.failure(
-            "update", "token", str(token_id), {"detail": "Jeton introuvable"}
-        )
+        await audit.failure("update", "token", str(token_id), {"detail": "Jeton introuvable"})
         raise HTTPException(status_code=404, detail="Jeton introuvable")
     await audit.success("update", "token", updated.name)
     return token_service.token_to_response(updated)
@@ -113,8 +111,6 @@ async def delete_token(
             current_user.id,  # type: ignore[arg-type]
         )
     if not deleted:
-        await audit.failure(
-            "delete", "token", str(token_id), {"detail": "Jeton introuvable"}
-        )
+        await audit.failure("delete", "token", str(token_id), {"detail": "Jeton introuvable"})
         raise HTTPException(status_code=404, detail="Jeton introuvable")
     await audit.success("delete", "token", str(token_id))

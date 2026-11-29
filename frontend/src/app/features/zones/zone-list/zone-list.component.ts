@@ -1,16 +1,16 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { RouterLink } from "@angular/router";
-import { PdnsService } from "../../../core/services/pdns.service";
-import { Zone } from "../../../shared/models/pdns.model";
-import { cidrToReverseZoneName } from "../../../shared/utils/dns-reverse.utils";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
+import { PdnsService } from '../../../core/services/pdns.service';
+import { Zone } from '../../../shared/models/pdns.model';
+import { cidrToReverseZoneName } from '../../../shared/utils/dns-reverse.utils';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-zone-list",
+  selector: 'app-zone-list',
   imports: [RouterLink, FormField, TranslatePipe],
-  templateUrl: "./zone-list.component.html",
-  styleUrl: "./zone-list.component.css",
+  templateUrl: './zone-list.component.html',
+  styleUrl: './zone-list.component.css',
 })
 export class ZoneListComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
@@ -22,33 +22,33 @@ export class ZoneListComponent implements OnInit {
   readonly createError = signal<string | null>(null);
   readonly isCreating = signal(false);
 
-  readonly searchModel = signal({ search: "" });
+  readonly searchModel = signal({ search: '' });
   readonly searchForm = form(this.searchModel);
 
   readonly filteredZones = computed(() => {
     const q = this.searchModel().search.toLowerCase();
-    return this.zones().filter((z) => z.name.toLowerCase().includes(q));
+    return this.zones().filter(z => z.name.toLowerCase().includes(q));
   });
 
   readonly accounts = signal<string[]>([]);
   readonly catalogues = signal<Zone[]>([]);
 
-  readonly createMode = signal<"standard" | "reverse">("standard");
-  readonly reverseCidr = signal("");
+  readonly createMode = signal<'standard' | 'reverse'>('standard');
+  readonly reverseCidr = signal('');
   readonly reverseZoneName = computed(() => cidrToReverseZoneName(this.reverseCidr()));
 
   readonly createModel = signal({
-    name: "",
-    kind: "Native",
-    nameservers: "",
-    account: "",
-    catalog: "",
-    soaEditApi: "",
+    name: '',
+    kind: 'Native',
+    nameservers: '',
+    account: '',
+    catalog: '',
+    soaEditApi: '',
   });
-  readonly createForm = form(this.createModel, (s) => {
-    required(s.name, { message: "The zone name is required" });
+  readonly createForm = form(this.createModel, s => {
+    required(s.name, { message: 'The zone name is required' });
     required(s.nameservers, {
-      message: "At least one nameserver is required (defines the SOA mname)",
+      message: 'At least one nameserver is required (defines the SOA mname)',
     });
   });
 
@@ -79,7 +79,7 @@ export class ZoneListComponent implements OnInit {
       const data = await this.pdns.getZones();
       this.zones.set(data);
     } catch {
-      this.error.set("Unable to load DNS zones.");
+      this.error.set('Unable to load DNS zones.');
     } finally {
       this.isLoading.set(false);
     }
@@ -87,16 +87,16 @@ export class ZoneListComponent implements OnInit {
 
   openCreateModal(): void {
     this.createModel.set({
-      name: "",
-      kind: "Native",
-      nameservers: "",
-      account: "",
-      catalog: "",
-      soaEditApi: "",
+      name: '',
+      kind: 'Native',
+      nameservers: '',
+      account: '',
+      catalog: '',
+      soaEditApi: '',
     });
     this.createError.set(null);
-    this.createMode.set("standard");
-    this.reverseCidr.set("");
+    this.createMode.set('standard');
+    this.reverseCidr.set('');
     this.showCreateModal.set(true);
   }
 
@@ -105,13 +105,13 @@ export class ZoneListComponent implements OnInit {
   }
 
   onCreate(): void {
-    if (this.createMode() === "reverse") {
+    if (this.createMode() === 'reverse') {
       const genName = this.reverseZoneName();
       if (!genName) {
-        this.createError.set("Invalid CIDR network. Examples: 192.168.1.0/24 or 2001:db8::/32");
+        this.createError.set('Invalid CIDR network. Examples: 192.168.1.0/24 or 2001:db8::/32');
         return;
       }
-      this.createModel.update((m) => ({ ...m, name: genName }));
+      this.createModel.update(m => ({ ...m, name: genName }));
     }
 
     submit(this.createForm, async () => {
@@ -120,9 +120,9 @@ export class ZoneListComponent implements OnInit {
       try {
         const { name, kind, nameservers, account, catalog, soaEditApi } = this.createModel();
         const nsList = nameservers
-          .split(",")
-          .map((s) => s.trim())
-          .filter((s) => s.length > 0);
+          .split(',')
+          .map(s => s.trim())
+          .filter(s => s.length > 0);
         await this.pdns.createZone({
           name,
           kind,
@@ -135,7 +135,7 @@ export class ZoneListComponent implements OnInit {
         this.showCreateModal.set(false);
         await this.loadZones();
       } catch {
-        this.createError.set("Error occurred while creating the zone.");
+        this.createError.set('Error occurred while creating the zone.');
       } finally {
         this.isCreating.set(false);
       }
@@ -146,7 +146,7 @@ export class ZoneListComponent implements OnInit {
     if (!confirm(`Delete the zone "${zone.name}" ? This action is irreversible.`)) return;
     try {
       await this.pdns.deleteZone(zone.id);
-      this.zones.update((list) => list.filter((z) => z.id !== zone.id));
+      this.zones.update(list => list.filter(z => z.id !== zone.id));
     } catch {
       this.error.set(`Error occurred while deleting the zone "${zone.name}".`);
     }

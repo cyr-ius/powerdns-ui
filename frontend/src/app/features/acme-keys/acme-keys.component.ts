@@ -1,16 +1,16 @@
-import { DatePipe } from "@angular/common";
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { TranslatePipe } from "@ngx-translate/core";
-import { AdminService } from "../../core/services/admin.service";
-import { AcmeApiKey, AcmeKeysService } from "../../core/services/acme-keys.service";
-import { AdminUser } from "../../shared/models/admin.model";
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AdminService } from '../../core/services/admin.service';
+import { AcmeApiKey, AcmeKeysService } from '../../core/services/acme-keys.service';
+import { AdminUser } from '../../shared/models/admin.model';
 
 @Component({
-  selector: "app-acme-keys",
+  selector: 'app-acme-keys',
   imports: [DatePipe, TranslatePipe, FormsModule],
-  templateUrl: "./acme-keys.component.html",
-  styleUrl: "./acme-keys.component.css",
+  templateUrl: './acme-keys.component.html',
+  styleUrl: './acme-keys.component.css',
 })
 export class AcmeKeysComponent implements OnInit {
   private readonly acmeKeys = inject(AcmeKeysService);
@@ -20,7 +20,7 @@ export class AcmeKeysComponent implements OnInit {
   readonly allUsers = signal<AdminUser[]>([]);
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly hasOrphans = computed(() => this.keys().some((k) => !k.username));
+  readonly hasOrphans = computed(() => this.keys().some(k => !k.username));
 
   // Reassign owner modal
   readonly reassignTarget = signal<AcmeApiKey | null>(null);
@@ -36,11 +36,14 @@ export class AcmeKeysComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
     try {
-      const [keys, users] = await Promise.all([this.acmeKeys.listAllKeys(), this.adminService.listUsers()]);
+      const [keys, users] = await Promise.all([
+        this.acmeKeys.listAllKeys(),
+        this.adminService.listUsers(),
+      ]);
       this.keys.set(keys);
       this.allUsers.set(users);
     } catch {
-      this.error.set("APIKEYS.LOAD_ERROR");
+      this.error.set('APIKEYS.LOAD_ERROR');
     } finally {
       this.isLoading.set(false);
     }
@@ -50,9 +53,9 @@ export class AcmeKeysComponent implements OnInit {
     if (!confirm(`Supprimer la clé "${key.name}" (${key.username}) ?`)) return;
     try {
       await this.acmeKeys.deleteKey(key.id);
-      this.keys.update((list) => list.filter((k) => k.id !== key.id));
+      this.keys.update(list => list.filter(k => k.id !== key.id));
     } catch {
-      this.error.set("APIKEYS.DELETE_ERROR");
+      this.error.set('APIKEYS.DELETE_ERROR');
     }
   }
 
@@ -74,10 +77,10 @@ export class AcmeKeysComponent implements OnInit {
     this.reassignError.set(null);
     try {
       const updated = await this.acmeKeys.reassignOwner(key.id, userId);
-      this.keys.update((list) => list.map((k) => (k.id === key.id ? updated : k)));
+      this.keys.update(list => list.map(k => (k.id === key.id ? updated : k)));
       this.reassignTarget.set(null);
     } catch {
-      this.reassignError.set("APIKEYS.REASSIGN_ERROR");
+      this.reassignError.set('APIKEYS.REASSIGN_ERROR');
     } finally {
       this.isReassigning.set(false);
     }

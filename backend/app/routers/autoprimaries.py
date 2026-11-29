@@ -11,9 +11,7 @@ from app.schemas.pdns import Autoprimary, AutoprimaryCreate
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
-router = APIRouter(
-    prefix="/api/autoprimaries", dependencies=[Depends(get_current_admin)]
-)
+router = APIRouter(prefix="/api/autoprimaries", dependencies=[Depends(get_current_admin)])
 
 _SERVER = "/servers/localhost"
 
@@ -53,9 +51,7 @@ async def create_autoprimary(
             f"{_SERVER}/autoprimaries",
             json=payload.model_dump(exclude_none=True),
         )
-        await audit.success(
-            "create", "autoprimary", f"{payload.ip}/{payload.nameserver}"
-        )
+        await audit.success("create", "autoprimary", f"{payload.ip}/{payload.nameserver}")
         return {}
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)

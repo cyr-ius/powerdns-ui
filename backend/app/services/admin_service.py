@@ -21,9 +21,7 @@ async def list_users(db: AsyncSession) -> list[dict[str, Any]]:
     for user in users:
         accounts = await get_user_account_names(db, user.id)  # type: ignore[arg-type]
         account_roles = await get_user_account_roles(db, user.id)  # type: ignore[arg-type]
-        output.append(
-            {**user.model_dump(), "accounts": accounts, "account_roles": account_roles}
-        )
+        output.append({**user.model_dump(), "accounts": accounts, "account_roles": account_roles})
     return output
 
 
@@ -120,9 +118,7 @@ async def list_accounts(db: AsyncSession) -> list[dict[str, Any]]:
     accounts = result.all()
     output = []
     for acc in accounts:
-        count_result = await db.exec(
-            select(UserAccount).where(UserAccount.account_id == acc.id)
-        )
+        count_result = await db.exec(select(UserAccount).where(UserAccount.account_id == acc.id))
         output.append({**acc.model_dump(), "user_count": len(count_result.all())})
     return output
 
@@ -137,9 +133,7 @@ async def get_account_by_name(db: AsyncSession, name: str) -> Account | None:
     return result.first()
 
 
-async def create_account(
-    db: AsyncSession, name: str, description: str | None = None
-) -> Account:
+async def create_account(db: AsyncSession, name: str, description: str | None = None) -> Account:
     account = Account(name=name, description=description)
     db.add(account)
     await db.commit()
@@ -147,9 +141,7 @@ async def create_account(
     return account
 
 
-async def update_account(
-    db: AsyncSession, account: Account, data: dict[str, Any]
-) -> Account:
+async def update_account(db: AsyncSession, account: Account, data: dict[str, Any]) -> Account:
     for key, value in data.items():
         if value is not None:
             setattr(account, key, value)
@@ -163,9 +155,7 @@ async def delete_account(db: AsyncSession, account: Account) -> None:
     # Detach PowerDNS zones still referencing this account by name, otherwise
     # they would keep pointing to an account that no longer exists.
     await _clear_account_on_zones(account.name)
-    assoc = await db.exec(
-        select(UserAccount).where(UserAccount.account_id == account.id)
-    )
+    assoc = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
     for row in assoc.all():
         await db.delete(row)
     await db.delete(account)
@@ -190,9 +180,7 @@ async def set_account_users(
     user_ids: list[int],
     role: ZoneRole = ZoneRole.admin,
 ) -> None:
-    existing = await db.exec(
-        select(UserAccount).where(UserAccount.account_id == account_id)
-    )
+    existing = await db.exec(select(UserAccount).where(UserAccount.account_id == account_id))
     for row in existing.all():
         await db.delete(row)
     for uid in user_ids:
@@ -210,9 +198,7 @@ async def get_user_account_names(db: AsyncSession, user_id: int) -> list[str]:
 
 
 async def get_user_account_roles(db: AsyncSession, user_id: int) -> dict[str, str]:
-    uas_result = await db.exec(
-        select(UserAccount).where(UserAccount.user_id == user_id)
-    )
+    uas_result = await db.exec(select(UserAccount).where(UserAccount.user_id == user_id))
     uas = uas_result.all()
     output: dict[str, str] = {}
     for ua in uas:
@@ -248,15 +234,11 @@ async def get_user_role_for_account(
     return result.first()
 
 
-async def list_account_members(
-    db: AsyncSession, account_name: str
-) -> list[dict[str, Any]]:
+async def list_account_members(db: AsyncSession, account_name: str) -> list[dict[str, Any]]:
     account = await get_account_by_name(db, account_name)
     if account is None:
         return []
-    uas_result = await db.exec(
-        select(UserAccount).where(UserAccount.account_id == account.id)
-    )
+    uas_result = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
     uas = uas_result.all()
     output = []
     for ua in uas:
@@ -294,9 +276,7 @@ async def upsert_account_member(
     await db.commit()
 
 
-async def remove_account_member(
-    db: AsyncSession, account_name: str, user_id: int
-) -> bool:
+async def remove_account_member(db: AsyncSession, account_name: str, user_id: int) -> bool:
     account = await get_account_by_name(db, account_name)
     if account is None or account.id is None:
         return False
@@ -354,9 +334,7 @@ async def upsert_oidc_settings(db: AsyncSession, data: dict[str, Any]) -> OidcSe
                 setattr(existing, key, value)
         db.add(existing)
     else:
-        existing = OidcSettings(
-            id=1, **{k: v for k, v in data.items() if k not in locked}
-        )
+        existing = OidcSettings(id=1, **{k: v for k, v in data.items() if k not in locked})
         db.add(existing)
     await db.commit()
     await db.refresh(existing)

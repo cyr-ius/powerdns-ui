@@ -1,10 +1,10 @@
-import { Injectable, effect, signal } from "@angular/core";
+import { Injectable, effect, signal } from '@angular/core';
 
-export type Theme = "light" | "dark" | "auto";
+export type Theme = 'light' | 'dark' | 'auto';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly STORAGE_KEY = "pdns_theme";
+  private readonly STORAGE_KEY = 'pdns_theme';
   private readonly _theme = signal<Theme>(this._loadTheme());
 
   readonly theme = this._theme.asReadonly();
@@ -12,9 +12,9 @@ export class ThemeService {
   constructor() {
     this._applyTheme(this._theme());
 
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (this._theme() === "auto") {
-        this._applyTheme("auto");
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (this._theme() === 'auto') {
+        this._applyTheme('auto');
       }
     });
 
@@ -29,7 +29,7 @@ export class ThemeService {
   }
 
   cycleTheme(): void {
-    const order: Theme[] = ["auto", "light", "dark"];
+    const order: Theme[] = ['auto', 'light', 'dark'];
     const current = this._theme();
     const next = order[(order.indexOf(current) + 1) % order.length];
     this.setTheme(next);
@@ -37,41 +37,41 @@ export class ThemeService {
 
   themeIcon(): string {
     switch (this._theme()) {
-      case "light":
-        return "bi-sun";
-      case "dark":
-        return "bi-moon";
+      case 'light':
+        return 'bi-sun';
+      case 'dark':
+        return 'bi-moon';
       default:
-        return "bi-circle-half";
+        return 'bi-circle-half';
     }
   }
 
   themeLabel(): string {
     switch (this._theme()) {
-      case "light":
-        return "Light";
-      case "dark":
-        return "Dark";
+      case 'light':
+        return 'Light';
+      case 'dark':
+        return 'Dark';
       default:
-        return "Auto";
+        return 'Auto';
     }
   }
 
   private _loadTheme(): Theme {
     const stored = localStorage.getItem(this.STORAGE_KEY);
-    if (stored === "light" || stored === "dark" || stored === "auto") {
+    if (stored === 'light' || stored === 'dark' || stored === 'auto') {
       return stored;
     }
-    return "auto";
+    return 'auto';
   }
 
   private _applyTheme(theme: Theme): void {
     const html = document.documentElement;
-    if (theme === "auto") {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      html.setAttribute("data-bs-theme", prefersDark ? "dark" : "light");
+    if (theme === 'auto') {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      html.setAttribute('data-bs-theme', prefersDark ? 'dark' : 'light');
     } else {
-      html.setAttribute("data-bs-theme", theme);
+      html.setAttribute('data-bs-theme', theme);
     }
   }
 }

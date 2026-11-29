@@ -20,9 +20,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="TSIG key not found")
     if exc.response.status_code == 409:
-        return HTTPException(
-            status_code=409, detail="A key with this name already exists"
-        )
+        return HTTPException(status_code=409, detail="A key with this name already exists")
     try:
         detail = exc.response.json().get("error", str(exc))
     except Exception:
@@ -53,9 +51,7 @@ async def create_tsigkey(
         return result
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "create", "tsig_key", payload.name, {"detail": http_exc.detail}
-        )
+        await audit.failure("create", "tsig_key", payload.name, {"detail": http_exc.detail})
         raise http_exc from exc
 
 
@@ -85,9 +81,7 @@ async def update_tsigkey(
         return result
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "update", "tsig_key", tsigkey_id, {"detail": http_exc.detail}
-        )
+        await audit.failure("update", "tsig_key", tsigkey_id, {"detail": http_exc.detail})
         raise http_exc from exc
 
 
@@ -103,7 +97,5 @@ async def delete_tsigkey(
         await audit.success("delete", "tsig_key", tsigkey_id)
     except httpx.HTTPStatusError as exc:
         http_exc = _pdns_error_handler(exc)
-        await audit.failure(
-            "delete", "tsig_key", tsigkey_id, {"detail": http_exc.detail}
-        )
+        await audit.failure("delete", "tsig_key", tsigkey_id, {"detail": http_exc.detail})
         raise http_exc from exc
