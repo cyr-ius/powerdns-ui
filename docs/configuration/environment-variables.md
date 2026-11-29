@@ -1,5 +1,7 @@
 # Environment Variables
 
+Every variable can also be set in a `.env` file in the working directory: [`.env.example`](https://github.com/cyr-ius/powerdns-ui/blob/master/.env.example) lists them all with their defaults.
+
 ## Core
 
 | Variable                          | Default                             | Description                                                                                                                |

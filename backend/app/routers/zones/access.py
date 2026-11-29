@@ -6,11 +6,14 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import Depends, HTTPException, status
+from fastapi import HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_user
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
+)
 from app.models.user import User
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
@@ -112,9 +115,9 @@ def zone_access(
 
     async def dependency(
         zone_id: str,
-        current_user: User = Depends(get_current_user),
-        db: AsyncSession = Depends(get_db),
-        audit: AuditLogger = Depends(get_audit_logger),
+        current_user: CurrentUser,
+        db: SessionDep,
+        audit: AuditLoggerDep,
     ) -> ZoneAccess:
         logger = audit if action else None
         access = await _check_zone_access(zone_id, current_user, db, logger, action or "access")

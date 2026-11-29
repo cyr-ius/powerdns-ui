@@ -13,6 +13,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import settings
+from app.exceptions import OidcAccountConflictError, OidcError
 from app.models.user import User
 
 _oidc_discovery_cache: dict[str, Any] | None = None
@@ -58,7 +59,7 @@ def create_session_token(user: User) -> str:
         "ver": user.token_version,
         "exp": expire,
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm)
 
 
 def revoke_sessions(user: User) -> None:
@@ -67,6 +68,13 @@ def revoke_sessions(user: User) -> None:
     The caller adds the user to the session and commits.
     """
     user.token_version += 1
+
+
+async def revoke_user_sessions(db: AsyncSession, user: User) -> None:
+    """Invalidate every session of the user and save the change."""
+    revoke_sessions(user)
+    db.add(user)
+    await db.commit()
 
 
 async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
@@ -102,10 +110,6 @@ async def create_user(
     await db.commit()
     await db.refresh(user)
     return user
-
-
-class OidcAccountConflictError(Exception):
-    """Raised when an OIDC identity collides with an existing local account."""
 
 
 async def get_or_create_oidc_user(
@@ -197,7 +201,7 @@ async def start_oidc_flow(
             "cv": code_verifier,
             "exp": datetime.now(UTC) + OIDC_FLOW_TTL,
         },
-        settings.secret_key,
+        settings.secret_key.get_secret_value(),
         algorithm=settings.algorithm,
     )
     params = {
@@ -219,18 +223,20 @@ def validate_oidc_flow(flow_token: str | None, state: str) -> tuple[str, str]:
     Returns the expected nonce and the PKCE code verifier.
     """
     if not flow_token:
-        raise ValueError("Missing OIDC flow cookie")
+        raise OidcError("Missing OIDC flow cookie")
     try:
-        payload = jwt.decode(flow_token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(
+            flow_token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm]
+        )
     except jwt.PyJWTError as exc:
-        raise ValueError("Invalid or expired OIDC flow cookie") from exc
+        raise OidcError("Invalid or expired OIDC flow cookie") from exc
     expected = payload.get("state")
     if (
         payload.get("sub") != "oidc_flow"
         or not isinstance(expected, str)
         or not hmac.compare_digest(expected.encode(), state.encode())
     ):
-        raise ValueError("OIDC state mismatch")
+        raise OidcError("OIDC state mismatch")
     return payload["nonce"], payload["cv"]
 
 
@@ -250,7 +256,7 @@ async def _get_oidc_signing_key(discovery: dict[str, Any], kid: str | None) -> A
         for key in _oidc_jwks_cache.keys:
             if key.public_key_use != "enc" and (kid is None or key.key_id == kid):
                 return key
-    raise ValueError("Unknown OIDC signing key")
+    raise OidcError("Unknown OIDC signing key")
 
 
 async def verify_oidc_id_token(
@@ -271,15 +277,15 @@ async def verify_oidc_id_token(
             options={"require": ["iss", "sub", "aud", "exp", "iat"]},
         )
     except (jwt.PyJWTError, httpx.HTTPError) as exc:
-        raise ValueError("Invalid OIDC id_token") from exc
+        raise OidcError("Invalid OIDC id_token") from exc
     if isinstance(claims["aud"], list) and len(claims["aud"]) > 1:
         if claims.get("azp") != cfg["client_id"]:
-            raise ValueError("Invalid OIDC id_token authorized party")
+            raise OidcError("Invalid OIDC id_token authorized party")
     token_nonce = claims.get("nonce")
     if not isinstance(token_nonce, str) or not hmac.compare_digest(
         token_nonce.encode(), nonce.encode()
     ):
-        raise ValueError("OIDC nonce mismatch")
+        raise OidcError("OIDC nonce mismatch")
     return claims
 
 

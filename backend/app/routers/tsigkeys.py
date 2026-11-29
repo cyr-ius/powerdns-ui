@@ -2,13 +2,14 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentAdmin,
+    SessionDep,
+    get_current_admin,
+)
 from app.schemas.pdns import TsigKey, TsigKeyCreate, TsigKeyUpdate
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api/tsigkeys", dependencies=[Depends(get_current_admin)])
@@ -39,9 +40,9 @@ async def list_tsigkeys() -> list[Any]:
 @router.post("", response_model=TsigKey, status_code=201)
 async def create_tsigkey(
     payload: TsigKeyCreate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     try:
         result: dict[str, Any] = await pdns_request(
@@ -67,9 +68,9 @@ async def get_tsigkey(tsigkey_id: str) -> dict[str, Any]:
 async def update_tsigkey(
     tsigkey_id: str,
     payload: TsigKeyUpdate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     try:
         result: dict[str, Any] = await pdns_request(
@@ -88,9 +89,9 @@ async def update_tsigkey(
 @router.delete("/{tsigkey_id}", status_code=204)
 async def delete_tsigkey(
     tsigkey_id: str,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     try:
         await pdns_request("DELETE", f"{_SERVER}/tsigkeys/{tsigkey_id}")

@@ -18,7 +18,7 @@ certbot credentials file:
 """
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Security
@@ -27,7 +27,7 @@ from fastapi.security import APIKeyHeader
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.client_ip import get_client_ip
-from app.database import get_db
+from app.dependencies import SessionDep
 from app.models.acme_key import AcmeApiKey
 from app.services import acme_service, admin_service
 from app.services.audit_service import AuditLogger
@@ -47,8 +47,8 @@ _LOGGER.debug("ACME PDNS compatibility router initialized")
 
 
 async def _get_acme_key(
-    raw_key: str = Security(_API_KEY_HEADER),
-    db: AsyncSession = Depends(get_db),
+    raw_key: Annotated[str, Security(_API_KEY_HEADER)],
+    db: SessionDep,
 ) -> AcmeApiKey:
     key = await acme_service.verify_key(db, raw_key)
     if key is None or key.key_type != "acme":
@@ -108,7 +108,7 @@ async def _resolve_username(db: AsyncSession, key: AcmeApiKey) -> str:
 
 @router_api.get("")
 async def get_api_versions(
-    key: AcmeApiKey = Depends(_get_acme_key),
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
     try:
         data = await pdns_request_root("/api")
@@ -121,8 +121,8 @@ async def get_api_versions(
 async def list_zones(
     server_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
@@ -143,8 +143,8 @@ async def notify_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
@@ -165,8 +165,8 @@ async def get_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
@@ -187,8 +187,8 @@ async def patch_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> None:
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))

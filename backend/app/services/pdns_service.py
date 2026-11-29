@@ -23,7 +23,7 @@ async def open_client() -> None:
     if _client is None:
         _client = httpx.AsyncClient(
             base_url=settings.pdns_auth_api_url,
-            headers={"X-API-Key": settings.pdns_auth_api_key},
+            headers={"X-API-Key": settings.pdns_auth_api_key.get_secret_value()},
             timeout=30.0,
         )
 

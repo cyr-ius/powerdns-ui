@@ -16,8 +16,9 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import DATA_DIR, settings
+from app.config import settings
 from app.database import async_session, init_db
+from app.exceptions import AppError, app_error_handler, unexpected_error_handler
 from app.routers import (
     acme,
     acme_keys,
@@ -55,10 +56,10 @@ def startup_lock() -> Iterator[None]:
     schema and the initial admin account on the first start.
     """
     try:
-        Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
-        lock_file = open(Path(DATA_DIR) / ".startup.lock", "a")
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        lock_file = open(settings.data_dir / ".startup.lock", "a")
     except OSError:
-        logger.warning("Cannot create the startup lock in %s", DATA_DIR)
+        logger.warning("Cannot create the startup lock in %s", settings.data_dir)
         yield
         return
     with lock_file:
@@ -129,6 +130,11 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
 )
+
+# ── Error handlers ───────────────────────────────────────────────────────────
+app.add_exception_handler(AppError, app_error_handler)
+# Never send a traceback or an exception message to the client.
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 # ── Middleware ───────────────────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)

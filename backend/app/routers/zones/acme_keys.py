@@ -1,13 +1,14 @@
 """ACME API keys bound to a zone, reserved to the zone administrators."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_user
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
+)
 from app.routers.zones.access import ZoneAccess, zone_access
 from app.schemas.acme import (
     AcmeApiKeyCreated,
@@ -16,7 +17,6 @@ from app.schemas.acme import (
     AcmeApiKeyZoneCreate,
 )
 from app.services import acme_service
-from app.services.audit_service import AuditLogger
 
 router = APIRouter()
 
@@ -24,8 +24,8 @@ router = APIRouter()
 @router.get("/{zone_id}/acme-keys", response_model=list[AcmeApiKeyResponse])
 async def list_zone_acme_keys(
     zone_id: str,
-    db: AsyncSession = Depends(get_db),
-    access: ZoneAccess = Depends(zone_access("admin")),
+    db: SessionDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> list[dict[str, Any]]:
     keys = await acme_service.list_zone_keys(db, access.zone.get("name", zone_id))
     return [acme_service.key_to_response(k) for k in keys]
@@ -35,10 +35,10 @@ async def list_zone_acme_keys(
 async def create_zone_acme_key(
     zone_id: str,
     payload: AcmeApiKeyZoneCreate,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "create_acme_key")),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "create_acme_key"))],
 ) -> dict[str, Any]:
     zone_name = access.zone.get("name", zone_id)
     key, raw = await acme_service.create_zone_key(
@@ -58,9 +58,9 @@ async def update_zone_acme_key(
     zone_id: str,
     key_id: int,
     payload: AcmeApiKeyUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "update_acme_key")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "update_acme_key"))],
 ) -> dict[str, Any]:
     zone_name = access.zone.get("name", zone_id)
     updated = await acme_service.update_zone_key(
@@ -76,9 +76,9 @@ async def update_zone_acme_key(
 async def delete_zone_acme_key(
     zone_id: str,
     key_id: int,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "delete_acme_key")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "delete_acme_key"))],
 ) -> None:
     zone_name = access.zone.get("name", zone_id)
     deleted = await acme_service.delete_zone_key(db, key_id, zone_name)

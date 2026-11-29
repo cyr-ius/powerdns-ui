@@ -1,15 +1,16 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import ensure_password_policy, get_audit_logger, get_current_admin
-from app.models.account import UserAccount
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentAdmin,
+    SessionDep,
+    ensure_password_policy,
+    get_current_admin,
+)
 from app.models.oidc_settings import OidcSettings
 from app.models.record_type import RecordType
-from app.models.user import User
 from app.schemas.admin import (
     AccountCreate,
     AccountResponse,
@@ -25,8 +26,7 @@ from app.schemas.admin import (
     UserCreateRequest,
     UserUpdateRequest,
 )
-from app.services import admin_service
-from app.services.audit_service import AuditLogger
+from app.services import admin_service, record_type_service
 from app.services.auth_service import clear_oidc_cache, get_user_by_username
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(get_current_admin)])
@@ -36,16 +36,16 @@ router = APIRouter(prefix="/api/admin", dependencies=[Depends(get_current_admin)
 
 
 @router.get("/users", response_model=list[AdminUserResponse])
-async def list_users(db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
+async def list_users(db: SessionDep) -> list[dict[str, Any]]:
     return await admin_service.list_users(db)
 
 
 @router.post("/users", response_model=AdminUserResponse, status_code=201)
 async def create_user(
     payload: UserCreateRequest,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     if await get_user_by_username(db, payload.username):
         await audit.failure(
@@ -76,9 +76,9 @@ async def create_user(
 async def update_user(
     user_id: int,
     payload: UserUpdateRequest,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
@@ -124,9 +124,9 @@ async def update_user(
 async def reset_password(
     user_id: int,
     payload: ResetPasswordRequest,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
@@ -151,9 +151,9 @@ async def reset_password(
 @router.delete("/users/{user_id}", status_code=204)
 async def delete_user(
     user_id: int,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     if current_admin.id == user_id:
         await audit.failure(
@@ -189,16 +189,16 @@ async def delete_user(
 
 
 @router.get("/accounts", response_model=list[AccountResponse])
-async def list_accounts(db: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
+async def list_accounts(db: SessionDep) -> list[dict[str, Any]]:
     return await admin_service.list_accounts(db)
 
 
 @router.post("/accounts", response_model=AccountResponse, status_code=201)
 async def create_account(
     payload: AccountCreate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     if await admin_service.get_account_by_name(db, payload.name):
         await audit.failure(
@@ -217,9 +217,9 @@ async def create_account(
 async def update_account(
     account_id: int,
     payload: AccountUpdate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
@@ -228,17 +228,17 @@ async def update_account(
     data = payload.model_dump(exclude_none=True)
     account = await admin_service.update_account(db, account, data)
     await audit.success("update", "account", account.name, data)
-    count = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
-    return {**account.model_dump(), "user_count": len(count.all())}
+    user_count = await admin_service.count_account_users(db, account)
+    return {**account.model_dump(), "user_count": user_count}
 
 
 @router.put("/accounts/{account_id}/users", status_code=204)
 async def set_account_users(
     account_id: int,
     payload: UserAccountAssign,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
@@ -253,9 +253,9 @@ async def set_account_users(
 @router.delete("/accounts/{account_id}", status_code=204)
 async def delete_account(
     account_id: int,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
@@ -277,7 +277,7 @@ def _oidc_response(cfg: OidcSettings) -> OidcSettingsResponse:
 
 
 @router.get("/oidc", response_model=OidcSettingsResponse)
-async def get_oidc_settings(db: AsyncSession = Depends(get_db)) -> OidcSettingsResponse:
+async def get_oidc_settings(db: SessionDep) -> OidcSettingsResponse:
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return _oidc_response(db_cfg)
@@ -287,9 +287,9 @@ async def get_oidc_settings(db: AsyncSession = Depends(get_db)) -> OidcSettingsR
 @router.put("/oidc", response_model=OidcSettingsResponse)
 async def update_oidc_settings(
     payload: OidcSettingsUpdate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> OidcSettingsResponse:
     # Refuse to lock everyone out: disabling local login only makes sense when at
     # least one OIDC admin can still sign in.
@@ -311,33 +311,26 @@ async def update_oidc_settings(
 
 
 @router.get("/record-types", response_model=list[RecordTypeResponse])
-async def list_record_types(db: AsyncSession = Depends(get_db)) -> list[RecordType]:
-    result = await db.exec(select(RecordType).order_by(RecordType.name))
-    return list(result.all())
+async def list_record_types(db: SessionDep) -> list[RecordType]:
+    return await record_type_service.list_record_types(db)
 
 
 @router.post("/record-types", response_model=RecordTypeResponse, status_code=201)
 async def create_record_type(
     payload: RecordTypeCreate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> RecordType:
     name = payload.name.upper()
-    existing = await db.exec(select(RecordType).where(RecordType.name == name))
-    if existing.first():
+    if await record_type_service.get_record_type_by_name(db, name):
         await audit.failure(
             "create", "record_type", name, {"detail": "This record type already exists"}
         )
         raise HTTPException(status_code=409, detail="This record type already exists")
-    rt = RecordType(
-        name=name,
-        enabled=payload.enabled,
-        applicable_to=payload.applicable_to,
+    rt = await record_type_service.create_record_type(
+        db, name=name, enabled=payload.enabled, applicable_to=payload.applicable_to
     )
-    db.add(rt)
-    await db.commit()
-    await db.refresh(rt)
     await audit.success("create", "record_type", name)
     return rt
 
@@ -346,23 +339,18 @@ async def create_record_type(
 async def update_record_type(
     rt_id: int,
     payload: RecordTypeUpdate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> RecordType:
-    result = await db.exec(select(RecordType).where(RecordType.id == rt_id))
-    rt = result.first()
+    rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(
             "update", "record_type", str(rt_id), {"detail": "Record type not found"}
         )
         raise HTTPException(status_code=404, detail="Record type not found")
     data = payload.model_dump(exclude_none=True)
-    for key, value in data.items():
-        setattr(rt, key, value)
-    db.add(rt)
-    await db.commit()
-    await db.refresh(rt)
+    rt = await record_type_service.update_record_type(db, rt, data)
     await audit.success("update", "record_type", rt.name, data)
     return rt
 
@@ -370,18 +358,16 @@ async def update_record_type(
 @router.delete("/record-types/{rt_id}", status_code=204)
 async def delete_record_type(
     rt_id: int,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
-    result = await db.exec(select(RecordType).where(RecordType.id == rt_id))
-    rt = result.first()
+    rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(
             "delete", "record_type", str(rt_id), {"detail": "Record type not found"}
         )
         raise HTTPException(status_code=404, detail="Record type not found")
     rt_name = rt.name
-    await db.delete(rt)
-    await db.commit()
+    await record_type_service.delete_record_type(db, rt)
     await audit.success("delete", "record_type", rt_name)

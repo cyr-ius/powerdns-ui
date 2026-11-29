@@ -1,11 +1,14 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_user
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
+)
 from app.models.user import User
 from app.routers.zones.access import ROLE_LEVELS, ensure_no_foreign_parent_zone
 from app.schemas.pdns import Zone, ZoneCreate, ZoneDetail
@@ -71,8 +74,8 @@ async def _ensure_account_admin(
 
 @router.get("", response_model=list[Zone])
 async def list_catalogues(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> list[Any]:
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     catalogs = [z for z in zones if z.get("kind") == "Producer"]
@@ -85,9 +88,9 @@ async def list_catalogues(
 @router.post("", response_model=ZoneDetail, status_code=201)
 async def create_catalogue(
     payload: ZoneCreate,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
@@ -129,9 +132,9 @@ async def create_catalogue(
 @router.delete("/{zone_id}", status_code=204)
 async def delete_catalogue(
     zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     zone = await _get_catalog_zone(zone_id)
     await _ensure_account_admin(
@@ -158,8 +161,8 @@ async def delete_catalogue(
 @router.get("/{zone_id}/members", response_model=list[Zone])
 async def list_members(
     zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> list[Any]:
     catalog = await _get_catalog_zone(zone_id)
     catalog_name: str = catalog["name"]
@@ -175,9 +178,9 @@ async def list_members(
 async def add_member(
     zone_id: str,
     member_zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     catalog = await _get_catalog_zone(zone_id)
     try:
@@ -234,9 +237,9 @@ async def add_member(
 async def remove_member(
     zone_id: str,
     member_zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     await _get_catalog_zone(zone_id)
     try:
@@ -292,8 +295,8 @@ async def _get_consumer_zone(zone_id: str) -> dict[str, Any]:
 
 @router.get("/consumers", response_model=list[Zone])
 async def list_consumers(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> list[Any]:
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     consumers = [z for z in zones if z.get("kind") == "Consumer"]
@@ -306,9 +309,9 @@ async def list_consumers(
 @router.post("/consumers", response_model=ZoneDetail, status_code=201)
 async def create_consumer(
     payload: ZoneCreate,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
@@ -356,9 +359,9 @@ async def create_consumer(
 @router.delete("/consumers/{zone_id}", status_code=204)
 async def delete_consumer(
     zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     zone = await _get_consumer_zone(zone_id)
     await _ensure_account_admin(
@@ -382,8 +385,8 @@ async def delete_consumer(
 @router.get("/consumers/{zone_id}/members", response_model=list[Zone])
 async def list_consumer_members(
     zone_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> list[Any]:
     consumer = await _get_consumer_zone(zone_id)
     consumer_name: str = consumer["name"]

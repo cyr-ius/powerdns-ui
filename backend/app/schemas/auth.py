@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 
+from app.schemas.types import Password, Username
+
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: Username
+    password: Password
 
 
 class UserResponse(BaseModel):
@@ -33,5 +35,5 @@ class OidcConfig(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: Password
+    new_password: Password

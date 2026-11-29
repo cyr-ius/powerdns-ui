@@ -67,18 +67,6 @@ exclude = ["backend/app/migrations/versions/*"]
 select = ["E", "F", "W", "I", "B", "C4", "UP", "N"]
 ignore = ["E501"]  # line length is handled by the formatter
 
-[tool.ruff.lint.flake8-bugbear]
-# FastAPI declares parameters through calls in default values.
-extend-immutable-calls = [
-    "fastapi.Body",
-    "fastapi.Depends",
-    "fastapi.File",
-    "fastapi.Header",
-    "fastapi.Path",
-    "fastapi.Query",
-    "fastapi.Security",
-    "app.routers.zones.access.zone_access",
-]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

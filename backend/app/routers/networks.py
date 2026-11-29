@@ -2,13 +2,14 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentAdmin,
+    SessionDep,
+    get_current_admin,
+)
 from app.schemas.pdns import Network, NetworkAssign
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api/networks", dependencies=[Depends(get_current_admin)])
@@ -41,9 +42,9 @@ async def assign_network_view(
     ip: str,
     prefixlen: int,
     payload: NetworkAssign,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     try:
         await pdns_request(
@@ -67,9 +68,9 @@ async def assign_network_view(
 async def delete_network(
     ip: str,
     prefixlen: int,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     try:
         await pdns_request("DELETE", f"{_SERVER}/networks/{ip}/{prefixlen}")

@@ -2,13 +2,14 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentAdmin,
+    SessionDep,
+    get_current_admin,
+)
 from app.schemas.pdns import Autoprimary, AutoprimaryCreate
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api/autoprimaries", dependencies=[Depends(get_current_admin)])
@@ -41,9 +42,9 @@ async def list_autoprimaries() -> list[Any]:
 @router.post("", status_code=201)
 async def create_autoprimary(
     payload: AutoprimaryCreate,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     try:
         await pdns_request(
@@ -68,9 +69,9 @@ async def create_autoprimary(
 async def delete_autoprimary(
     ip: str,
     nameserver: str,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_admin: CurrentAdmin,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> None:
     try:
         await pdns_request("DELETE", f"{_SERVER}/autoprimaries/{ip}/{nameserver}")

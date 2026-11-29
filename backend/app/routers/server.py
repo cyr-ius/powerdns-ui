@@ -2,11 +2,13 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_user
-from app.models.user import User
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
+    get_current_user,
+)
 from app.schemas.pdns import (
     CacheFlushResult,
     ConfigSetting,
@@ -16,7 +18,6 @@ from app.schemas.pdns import (
     StatisticItem,
 )
 from app.services import admin_service, pdns_service
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
 router = APIRouter(prefix="/api", dependencies=[Depends(get_current_user)])
@@ -37,8 +38,8 @@ def _pdns_error(exc: httpx.HTTPStatusError) -> HTTPException:
 
 @router.get("/accounts", response_model=list[str])
 async def list_accounts(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser,
+    db: SessionDep,
 ) -> list[str]:
     if current_user.is_admin:
         accounts = await admin_service.list_accounts(db)
@@ -59,7 +60,7 @@ async def get_server_info() -> dict[str, Any]:
 
 @router.get("/server/status", response_model=ServerStatus)
 async def get_server_status(
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser,
 ) -> dict[str, Any]:
     """Return whether the PowerDNS API answers, its version and, for admins, its URL."""
     status = await pdns_service.get_server_status()
@@ -72,9 +73,9 @@ async def get_server_status(
 
 @router.get("/config", response_model=list[ConfigSetting])
 async def get_config(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> list[Any]:
     if not current_user.is_admin:
         await audit.failure(
@@ -94,13 +95,15 @@ async def get_config(
 
 @router.get("/search", response_model=list[SearchResult])
 async def search_data(
-    q: Annotated[str, Query(min_length=1, description="Search term (supports * and ?)")],
+    current_user: CurrentUser,
+    db: SessionDep,
+    q: Annotated[
+        str, Query(min_length=1, max_length=255, description="Search term (supports * and ?)")
+    ],
     max: Annotated[int, Query(ge=1, le=500)] = 100,
     object_type: Annotated[
-        str | None, Query(description="Filter: all | zone | record | comment")
+        str | None, Query(max_length=16, description="Filter: all | zone | record | comment")
     ] = "all",
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ) -> list[Any]:
     params: dict[str, Any] = {"q": q, "max": max}
     if object_type and object_type != "all":
@@ -125,7 +128,10 @@ async def search_data(
 async def get_statistics(
     statistic: Annotated[
         str | None,
-        Query(description=("Specific statistic name (e.g. 'recursor') or leave empty for all")),
+        Query(
+            max_length=255,
+            description="Specific statistic name (e.g. 'recursor') or leave empty for all",
+        ),
     ] = None,
     includerings: Annotated[bool, Query(description="Include Ring items")] = False,
 ) -> list[Any]:
@@ -145,10 +151,12 @@ async def get_statistics(
 
 @router.put("/cache/flush", response_model=CacheFlushResult)
 async def flush_cache(
-    domain: Annotated[str, Query(min_length=1, description="Domain name to flush from cache")],
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    domain: Annotated[
+        str, Query(min_length=1, max_length=255, description="Domain name to flush from cache")
+    ],
+    current_user: CurrentUser,
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     try:
         result: dict[str, Any] = await pdns_request(
