@@ -1,3 +1,5 @@
+import secrets
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -5,8 +7,10 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.dependencies import get_current_user
 from app.main import app
+from app.models.account import ZoneRole
 from app.models.user import User
 from app.services import pdns_service
+from tests.conftest import add_member
 
 
 def _get_status(
@@ -63,3 +67,48 @@ def test_server_status_requires_authentication(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert _get_status(monkeypatch, None, 200).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("is_admin", "expected"), [(True, ["a.test.", "b.test."]), (False, ["a.test."])]
+)
+def test_search_only_returns_the_zones_of_the_user_accounts(
+    monkeypatch: pytest.MonkeyPatch, is_admin: bool, expected: list[str]
+) -> None:
+    account = f"search-{secrets.token_hex(4)}"
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/search-data"):
+            return httpx.Response(
+                200,
+                json=[
+                    {"name": f"www.{z}", "object_type": "record", "zone_id": z}
+                    for z in ("a.test.", "b.test.")
+                ],
+            )
+        zones = [("a.test.", account), ("b.test.", "other-account")]
+        return httpx.Response(
+            200,
+            json=[
+                {"id": z, "name": z, "kind": "Native", "account": a} for z, a in zones
+            ],
+        )
+
+    try:
+        with TestClient(app) as client:
+            user = add_member(client, account, ZoneRole.viewer)
+            user.is_admin = is_admin
+            app.dependency_overrides[get_current_user] = lambda: user
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(
+                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
+                ),
+            )
+            response = client.get("/api/search", params={"q": "www*"})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert [r["zone_id"] for r in response.json()] == expected

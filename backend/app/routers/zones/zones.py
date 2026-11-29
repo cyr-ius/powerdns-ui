@@ -16,6 +16,7 @@ from app.routers.zones.access import (
     ROLE_LEVELS,
     SERVER,
     ZoneAccess,
+    ensure_no_foreign_parent_zone,
     pdns_error_handler,
     zone_access,
 )
@@ -96,6 +97,9 @@ async def create_zone(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only administrators of an account can create zones",
             )
+        await ensure_no_foreign_parent_zone(
+            payload.name, payload.account, audit, "zone"
+        )
     data = payload.model_dump(exclude_none=True)
     if not data["name"].endswith("."):
         data["name"] += "."
@@ -174,16 +178,31 @@ async def delete_zone(
 # ── Records ───────────────────────────────────────────────────────────────────
 
 
-@router.patch(
-    "/{zone_id}/rrsets",
-    status_code=204,
-    dependencies=[Depends(zone_access("manager", "update_records"))],
-)
+@router.patch("/{zone_id}/rrsets", status_code=204)
 async def patch_rrsets(
     zone_id: str,
     payload: PatchRRsets,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     audit: AuditLogger = Depends(get_audit_logger),
+    _: ZoneAccess = Depends(zone_access("manager", "update_records")),
 ) -> None:
+    if not current_user.is_admin:
+        # The allowed types (LUA included) are a rule, not just a UI hint:
+        # only deletions may touch a type the zone does not allow.
+        allowed = set((await _allowed_record_types(db, zone_id)).types)
+        refused = sorted(
+            {
+                change.type.upper()
+                for change in payload.rrsets
+                if change.changetype.upper() != "DELETE"
+                and change.type.upper() not in allowed
+            }
+        )
+        if allowed and refused:
+            detail = f"Record type not allowed in this zone: {', '.join(refused)}"
+            await audit.failure("update_records", "zone", zone_id, {"detail": detail})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
     try:
         await pdns_request(
             "PATCH", f"{SERVER}/zones/{zone_id}", json=payload.model_dump()
@@ -205,6 +224,13 @@ async def get_zone_record_types(
     zone_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ZoneRecordTypesResponse:
+    return await _allowed_record_types(db, zone_id)
+
+
+async def _allowed_record_types(
+    db: AsyncSession, zone_id: str
+) -> ZoneRecordTypesResponse:
+    """Return the zone's own record types, or the enabled global ones."""
     zone_types = await db.exec(
         select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id)
     )

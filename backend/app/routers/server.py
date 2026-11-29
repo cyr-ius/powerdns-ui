@@ -103,14 +103,25 @@ async def search_data(
     object_type: Annotated[
         str | None, Query(description="Filter: all | zone | record | comment")
     ] = "all",
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> list[Any]:
     params: dict[str, Any] = {"q": q, "max": max}
     if object_type and object_type != "all":
         params["object_type"] = object_type
     try:
-        return await pdns_request("GET", f"{_SERVER}/search-data", params=params)  # type: ignore[no-any-return]
+        results: list[Any] = await pdns_request(
+            "GET", f"{_SERVER}/search-data", params=params
+        )
+        if current_user.is_admin:
+            return results
+        # PowerDNS searches every zone: keep only the zones of the user's accounts.
+        zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     except httpx.HTTPStatusError as exc:
         raise _pdns_error(exc) from exc
+    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+    zone_ids = {z.get("id") for z in zones if (z.get("account") or "") in user_accounts}
+    return [r for r in results if r.get("zone_id") in zone_ids]
 
 
 # ── Statistics ────────────────────────────────────────────────────────────────

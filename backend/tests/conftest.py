@@ -22,3 +22,35 @@ try:
     import app.main  # noqa: E402, F401
 finally:
     os.chdir(_cwd)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.database import async_session  # noqa: E402
+from app.models.account import Account, UserAccount, ZoneRole  # noqa: E402
+from app.models.user import User  # noqa: E402
+from app.services import admin_service  # noqa: E402
+
+
+def add_member(client: TestClient, account_name: str, role: ZoneRole) -> User:
+    """Create a user holding ``role`` on ``account_name`` (created if missing).
+
+    Runs in the event loop of the started ``client``, like the application.
+    """
+
+    async def create() -> User:
+        async with async_session() as db:
+            account = await admin_service.get_account_by_name(db, account_name)
+            if account is None:
+                account = Account(name=account_name)
+                db.add(account)
+                await db.commit()
+                await db.refresh(account)
+            user = User(username=f"{account_name}-{role}-{secrets.token_hex(4)}")
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+            db.add(UserAccount(user_id=user.id, account_id=account.id, role=role))  # type: ignore[arg-type]
+            await db.commit()
+            return user
+
+    return client.portal.call(create)  # type: ignore[union-attr]

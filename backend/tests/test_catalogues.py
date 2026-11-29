@@ -1,0 +1,89 @@
+import secrets
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.dependencies import get_current_user
+from app.main import app
+from app.models.account import ZoneRole
+from app.services import pdns_service
+from tests.conftest import add_member
+
+
+def _call(
+    monkeypatch: pytest.MonkeyPatch,
+    role: ZoneRole,
+    catalog_account: str | None,
+    method: str,
+    path: str,
+) -> tuple[int, list[str]]:
+    """Call a catalog route as a member of the account owning ``member.test.``."""
+    account = f"cat-{secrets.token_hex(4)}"
+    zones = {
+        "catalog.test.": ("Producer", catalog_account or account),
+        "member.test.": ("Native", account),
+    }
+    writes: list[str] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method != "GET":
+            writes.append(request.method)
+            return httpx.Response(204)
+        name = request.url.path.rsplit("/", 1)[-1]
+        kind, owner = zones[name]
+        return httpx.Response(
+            200, json={"id": name, "name": name, "kind": kind, "account": owner}
+        )
+
+    try:
+        with TestClient(app) as client:
+            user = add_member(client, account, role)
+            app.dependency_overrides[get_current_user] = lambda: user
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(
+                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
+                ),
+            )
+            response = client.request(method, path)
+    finally:
+        app.dependency_overrides.clear()
+    return response.status_code, writes
+
+
+@pytest.mark.parametrize(
+    ("role", "catalog_account", "method", "path", "status_code"),
+    [
+        # A read-only member cannot delete the catalog of its account.
+        (ZoneRole.viewer, None, "DELETE", "/api/catalogues/catalog.test.", 403),
+        (ZoneRole.admin, None, "DELETE", "/api/catalogues/catalog.test.", 204),
+        # An account admin cannot put its zone in the catalog of another account.
+        (
+            ZoneRole.admin,
+            "other-account",
+            "POST",
+            "/api/catalogues/catalog.test./members/member.test.",
+            403,
+        ),
+        (
+            ZoneRole.admin,
+            None,
+            "POST",
+            "/api/catalogues/catalog.test./members/member.test.",
+            204,
+        ),
+    ],
+)
+def test_catalog_writes_need_the_account_admin_role(
+    monkeypatch: pytest.MonkeyPatch,
+    role: ZoneRole,
+    catalog_account: str | None,
+    method: str,
+    path: str,
+    status_code: int,
+) -> None:
+    status, writes = _call(monkeypatch, role, catalog_account, method, path)
+    assert status == status_code
+    assert bool(writes) == (status_code == 204)
