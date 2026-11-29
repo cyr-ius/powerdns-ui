@@ -6,6 +6,8 @@ SSO configuration (Keycloak, Authentik, and any OpenID Connect–compliant provi
 
 Configurable fields: enable/disable, Client ID, Client Secret, Discovery URL, Redirect URI, scopes, disable local login, RP-initiated logout. See the full list of overridable variables in [Environment Variables](environment-variables.md#oidc-mail-connectors).
 
+The Client Secret and the SMTP password are write-only: once saved, they are never sent back to the browser. Leave the field empty to keep the stored value, or type a new one to replace it.
+
 ### Safety guarantees
 
 - **`OIDC_LOCAL_LOGIN_DISABLED`** is only honoured while at least one **active OIDC administrator** exists — the application refuses any change that would lock everyone out of the interface.

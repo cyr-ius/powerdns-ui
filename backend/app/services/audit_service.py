@@ -218,6 +218,10 @@ async def get_smtp_settings(db: AsyncSession) -> SmtpSettings | None:
 
 
 async def upsert_smtp_settings(db: AsyncSession, data: dict[str, Any]) -> SmtpSettings:
+    """Store the SMTP settings; an empty password keeps the stored one."""
+    # The password is never sent to the browser, so the form sends it back empty.
+    if not data.get("password"):
+        data = {k: v for k, v in data.items() if k != "password"}
     for key in _SMTP_LIST_FIELDS:
         if key in data and isinstance(data[key], list):
             data[key] = json.dumps(data[key])
@@ -251,6 +255,14 @@ def build_smtp_config(data: dict[str, Any]) -> SmtpSettings:
     for key, value in env_overrides("smtp_").items():
         values[key] = _normalize_smtp_override(key, value)
     return SmtpSettings(id=1, **values)
+
+
+async def build_smtp_test_config(db: AsyncSession, data: dict[str, Any]) -> SmtpSettings:
+    """Like build_smtp_config, with the stored password when none was typed."""
+    if not data.get("password"):
+        stored = await get_smtp_settings(db)
+        data = {**data, "password": stored.password if stored else ""}
+    return build_smtp_config(data)
 
 
 def _send_email(cfg: SmtpSettings, subject: str, body: str) -> None:

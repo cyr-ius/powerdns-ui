@@ -100,10 +100,16 @@
               class="form-control font-monospace"
               [formField]="oidcForm.client_secret"
               autocomplete="new-password"
+              aria-describedby="oidc-client-secret-help"
             />
             @if (oidcForm.client_secret().touched() && oidcForm.client_secret().errors().length) {
               <div class="invalid-feedback">
                 {{ oidcForm.client_secret().errors()[0].message }}
+              </div>
+            }
+            @if (oidcConfig().client_secret_set) {
+              <div id="oidc-client-secret-help" class="form-text">
+                {{ 'COMMON.SECRET_STORED' | translate }}
               </div>
             }
           </div>

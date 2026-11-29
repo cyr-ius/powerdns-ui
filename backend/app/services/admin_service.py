@@ -337,6 +337,10 @@ async def get_oidc_settings(db: AsyncSession) -> OidcSettings | None:
 
 
 async def upsert_oidc_settings(db: AsyncSession, data: dict[str, Any]) -> OidcSettings:
+    """Store the OIDC settings; an empty client secret keeps the stored one."""
+    # The secret is never sent to the browser, so the form sends it back empty.
+    if not data.get("client_secret"):
+        data = {k: v for k, v in data.items() if k != "client_secret"}
     # Environment-pinned fields are authoritative; ignore whatever the client
     # submitted for them rather than persisting a value that would be shadowed.
     locked = env_overrides("oidc_")

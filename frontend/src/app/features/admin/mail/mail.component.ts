@@ -31,6 +31,7 @@ export class AdminMailComponent implements OnInit {
     port: 587,
     username: '',
     password: '',
+    password_set: false,
     from_email: '',
     recipient_email: '',
     use_tls: false,

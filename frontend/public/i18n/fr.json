@@ -28,7 +28,8 @@
     "NO_EMAIL": "Pas d'email",
     "SEARCH": "Rechercher",
     "SHOW": "Afficher",
-    "HIDE": "Masquer"
+    "HIDE": "Masquer",
+    "SECRET_STORED": "Un secret est enregistré et n'est jamais affiché. Laissez vide pour le conserver."
   },
   "NAV": {
     "PERSONAL": "Mon espace",

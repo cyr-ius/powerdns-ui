@@ -88,7 +88,9 @@ class UserAccountAssign(BaseModel):
 class OidcSettingsResponse(BaseModel):
     enabled: bool
     client_id: str
-    client_secret: str
+    # Write-only: always empty in a response, client_secret_set tells if one is stored.
+    client_secret: str = ""
+    client_secret_set: bool = False
     discovery_url: str
     redirect_uri: str
     scopes: str

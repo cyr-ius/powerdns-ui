@@ -183,12 +183,13 @@ def _parse_filter_list(raw: str) -> list[str]:
 
 
 def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
+    """Return the SMTP settings without the password."""
     return SmtpSettingsResponse(
         enabled=cfg.enabled,
         host=cfg.host,
         port=cfg.port,
         username=cfg.username,
-        password=cfg.password,
+        password_set=bool(cfg.password),
         from_email=cfg.from_email,
         recipient_email=cfg.recipient_email,
         use_tls=cfg.use_tls,
@@ -230,7 +231,7 @@ async def test_smtp_settings(
     The form is tested as displayed — the settings need not be saved first —
     except for fields pinned by the environment, which always win.
     """
-    cfg = audit_service.build_smtp_config(payload.model_dump())
+    cfg = await audit_service.build_smtp_test_config(db, payload.model_dump())
     try:
         await run_in_threadpool(audit_service.send_test_email, cfg)
     except Exception as exc:

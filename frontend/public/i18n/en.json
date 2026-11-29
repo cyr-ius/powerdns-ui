@@ -28,7 +28,8 @@
     "NO_EMAIL": "No email",
     "SEARCH": "Search",
     "SHOW": "Show",
-    "HIDE": "Hide"
+    "HIDE": "Hide",
+    "SECRET_STORED": "A secret is stored and never displayed. Leave empty to keep it."
   },
   "NAV": {
     "PERSONAL": "My Space",

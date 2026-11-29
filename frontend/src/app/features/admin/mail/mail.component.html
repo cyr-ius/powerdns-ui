@@ -148,6 +148,7 @@
                 class="form-control"
                 [formField]="smtpForm.password"
                 autocomplete="new-password"
+                aria-describedby="smtp-password-help"
               />
               <button
                 class="btn btn-outline-secondary"
@@ -158,6 +159,11 @@
                 <i class="bi" [class]="showPassword() ? 'bi-eye-slash' : 'bi-eye'"></i>
               </button>
             </div>
+            @if (smtpModel().password_set) {
+              <div id="smtp-password-help" class="form-text">
+                {{ 'COMMON.SECRET_STORED' | translate }}
+              </div>
+            }
           </div>
 
           <!-- From email -->
