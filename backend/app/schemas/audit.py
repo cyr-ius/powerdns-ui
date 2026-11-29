@@ -53,7 +53,9 @@ class SmtpSettingsResponse(BaseModel):
     host: str
     port: int
     username: str
-    password: str
+    # Write-only: always empty in a response, password_set tells if one is stored.
+    password: str = ""
+    password_set: bool = False
     from_email: str
     recipient_email: str
     use_tls: bool

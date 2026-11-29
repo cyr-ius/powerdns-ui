@@ -35,7 +35,9 @@ export interface SmtpSettings {
   host: string;
   port: number;
   username: string;
+  /** Write-only: always empty when read; password_set tells if one is stored. */
   password: string;
+  password_set: boolean;
   from_email: string;
   recipient_email: string;
   use_tls: boolean;

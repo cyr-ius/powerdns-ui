@@ -270,8 +270,10 @@ async def delete_account(
 
 
 def _oidc_response(cfg: OidcSettings) -> OidcSettingsResponse:
+    """Return the OIDC settings without the client secret."""
     return OidcSettingsResponse(
-        **cfg.model_dump(exclude={"id"}),
+        **cfg.model_dump(exclude={"id", "client_secret"}),
+        client_secret_set=bool(cfg.client_secret),
         env_locked=admin_service.oidc_env_locked_fields(),
     )
 

@@ -31,6 +31,7 @@ export class AdminMailComponent implements OnInit {
     port: 587,
     username: '',
     password: '',
+    password_set: false,
     from_email: '',
     recipient_email: '',
     use_tls: false,
@@ -67,8 +68,10 @@ export class AdminMailComponent implements OnInit {
         const updated = await this.auditService.updateSmtpSettings(this.smtpModel());
         this.smtpModel.set(updated);
         this.success.set(true);
-      } catch {
-        this.error.set('MAIL.SAVE_ERROR');
+      } catch (err: unknown) {
+        // A text detail explains the refusal (e.g. the password must be typed again).
+        const detail = (err as { error?: { detail?: unknown } }).error?.detail;
+        this.error.set(typeof detail === 'string' ? detail : 'MAIL.SAVE_ERROR');
       }
     });
   }

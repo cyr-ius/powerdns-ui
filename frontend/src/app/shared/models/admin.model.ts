@@ -24,7 +24,9 @@ export interface AccountCreate {
 export interface OidcSettings {
   enabled: boolean;
   client_id: string;
+  /** Write-only: always empty when read; client_secret_set tells if one is stored. */
   client_secret: string;
+  client_secret_set: boolean;
   discovery_url: string;
   redirect_uri: string;
   scopes: string;

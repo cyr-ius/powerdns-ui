@@ -20,6 +20,7 @@ export class AdminOidcComponent implements OnInit {
     enabled: false,
     client_id: '',
     client_secret: '',
+    client_secret_set: false,
     discovery_url: '',
     redirect_uri: '',
     scopes: 'openid email profile',
@@ -34,7 +35,11 @@ export class AdminOidcComponent implements OnInit {
 
   readonly oidcForm = form(this.oidcConfig, p => {
     required(p.client_id, { message: 'The client_id is required' });
-    required(p.client_secret, { message: 'The client_secret is required' });
+    // A stored secret is never sent back: an empty field keeps it.
+    required(p.client_secret, {
+      message: 'The client_secret is required',
+      when: ({ valueOf }) => valueOf(p.client_secret_set) !== true,
+    });
     required(p.discovery_url, { message: 'The discovery URL is required' });
     required(p.redirect_uri, { message: 'The redirect URI is required' });
     disabled(p.local_login_disabled, ({ valueOf }) => valueOf(p.enabled) !== true);
