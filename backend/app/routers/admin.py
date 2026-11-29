@@ -1,12 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.database import get_db
 from app.dependencies import ensure_password_policy, get_audit_logger, get_current_admin
-from app.models.account import UserAccount
 from app.models.oidc_settings import OidcSettings
 from app.models.record_type import RecordType
 from app.models.user import User
@@ -25,7 +23,7 @@ from app.schemas.admin import (
     UserCreateRequest,
     UserUpdateRequest,
 )
-from app.services import admin_service
+from app.services import admin_service, record_type_service
 from app.services.audit_service import AuditLogger
 from app.services.auth_service import clear_oidc_cache, get_user_by_username
 
@@ -228,8 +226,8 @@ async def update_account(
     data = payload.model_dump(exclude_none=True)
     account = await admin_service.update_account(db, account, data)
     await audit.success("update", "account", account.name, data)
-    count = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
-    return {**account.model_dump(), "user_count": len(count.all())}
+    user_count = await admin_service.count_account_users(db, account)
+    return {**account.model_dump(), "user_count": user_count}
 
 
 @router.put("/accounts/{account_id}/users", status_code=204)
@@ -312,8 +310,7 @@ async def update_oidc_settings(
 
 @router.get("/record-types", response_model=list[RecordTypeResponse])
 async def list_record_types(db: AsyncSession = Depends(get_db)) -> list[RecordType]:
-    result = await db.exec(select(RecordType).order_by(RecordType.name))
-    return list(result.all())
+    return await record_type_service.list_record_types(db)
 
 
 @router.post("/record-types", response_model=RecordTypeResponse, status_code=201)
@@ -324,20 +321,14 @@ async def create_record_type(
     audit: AuditLogger = Depends(get_audit_logger),
 ) -> RecordType:
     name = payload.name.upper()
-    existing = await db.exec(select(RecordType).where(RecordType.name == name))
-    if existing.first():
+    if await record_type_service.get_record_type_by_name(db, name):
         await audit.failure(
             "create", "record_type", name, {"detail": "This record type already exists"}
         )
         raise HTTPException(status_code=409, detail="This record type already exists")
-    rt = RecordType(
-        name=name,
-        enabled=payload.enabled,
-        applicable_to=payload.applicable_to,
+    rt = await record_type_service.create_record_type(
+        db, name=name, enabled=payload.enabled, applicable_to=payload.applicable_to
     )
-    db.add(rt)
-    await db.commit()
-    await db.refresh(rt)
     await audit.success("create", "record_type", name)
     return rt
 
@@ -350,19 +341,14 @@ async def update_record_type(
     db: AsyncSession = Depends(get_db),
     audit: AuditLogger = Depends(get_audit_logger),
 ) -> RecordType:
-    result = await db.exec(select(RecordType).where(RecordType.id == rt_id))
-    rt = result.first()
+    rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(
             "update", "record_type", str(rt_id), {"detail": "Record type not found"}
         )
         raise HTTPException(status_code=404, detail="Record type not found")
     data = payload.model_dump(exclude_none=True)
-    for key, value in data.items():
-        setattr(rt, key, value)
-    db.add(rt)
-    await db.commit()
-    await db.refresh(rt)
+    rt = await record_type_service.update_record_type(db, rt, data)
     await audit.success("update", "record_type", rt.name, data)
     return rt
 
@@ -374,14 +360,12 @@ async def delete_record_type(
     db: AsyncSession = Depends(get_db),
     audit: AuditLogger = Depends(get_audit_logger),
 ) -> None:
-    result = await db.exec(select(RecordType).where(RecordType.id == rt_id))
-    rt = result.first()
+    rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(
             "delete", "record_type", str(rt_id), {"detail": "Record type not found"}
         )
         raise HTTPException(status_code=404, detail="Record type not found")
     rt_name = rt.name
-    await db.delete(rt)
-    await db.commit()
+    await record_type_service.delete_record_type(db, rt)
     await audit.success("delete", "record_type", rt_name)

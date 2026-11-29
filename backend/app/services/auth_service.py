@@ -70,6 +70,13 @@ def revoke_sessions(user: User) -> None:
     user.token_version += 1
 
 
+async def revoke_user_sessions(db: AsyncSession, user: User) -> None:
+    """Invalidate every session of the user and save the change."""
+    revoke_sessions(user)
+    db.add(user)
+    await db.commit()
+
+
 async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
     result = await db.exec(select(User).where(User.username == username))
     return result.first()

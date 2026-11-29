@@ -118,9 +118,14 @@ async def list_accounts(db: AsyncSession) -> list[dict[str, Any]]:
     accounts = result.all()
     output = []
     for acc in accounts:
-        count_result = await db.exec(select(UserAccount).where(UserAccount.account_id == acc.id))
-        output.append({**acc.model_dump(), "user_count": len(count_result.all())})
+        output.append({**acc.model_dump(), "user_count": await count_account_users(db, acc)})
     return output
+
+
+async def count_account_users(db: AsyncSession, account: Account) -> int:
+    """Return the number of users who belong to an account."""
+    result = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
+    return len(result.all())
 
 
 async def get_account_by_id(db: AsyncSession, account_id: int) -> Account | None:

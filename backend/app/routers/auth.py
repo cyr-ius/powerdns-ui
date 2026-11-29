@@ -112,9 +112,7 @@ async def logout(
     if user is not None:
         # Revoke the JWT server-side too: a copy of the cookie stops working.
         # This ends the user's sessions on every device.
-        auth_service.revoke_sessions(user)
-        db.add(user)
-        await db.commit()
+        await auth_service.revoke_user_sessions(db, user)
         audit = AuditLogger(db, user.username, user.id, get_client_ip(request))
         await audit.success("logout", "auth")
 
@@ -186,11 +184,8 @@ async def change_password(
     await ensure_password_policy(
         audit, "change_password", current_user.username, payload.new_password
     )
-    current_user.hashed_password = auth_service.hash_password(payload.new_password)
     # Revoke every other session; the current one gets a fresh token.
-    auth_service.revoke_sessions(current_user)
-    db.add(current_user)
-    await db.commit()
+    await admin_service.reset_password(db, current_user, payload.new_password)
     set_auth_cookie(response, request, auth_service.create_session_token(current_user))
     await audit.success("change_password", "user", current_user.username)
 

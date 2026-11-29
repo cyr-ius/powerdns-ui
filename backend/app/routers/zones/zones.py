@@ -4,14 +4,11 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_audit_logger, get_current_user
-from app.models.record_type import RecordType
 from app.models.user import User
-from app.models.zone_record_type import ZoneRecordType
 from app.routers.zones.access import (
     ROLE_LEVELS,
     SERVER,
@@ -26,7 +23,7 @@ from app.schemas.admin import (
     ZoneRecordTypesUpdate,
 )
 from app.schemas.pdns import PatchRRsets, Zone, ZoneCreate, ZoneDetail, ZoneUpdate
-from app.services import admin_service
+from app.services import admin_service, record_type_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
@@ -218,20 +215,8 @@ async def get_zone_record_types(
 
 async def _allowed_record_types(db: AsyncSession, zone_id: str) -> ZoneRecordTypesResponse:
     """Return the zone's own record types, or the enabled global ones."""
-    zone_types = await db.exec(select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id))
-    rows = zone_types.all()
-    if rows:
-        return ZoneRecordTypesResponse(
-            types=sorted(r.record_type_name for r in rows),
-            is_custom=True,
-        )
-    global_types = await db.exec(
-        select(RecordType).where(RecordType.enabled == True).order_by(RecordType.name)  # noqa: E712
-    )
-    return ZoneRecordTypesResponse(
-        types=[rt.name for rt in global_types.all()],
-        is_custom=False,
-    )
+    types, is_custom = await record_type_service.get_zone_record_types(db, zone_id)
+    return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
 
 
 @router.put(
@@ -244,21 +229,5 @@ async def set_zone_record_types(
     payload: ZoneRecordTypesUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> ZoneRecordTypesResponse:
-    existing = await db.exec(select(ZoneRecordType).where(ZoneRecordType.zone_id == zone_id))
-    for row in existing.all():
-        await db.delete(row)
-    if not payload.types:
-        await db.commit()
-        global_types = await db.exec(
-            select(RecordType)
-            .where(RecordType.enabled == True)  # noqa: E712
-            .order_by(RecordType.name)
-        )
-        return ZoneRecordTypesResponse(
-            types=[rt.name for rt in global_types.all()],
-            is_custom=False,
-        )
-    for type_name in payload.types:
-        db.add(ZoneRecordType(zone_id=zone_id, record_type_name=type_name.upper()))
-    await db.commit()
-    return ZoneRecordTypesResponse(types=sorted(t.upper() for t in payload.types), is_custom=True)
+    types, is_custom = await record_type_service.set_zone_record_types(db, zone_id, payload.types)
+    return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
