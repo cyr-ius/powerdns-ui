@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.6.2](https://github.com/cyr-ius/powerdns-ui/compare/2.6.1...2.6.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **api:** enforce account isolation on search, records and catalogs ([c8f9105](https://github.com/cyr-ius/powerdns-ui/commit/c8f9105b7a78973fe9e2472fe31f20138e4af0bd))
+* **api:** enforce account isolation on search, records and catalogs ([24b9930](https://github.com/cyr-ius/powerdns-ui/commit/24b9930a7c40a34c75dc4752dc8629b700a7f477))
+
+
+### Documentation
+
+* **agents:** use the security-review MCP server and list security invariants ([b1c619a](https://github.com/cyr-ius/powerdns-ui/commit/b1c619aab18d7b1d7ba2b67ffd2758e343491875))
+
 ## [2.6.1](https://github.com/cyr-ius/powerdns-ui/compare/2.6.0...2.6.1) (2026-11-11)
 
 
