@@ -41,6 +41,12 @@ class PermissionDeniedError(AppError):
     status_code = status.HTTP_403_FORBIDDEN
 
 
+class SecretRequiredError(AppError):
+    """A stored secret may not be reused: its destination changed."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class OidcError(AppError):
     """An OIDC login flow is invalid (state, nonce, signature, claims)."""
 

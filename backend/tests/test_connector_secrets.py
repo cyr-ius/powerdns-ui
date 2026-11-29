@@ -102,3 +102,46 @@ def test_smtp_password_is_write_only(
     # A password typed in the form is the one tested.
     admin_client.post("/api/admin/audit/smtp/test", json={**_SMTP, "password": "typed"})
     assert sent[1].password == "typed"
+
+
+def test_stored_oidc_secret_is_not_reused_for_another_provider(admin_client: TestClient) -> None:
+    """Pointing the settings to another provider requires the secret again."""
+    admin_client.put("/api/admin/oidc", json=_OIDC)
+    elsewhere = {**_OIDC, "client_secret": "", "discovery_url": "https://evil.test/.well-known"}
+
+    refused = admin_client.put("/api/admin/oidc", json=elsewhere)
+    assert refused.status_code == 422
+    other_client = admin_client.put(
+        "/api/admin/oidc", json={**_OIDC, "client_secret": "", "client_id": "other"}
+    )
+    assert other_client.status_code == 422
+    assert admin_client.get("/api/admin/oidc").json()["discovery_url"] == _OIDC["discovery_url"]
+
+    retyped = admin_client.put("/api/admin/oidc", json={**elsewhere, "client_secret": "new"})
+    assert retyped.status_code == 200
+    admin_client.put("/api/admin/oidc", json=_OIDC)
+
+
+def test_stored_smtp_password_is_not_sent_to_another_server(
+    admin_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Changing the relay or the user name requires the password again."""
+    admin_client.put("/api/admin/audit/smtp", json=_SMTP)
+    sent: list[SmtpSettings] = []
+    monkeypatch.setattr(audit_service, "send_test_email", sent.append)
+
+    for change in ({"host": "smtp.evil.test"}, {"port": 2525}, {"username": "other"}):
+        probe = admin_client.post(
+            "/api/admin/audit/smtp/test", json={**_SMTP, "password": "", **change}
+        )
+        assert probe.status_code == 422, change
+        saved = admin_client.put("/api/admin/audit/smtp", json={**_SMTP, "password": "", **change})
+        assert saved.status_code == 422, change
+    assert sent == []
+
+    retyped = admin_client.post(
+        "/api/admin/audit/smtp/test",
+        json={**_SMTP, "password": "typed", "host": "smtp.other.test"},
+    )
+    assert retyped.status_code == 200
+    assert sent[0].password == "typed"

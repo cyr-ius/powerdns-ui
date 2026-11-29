@@ -4,6 +4,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import env_overrides
+from app.exceptions import SecretRequiredError
 from app.models.account import Account, UserAccount, ZoneRole
 from app.models.acme_key import AcmeApiKey
 from app.models.oidc_settings import OidcSettings
@@ -309,6 +310,10 @@ async def remove_account_member(db: AsyncSession, account_name: str, user_id: in
 # ── OIDC Settings ─────────────────────────────────────────────────────────────
 
 
+# Where the client secret goes: changing one of them requires the secret again.
+_OIDC_SECRET_SCOPE = ("client_id", "discovery_url")
+
+
 def oidc_env_locked_fields() -> list[str]:
     """OIDC fields pinned by the environment: the UI renders them read-only."""
     return sorted(env_overrides("oidc_"))
@@ -337,10 +342,24 @@ async def get_oidc_settings(db: AsyncSession) -> OidcSettings | None:
 
 
 async def upsert_oidc_settings(db: AsyncSession, data: dict[str, Any]) -> OidcSettings:
-    """Store the OIDC settings; an empty client secret keeps the stored one."""
+    """Store the OIDC settings; an empty client secret keeps the stored one.
+
+    The stored secret is kept only for the same provider and client: otherwise
+    it would be sent to whatever token endpoint the new settings point to.
+    """
     # The secret is never sent to the browser, so the form sends it back empty.
     if not data.get("client_secret"):
         data = {k: v for k, v in data.items() if k != "client_secret"}
+        stored = await get_oidc_settings(db)
+        if stored is not None and stored.client_secret:
+            effective = {**data, **env_overrides("oidc_")}
+            if any(
+                effective.get(field, getattr(stored, field)) != getattr(stored, field)
+                for field in _OIDC_SECRET_SCOPE
+            ):
+                raise SecretRequiredError(
+                    "Type the client secret again: the provider or the client changed"
+                )
     # Environment-pinned fields are authoritative; ignore whatever the client
     # submitted for them rather than persisting a value that would be shadowed.
     locked = env_overrides("oidc_")

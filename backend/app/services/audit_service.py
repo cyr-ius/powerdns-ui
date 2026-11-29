@@ -11,6 +11,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import env_overrides
+from app.exceptions import SecretRequiredError
 from app.models.audit_log import AuditLog
 from app.models.smtp_settings import SmtpSettings
 from app.models.syslog_settings import SyslogSettings
@@ -222,6 +223,7 @@ async def upsert_smtp_settings(db: AsyncSession, data: dict[str, Any]) -> SmtpSe
     # The password is never sent to the browser, so the form sends it back empty.
     if not data.get("password"):
         data = {k: v for k, v in data.items() if k != "password"}
+        await _stored_password_for(db, data)
     for key in _SMTP_LIST_FIELDS:
         if key in data and isinstance(data[key], list):
             data[key] = json.dumps(data[key])
@@ -257,11 +259,32 @@ def build_smtp_config(data: dict[str, Any]) -> SmtpSettings:
     return SmtpSettings(id=1, **values)
 
 
+# Where the password goes: changing one of them requires the password again.
+_SMTP_SECRET_SCOPE = ("host", "port", "username")
+
+
+async def _stored_password_for(db: AsyncSession, data: dict[str, Any]) -> str:
+    """Return the stored password, if it may be used with these settings.
+
+    It is kept only for the same relay and account: otherwise a changed host
+    would receive the stored password at login.
+    """
+    stored = await get_smtp_settings(db)
+    if stored is None or not stored.password:
+        return ""
+    effective = {**data, **env_overrides("smtp_")}
+    if any(
+        effective.get(field, getattr(stored, field)) != getattr(stored, field)
+        for field in _SMTP_SECRET_SCOPE
+    ):
+        raise SecretRequiredError("Type the password again: the server or the user name changed")
+    return stored.password
+
+
 async def build_smtp_test_config(db: AsyncSession, data: dict[str, Any]) -> SmtpSettings:
     """Like build_smtp_config, with the stored password when none was typed."""
     if not data.get("password"):
-        stored = await get_smtp_settings(db)
-        data = {**data, "password": stored.password if stored else ""}
+        data = {**data, "password": await _stored_password_for(db, data)}
     return build_smtp_config(data)
 
 
