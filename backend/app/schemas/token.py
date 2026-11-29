@@ -1,3 +1,5 @@
+"""Schemas of the personal access tokens."""
+
 from datetime import datetime
 from enum import IntEnum
 
@@ -17,6 +19,8 @@ class TokenDurationDays(IntEnum):
 
 
 class TokenCreate(BaseModel):
+    """Body of a token creation; an empty token is generated."""
+
     name: Name
     token: Secret | None = None
     comment: Text | None = None
@@ -24,10 +28,14 @@ class TokenCreate(BaseModel):
 
 
 class TokenUpdate(BaseModel):
+    """Body of a token update."""
+
     comment: Text | None = None
 
 
 class TokenResponse(BaseModel):
+    """A token, without its secret."""
+
     id: int
     name: str
     token_prefix: str
@@ -38,9 +46,13 @@ class TokenResponse(BaseModel):
 
 
 class TokenCreated(TokenResponse):
+    """A token just created: the only response that carries its secret."""
+
     token: str
 
 
 class TokenAdminResponse(TokenResponse):
+    """A token with its owner, for the administration."""
+
     username: str | None = None
     user_id: int | None = None

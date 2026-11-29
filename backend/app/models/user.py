@@ -1,3 +1,5 @@
+"""Users."""
+
 from datetime import UTC, datetime
 
 from sqlalchemy import Index
@@ -5,6 +7,8 @@ from sqlmodel import Field, SQLModel
 
 
 class User(SQLModel, table=True):
+    """A user, local or provisioned by OIDC."""
+
     __table_args__ = (Index("ix_user_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),)
 
     id: int | None = Field(default=None, primary_key=True)

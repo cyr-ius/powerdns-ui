@@ -1,7 +1,11 @@
+"""OIDC connector settings."""
+
 from sqlmodel import Field, SQLModel
 
 
 class OidcSettings(SQLModel, table=True):
+    """The OIDC connector settings (a single row)."""
+
     __tablename__ = "oidcsettings"
 
     id: int = Field(default=1, primary_key=True)
