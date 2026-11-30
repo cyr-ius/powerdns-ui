@@ -1,3 +1,5 @@
+"""Administration routes (super admins only): users, accounts, OIDC, record types."""
+
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -37,6 +39,7 @@ router = APIRouter(prefix="/api/admin", dependencies=[Depends(get_current_admin)
 
 @router.get("/users", response_model=list[AdminUserResponse])
 async def list_users(db: SessionDep) -> list[dict[str, Any]]:
+    """List the users with their accounts and roles."""
     return await admin_service.list_users(db)
 
 
@@ -47,6 +50,7 @@ async def create_user(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create a local user; the password must follow the password policy."""
     if await get_user_by_username(db, payload.username):
         await audit.failure(
             "create",
@@ -80,6 +84,7 @@ async def update_user(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Update a user; the last super admin cannot be demoted or deactivated."""
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
         await audit.failure("update", "user", str(user_id), {"detail": "User not found"})
@@ -128,6 +133,7 @@ async def reset_password(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Set a new password for a local user and end their sessions."""
     user = await admin_service.get_user_by_id(db, user_id)
     if not user:
         await audit.failure("reset_password", "user", str(user_id), {"detail": "User not found"})
@@ -155,6 +161,7 @@ async def delete_user(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete a user; an admin cannot delete themselves."""
     if current_admin.id == user_id:
         await audit.failure(
             "delete",
@@ -190,6 +197,7 @@ async def delete_user(
 
 @router.get("/accounts", response_model=list[AccountResponse])
 async def list_accounts(db: SessionDep) -> list[dict[str, Any]]:
+    """List the accounts with their number of members."""
     return await admin_service.list_accounts(db)
 
 
@@ -200,6 +208,7 @@ async def create_account(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create an account."""
     if await admin_service.get_account_by_name(db, payload.name):
         await audit.failure(
             "create",
@@ -221,6 +230,7 @@ async def update_account(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Rename or describe an account."""
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
         await audit.failure("update", "account", str(account_id), {"detail": "Account not found"})
@@ -240,6 +250,7 @@ async def set_account_users(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Replace the members of an account."""
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
         await audit.failure(
@@ -257,6 +268,7 @@ async def delete_account(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete an account; its zones are detached from it."""
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
         await audit.failure("delete", "account", str(account_id), {"detail": "Account not found"})
@@ -280,6 +292,7 @@ def _oidc_response(cfg: OidcSettings) -> OidcSettingsResponse:
 
 @router.get("/oidc", response_model=OidcSettingsResponse)
 async def get_oidc_settings(db: SessionDep) -> OidcSettingsResponse:
+    """Return the OIDC connector settings, the environment applied."""
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return _oidc_response(db_cfg)
@@ -293,6 +306,7 @@ async def update_oidc_settings(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> OidcSettingsResponse:
+    """Store the OIDC connector settings."""
     # Refuse to lock everyone out: disabling local login only makes sense when at
     # least one OIDC admin can still sign in.
     if (
@@ -314,6 +328,7 @@ async def update_oidc_settings(
 
 @router.get("/record-types", response_model=list[RecordTypeResponse])
 async def list_record_types(db: SessionDep) -> list[RecordType]:
+    """List the record type catalogue."""
     return await record_type_service.list_record_types(db)
 
 
@@ -324,6 +339,7 @@ async def create_record_type(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> RecordType:
+    """Add a record type to the catalogue."""
     name = payload.name.upper()
     if await record_type_service.get_record_type_by_name(db, name):
         await audit.failure(
@@ -345,6 +361,7 @@ async def update_record_type(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> RecordType:
+    """Enable, disable or retarget a record type."""
     rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(
@@ -364,6 +381,7 @@ async def delete_record_type(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Remove a record type from the catalogue."""
     rt = await record_type_service.get_record_type(db, rt_id)
     if not rt:
         await audit.failure(

@@ -19,6 +19,7 @@ _Networks = tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
 
 @lru_cache(maxsize=8)
 def _parse_networks(raw: str) -> _Networks:
+    """Parse the comma-separated TRUSTED_PROXIES networks (cached)."""
     networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
     for token in raw.split(","):
         token = token.strip()
@@ -32,6 +33,7 @@ def _parse_networks(raw: str) -> _Networks:
 
 
 def _in_trusted(ip: str, networks: _Networks) -> bool:
+    """Tell whether an address belongs to one of the trusted networks."""
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:

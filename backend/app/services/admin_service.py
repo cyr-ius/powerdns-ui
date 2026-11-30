@@ -1,3 +1,5 @@
+"""Administration: users, accounts, members and the OIDC connector settings."""
+
 from typing import Any
 
 from sqlmodel import select
@@ -17,6 +19,7 @@ from app.services.pdns_service import pdns_request
 
 
 async def list_users(db: AsyncSession) -> list[dict[str, Any]]:
+    """Return every user with their accounts and their role in each."""
     result = await db.exec(select(User))
     users = result.all()
     output = []
@@ -28,6 +31,7 @@ async def list_users(db: AsyncSession) -> list[dict[str, Any]]:
 
 
 async def count_admins(db: AsyncSession) -> int:
+    """Return the number of super admins."""
     result = await db.exec(select(User).where(User.is_admin == True))  # noqa: E712
     return len(result.all())
 
@@ -49,11 +53,13 @@ async def count_active_oidc_admins(db: AsyncSession) -> int:
 
 
 async def list_users_basic(db: AsyncSession) -> list[dict[str, Any]]:
+    """Return the id and name of every active user."""
     result = await db.exec(select(User).where(User.is_active == True))  # noqa: E712
     return [{"id": u.id, "username": u.username} for u in result.all()]
 
 
 async def get_user_by_id(db: AsyncSession, user_id: int) -> User | None:
+    """Return the user with this id, if any."""
     result = await db.exec(select(User).where(User.id == user_id))
     return result.first()
 
@@ -65,6 +71,7 @@ async def create_local_user(
     email: str | None = None,
     is_admin: bool = False,
 ) -> User:
+    """Create a local user with a hashed password."""
     user = User(
         username=username,
         email=email,
@@ -79,6 +86,7 @@ async def create_local_user(
 
 
 async def update_user(db: AsyncSession, user: User, data: dict[str, Any]) -> User:
+    """Apply the given fields to a user; deactivating them ends their sessions."""
     if data.get("is_active") is False and user.is_active:
         revoke_sessions(user)
     for key, value in data.items():
@@ -91,6 +99,7 @@ async def update_user(db: AsyncSession, user: User, data: dict[str, Any]) -> Use
 
 
 async def reset_password(db: AsyncSession, user: User, new_password: str) -> None:
+    """Set a new password and end every session of the user."""
     user.hashed_password = hash_password(new_password)
     revoke_sessions(user)
     db.add(user)
@@ -98,6 +107,7 @@ async def reset_password(db: AsyncSession, user: User, new_password: str) -> Non
 
 
 async def delete_user(db: AsyncSession, user: User) -> None:
+    """Delete a user, their memberships and tokens; their ACME keys lose their owner."""
     # Remove account memberships first
     assoc = await db.exec(select(UserAccount).where(UserAccount.user_id == user.id))
     for row in assoc.all():
@@ -123,6 +133,7 @@ async def delete_user(db: AsyncSession, user: User) -> None:
 
 
 async def list_accounts(db: AsyncSession) -> list[dict[str, Any]]:
+    """Return every account with its number of members."""
     result = await db.exec(select(Account))
     accounts = result.all()
     output = []
@@ -138,16 +149,19 @@ async def count_account_users(db: AsyncSession, account: Account) -> int:
 
 
 async def get_account_by_id(db: AsyncSession, account_id: int) -> Account | None:
+    """Return the account with this id, if any."""
     result = await db.exec(select(Account).where(Account.id == account_id))
     return result.first()
 
 
 async def get_account_by_name(db: AsyncSession, name: str) -> Account | None:
+    """Return the account with this name, if any."""
     result = await db.exec(select(Account).where(Account.name == name))
     return result.first()
 
 
 async def create_account(db: AsyncSession, name: str, description: str | None = None) -> Account:
+    """Create an account."""
     account = Account(name=name, description=description)
     db.add(account)
     await db.commit()
@@ -156,6 +170,7 @@ async def create_account(db: AsyncSession, name: str, description: str | None = 
 
 
 async def update_account(db: AsyncSession, account: Account, data: dict[str, Any]) -> Account:
+    """Apply the given fields to an account."""
     for key, value in data.items():
         if value is not None:
             setattr(account, key, value)
@@ -166,6 +181,7 @@ async def update_account(db: AsyncSession, account: Account, data: dict[str, Any
 
 
 async def delete_account(db: AsyncSession, account: Account) -> None:
+    """Delete an account and its memberships, and detach its zones in PowerDNS."""
     # Detach PowerDNS zones still referencing this account by name, otherwise
     # they would keep pointing to an account that no longer exists.
     await _clear_account_on_zones(account.name)
@@ -194,6 +210,7 @@ async def set_account_users(
     user_ids: list[int],
     role: ZoneRole = ZoneRole.admin,
 ) -> None:
+    """Replace the members of an account, all with the same role."""
     existing = await db.exec(select(UserAccount).where(UserAccount.account_id == account_id))
     for row in existing.all():
         await db.delete(row)
@@ -203,6 +220,7 @@ async def set_account_users(
 
 
 async def get_user_account_names(db: AsyncSession, user_id: int) -> list[str]:
+    """Return the names of the accounts of a user."""
     result = await db.exec(
         select(Account.name)
         .join(UserAccount, UserAccount.account_id == Account.id)  # type: ignore[arg-type]
@@ -212,6 +230,7 @@ async def get_user_account_names(db: AsyncSession, user_id: int) -> list[str]:
 
 
 async def get_user_account_roles(db: AsyncSession, user_id: int) -> dict[str, str]:
+    """Return the role of a user in each of their accounts, by account name."""
     uas_result = await db.exec(select(UserAccount).where(UserAccount.user_id == user_id))
     uas = uas_result.all()
     output: dict[str, str] = {}
@@ -224,6 +243,7 @@ async def get_user_account_roles(db: AsyncSession, user_id: int) -> dict[str, st
 
 
 async def user_is_account_admin(db: AsyncSession, user_id: int) -> bool:
+    """Tell whether the user is admin of at least one account."""
     result = await db.exec(
         select(UserAccount).where(
             UserAccount.user_id == user_id,
@@ -236,6 +256,7 @@ async def user_is_account_admin(db: AsyncSession, user_id: int) -> bool:
 async def get_user_role_for_account(
     db: AsyncSession, user_id: int, account_name: str
 ) -> UserAccount | None:
+    """Return the membership of a user in an account, if any."""
     account = await get_account_by_name(db, account_name)
     if account is None:
         return None
@@ -249,6 +270,7 @@ async def get_user_role_for_account(
 
 
 async def list_account_members(db: AsyncSession, account_name: str) -> list[dict[str, Any]]:
+    """Return the members of an account with their role."""
     account = await get_account_by_name(db, account_name)
     if account is None:
         return []
@@ -273,6 +295,7 @@ async def list_account_members(db: AsyncSession, account_name: str) -> list[dict
 async def upsert_account_member(
     db: AsyncSession, account_name: str, user_id: int, role: ZoneRole
 ) -> None:
+    """Add a user to an account, or change their role there."""
     account = await get_account_by_name(db, account_name)
     if account is None or account.id is None:
         return
@@ -291,6 +314,7 @@ async def upsert_account_member(
 
 
 async def remove_account_member(db: AsyncSession, account_name: str, user_id: int) -> bool:
+    """Remove a user from an account; return whether they were a member."""
     account = await get_account_by_name(db, account_name)
     if account is None or account.id is None:
         return False
@@ -320,6 +344,7 @@ def oidc_env_locked_fields() -> list[str]:
 
 
 async def _load_oidc_row(db: AsyncSession) -> OidcSettings | None:
+    """Return the stored OIDC settings row, without the environment."""
     result = await db.exec(select(OidcSettings).where(OidcSettings.id == 1))
     return result.first()
 

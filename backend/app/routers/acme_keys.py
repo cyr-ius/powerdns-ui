@@ -1,3 +1,5 @@
+"""Administration of every ACME key (super admins only)."""
+
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -32,6 +34,7 @@ async def reassign_acme_key_owner(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Give an ACME key to another user."""
     user = await admin_service.get_user_by_id(db, payload.user_id)
     if not user:
         await audit.failure(
@@ -64,6 +67,7 @@ async def delete_acme_key(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete any ACME key."""
     deleted = await acme_service.delete_key_any(db, key_id)
     if not deleted:
         await audit.failure("delete", "acme_key", str(key_id), {"detail": "Clé ACME introuvable"})

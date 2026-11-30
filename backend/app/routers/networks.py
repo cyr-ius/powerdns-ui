@@ -1,3 +1,5 @@
+"""Network routes (super admins only): the networks mapped to views."""
+
 from typing import Any
 
 import httpx
@@ -18,6 +20,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Network not found")
     try:
@@ -29,6 +32,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 @router.get("", response_model=list[Network])
 async def list_networks() -> list[Any]:
+    """List the networks and their view."""
     try:
         result: Any = await pdns_request("GET", f"{_SERVER}/networks")
         networks: list[Any] = result.get("networks", result) if isinstance(result, dict) else result
@@ -46,6 +50,7 @@ async def assign_network_view(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Map a network to a view."""
     try:
         await pdns_request(
             "PUT",
@@ -72,6 +77,7 @@ async def delete_network(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Remove the view of a network."""
     try:
         await pdns_request("DELETE", f"{_SERVER}/networks/{ip}/{prefixlen}")
         await audit.success("delete", "network", f"{ip}/{prefixlen}")

@@ -1,3 +1,5 @@
+"""Tests of the server routes: status and global search."""
+
 import secrets
 
 import httpx
@@ -53,6 +55,7 @@ def test_server_status(
     pdns_status: int,
     expected: dict[str, object],
 ) -> None:
+    """The status tells whether PowerDNS answers; only admins get its URL, without credentials."""
     user = User(id=1, username="user", is_admin=is_admin)
     response = _get_status(monkeypatch, user, pdns_status)
     assert response.status_code == 200
@@ -62,6 +65,7 @@ def test_server_status(
 def test_server_status_requires_authentication(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """The status needs a session."""
     assert _get_status(monkeypatch, None, 200).status_code == 401
 
 
@@ -71,6 +75,7 @@ def test_server_status_requires_authentication(
 def test_search_only_returns_the_zones_of_the_user_accounts(
     monkeypatch: pytest.MonkeyPatch, is_admin: bool, expected: list[str]
 ) -> None:
+    """A non-admin only finds the zones of their accounts."""
     account = f"search-{secrets.token_hex(4)}"
 
     def pdns(request: httpx.Request) -> httpx.Response:

@@ -1,3 +1,5 @@
+"""Server routes: accounts, server info and configuration, search, statistics, cache."""
+
 from typing import Annotated, Any
 
 import httpx
@@ -26,6 +28,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     try:
         detail = exc.response.json().get("error", str(exc))
     except Exception:
@@ -41,6 +44,7 @@ async def list_accounts(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[str]:
+    """List the account names the user may assign zones to."""
     if current_user.is_admin:
         accounts = await admin_service.list_accounts(db)
         return [a["name"] for a in accounts]
@@ -52,6 +56,7 @@ async def list_accounts(
 
 @router.get("/server", response_model=ServerInfo)
 async def get_server_info() -> dict[str, Any]:
+    """Return the description of the PowerDNS server."""
     try:
         return await pdns_request("GET", _SERVER)  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -77,6 +82,7 @@ async def get_config(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> list[Any]:
+    """Return the PowerDNS configuration (super admins only)."""
     if not current_user.is_admin:
         await audit.failure(
             "read",
@@ -105,6 +111,7 @@ async def search_data(
         str | None, Query(max_length=16, description="Filter: all | zone | record | comment")
     ] = "all",
 ) -> list[Any]:
+    """Search zones, records and comments, in the zones the user may see."""
     params: dict[str, Any] = {"q": q, "max": max}
     if object_type and object_type != "all":
         params["object_type"] = object_type
@@ -135,6 +142,7 @@ async def get_statistics(
     ] = None,
     includerings: Annotated[bool, Query(description="Include Ring items")] = False,
 ) -> list[Any]:
+    """Return the statistics of the PowerDNS server."""
     params: dict[str, Any] = {"includerings": str(includerings).lower()}
     if statistic:
         params["statistic"] = statistic
@@ -158,6 +166,7 @@ async def flush_cache(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Flush the PowerDNS cache of a domain."""
     try:
         result: dict[str, Any] = await pdns_request(
             "PUT", f"{_SERVER}/cache/flush", params={"domain": domain}

@@ -1,3 +1,5 @@
+"""Authentication: passwords, session tokens, users and the OIDC flow."""
+
 import base64
 import hashlib
 import hmac
@@ -28,6 +30,7 @@ OIDC_FLOW_TTL = timedelta(minutes=10)
 
 
 def clear_oidc_cache() -> None:
+    """Forget the cached discovery document and keys of the provider."""
     global _oidc_discovery_cache, _oidc_jwks_cache
     _oidc_discovery_cache = None
     _oidc_jwks_cache = None
@@ -47,6 +50,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def hash_password(password: str) -> str:
+    """Return the bcrypt hash of a password."""
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
@@ -78,11 +82,13 @@ async def revoke_user_sessions(db: AsyncSession, user: User) -> None:
 
 
 async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
+    """Return the user with this name, if any."""
     result = await db.exec(select(User).where(User.username == username))
     return result.first()
 
 
 async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
+    """Return the user if the name and password match a local account."""
     user = await get_user_by_username(db, username)
     if not user or not user.hashed_password:
         return None
@@ -99,6 +105,7 @@ async def create_user(
     is_oidc: bool = False,
     is_admin: bool = False,
 ) -> User:
+    """Create a user; an OIDC user has no password."""
     user = User(
         username=username,
         email=email,
@@ -159,10 +166,12 @@ async def get_or_create_oidc_user(
 
 
 def _oidc_cfg(override: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the OIDC settings given by the caller, or none."""
     return override or {}
 
 
 async def _get_oidc_discovery(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Return the discovery document of the provider, cached after the first call."""
     global _oidc_discovery_cache
     if _oidc_discovery_cache is None:
         async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
@@ -317,6 +326,7 @@ async def build_oidc_logout_url(
 async def exchange_oidc_code(
     code: str, code_verifier: str, cfg_override: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    """Exchange the authorization code for the tokens (with the PKCE verifier)."""
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     token_endpoint = discovery["token_endpoint"]
@@ -338,6 +348,7 @@ async def exchange_oidc_code(
 async def get_oidc_userinfo(
     access_token: str, cfg_override: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    """Return the claims of the UserInfo endpoint for an access token."""
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     userinfo_endpoint = discovery["userinfo_endpoint"]

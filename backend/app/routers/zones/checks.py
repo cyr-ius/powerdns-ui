@@ -14,6 +14,7 @@ router = APIRouter()
 async def soa_sync_check(
     access: Annotated[ZoneAccess, Depends(zone_access())],
 ) -> dict[str, Any]:
+    """Compare the SOA serial of every name server of the zone."""
     return await zone_check_service.soa_sync_check(access.zone)
 
 
@@ -21,4 +22,5 @@ async def soa_sync_check(
 async def email_security_check(
     access: Annotated[ZoneAccess, Depends(zone_access())],
 ) -> dict[str, Any]:
+    """Check the SPF, DMARC and DKIM records of the zone."""
     return zone_check_service.email_security_check(access.zone)

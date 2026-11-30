@@ -1,3 +1,5 @@
+"""Tests of the catalog zone routes."""
+
 import secrets
 
 import httpx
@@ -80,6 +82,7 @@ def test_catalog_writes_need_the_account_admin_role(
     path: str,
     status_code: int,
 ) -> None:
+    """Creating or deleting a catalog, or changing its members, needs the account admin role."""
     status, writes = _call(monkeypatch, role, catalog_account, method, path)
     assert status == status_code
     assert bool(writes) == (status_code == 204)

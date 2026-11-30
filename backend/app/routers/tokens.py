@@ -1,3 +1,5 @@
+"""Personal access token routes."""
+
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,6 +44,7 @@ async def list_tokens(
     dependencies=[Depends(get_current_admin)],
 )
 async def list_all_tokens(db: SessionDep) -> list[dict[str, Any]]:
+    """List every token with its owner (super admins only)."""
     rows = await token_service.list_all_tokens(db)
     return [
         {**token_service.token_to_response(token), "username": username, "user_id": uid}
@@ -80,6 +83,7 @@ async def update_token(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Change the comment of a token of the user."""
     updated = await token_service.update_token(
         db,
         token_id,
@@ -100,6 +104,7 @@ async def delete_token(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Revoke a token of the user; a super admin may revoke any token."""
     if current_user.is_admin:
         deleted = await token_service.delete_token_any(db, token_id)
     else:

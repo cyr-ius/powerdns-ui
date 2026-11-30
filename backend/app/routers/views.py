@@ -1,3 +1,5 @@
+"""View routes (super admins only): the zones served in each view."""
+
 from typing import Any
 
 import httpx
@@ -18,6 +20,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="View not found")
     if exc.response.status_code == 409:
@@ -31,6 +34,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 @router.get("", response_model=list[str])
 async def list_views() -> list[Any]:
+    """List the views."""
     try:
         result: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/views")
         views: list[Any] = result.get("views", [])
@@ -41,6 +45,7 @@ async def list_views() -> list[Any]:
 
 @router.get("/{view}", response_model=list[str])
 async def get_view_zones(view: str) -> list[Any]:
+    """List the zones of a view."""
     try:
         result: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/views/{view}")
         zones: list[Any] = result.get("zones", [])
@@ -57,6 +62,7 @@ async def add_zone_to_view(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Add a zone to a view."""
     zone = payload.name if payload.name.endswith(".") else payload.name + "."
     pdns_name = f"{zone}.{view}"
     try:
@@ -80,6 +86,7 @@ async def remove_zone_from_view(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Remove a zone from a view."""
     try:
         await pdns_request("DELETE", f"{_SERVER}/views/{view}/{zone_id}")
         await audit.success("remove_zone", "view", view, {"zone": zone_id})

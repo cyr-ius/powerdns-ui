@@ -1,3 +1,5 @@
+"""TSIG key routes (super admins only)."""
+
 from typing import Any
 
 import httpx
@@ -18,6 +20,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="TSIG key not found")
     if exc.response.status_code == 409:
@@ -31,6 +34,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 @router.get("", response_model=list[TsigKey])
 async def list_tsigkeys() -> list[Any]:
+    """List the TSIG keys."""
     try:
         return await pdns_request("GET", f"{_SERVER}/tsigkeys")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -44,6 +48,7 @@ async def create_tsigkey(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create a TSIG key; PowerDNS generates the secret when none is given."""
     try:
         result: dict[str, Any] = await pdns_request(
             "POST", f"{_SERVER}/tsigkeys", json=payload.model_dump(exclude_none=True)
@@ -58,6 +63,7 @@ async def create_tsigkey(
 
 @router.get("/{tsigkey_id}", response_model=TsigKey)
 async def get_tsigkey(tsigkey_id: str) -> dict[str, Any]:
+    """Return a TSIG key with its secret."""
     try:
         return await pdns_request("GET", f"{_SERVER}/tsigkeys/{tsigkey_id}")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -72,6 +78,7 @@ async def update_tsigkey(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Rename a TSIG key, or change its algorithm or secret."""
     try:
         result: dict[str, Any] = await pdns_request(
             "PUT",
@@ -93,6 +100,7 @@ async def delete_tsigkey(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete a TSIG key."""
     try:
         await pdns_request("DELETE", f"{_SERVER}/tsigkeys/{tsigkey_id}")
         await audit.success("delete", "tsig_key", tsigkey_id)

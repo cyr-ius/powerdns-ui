@@ -1,3 +1,5 @@
+"""Audit routes (super admins only): audit log, PowerDNS logs, syslog and SMTP."""
+
 import json
 import re
 from datetime import datetime
@@ -33,6 +35,7 @@ _LOG_KV_RE = re.compile(r'(?P<key>\w+)="(?P<qval>[^"]*)"|(?P<key2>\w+)=(?P<val>\
 
 
 def _parse_pdns_log_line(raw: str) -> dict[str, Any]:
+    """Split a PowerDNS log line into its timestamp, fields and message."""
     timestamp = None
     rest = raw
     if m := _LOG_TS_RE.match(raw):
@@ -76,6 +79,7 @@ async def list_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> list[Any]:
+    """Return a page of the audit log, newest first."""
     return await audit_service.list_audit_logs(
         db,
         skip=skip,
@@ -99,6 +103,7 @@ async def count_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> dict[str, Any]:
+    """Return the number of audit entries matching the filters."""
     count = await audit_service.count_audit_logs(
         db,
         username=username,
@@ -113,6 +118,7 @@ async def count_audit_logs(
 
 @router.get("/pdns-logs", response_model=list[PdnsLogEntry])
 async def get_pdns_logs() -> list[Any]:
+    """Return the recent PowerDNS log messages, parsed."""
     try:
         stats = await pdns_request("GET", f"{_SERVER}/statistics", params={"includerings": "true"})
     except httpx.HTTPStatusError:
@@ -136,6 +142,7 @@ async def get_pdns_logs() -> list[Any]:
 async def get_syslog_settings(
     db: SessionDep,
 ) -> SyslogSettingsResponse:
+    """Return the syslog forwarding settings."""
     cfg = await audit_service.get_syslog_settings(db)
     if cfg:
         return SyslogSettingsResponse(
@@ -161,6 +168,7 @@ async def update_syslog_settings(
     payload: SyslogSettingsUpdate,
     db: SessionDep,
 ) -> SyslogSettingsResponse:
+    """Store the syslog forwarding settings."""
     cfg = await audit_service.upsert_syslog_settings(db, payload.model_dump())
     return SyslogSettingsResponse(
         enabled=cfg.enabled,
@@ -173,6 +181,7 @@ async def update_syslog_settings(
 
 
 def _parse_filter_list(raw: str) -> list[str]:
+    """Decode a stored JSON list of alert filters."""
     if not raw:
         return []
     try:
@@ -205,6 +214,7 @@ def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
 async def get_smtp_settings(
     db: SessionDep,
 ) -> SmtpSettingsResponse:
+    """Return the SMTP connector settings, the environment applied."""
     cfg = await audit_service.get_smtp_settings(db)
     return _smtp_response(cfg or SmtpSettings(id=1))
 
@@ -215,6 +225,7 @@ async def update_smtp_settings(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> SmtpSettingsResponse:
+    """Store the SMTP connector settings."""
     cfg = await audit_service.upsert_smtp_settings(db, payload.model_dump())
     await audit.success("update", "smtp_settings")
     return _smtp_response(cfg)

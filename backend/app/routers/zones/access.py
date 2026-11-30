@@ -57,6 +57,7 @@ async def ensure_no_foreign_parent_zone(
 
 
 def pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Resource not found")
     try:
@@ -81,6 +82,7 @@ async def _check_zone_access(
     audit: AuditLogger | None,
     action: str,
 ) -> ZoneAccess:
+    """Return the zone and the caller's role on it, or refuse (404 or 403)."""
     check_zone_id(zone_id)
     try:
         zone: dict[str, Any] = await pdns_request("GET", f"{SERVER}/zones/{zone_id}")
@@ -119,6 +121,7 @@ def zone_access(
         db: SessionDep,
         audit: AuditLoggerDep,
     ) -> ZoneAccess:
+        """Check the role of the current user on the zone of the path."""
         logger = audit if action else None
         access = await _check_zone_access(zone_id, current_user, db, logger, action or "access")
         if minimum and ROLE_LEVELS.get(access.role, -1) < ROLE_LEVELS[minimum]:

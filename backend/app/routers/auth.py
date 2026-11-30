@@ -1,3 +1,5 @@
+"""Authentication routes: local login, session, password change and OIDC."""
+
 import logging
 from typing import Any
 
@@ -57,6 +59,7 @@ async def _get_oidc_cfg(db: AsyncSession) -> dict[str, Any] | None:
 
 @router.get("/config", response_model=OidcConfig)
 async def get_auth_config(db: SessionDep) -> OidcConfig:
+    """Return the public OIDC settings shown on the login page."""
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return OidcConfig(
@@ -74,6 +77,7 @@ async def login(
     response: Response,
     db: SessionDep,
 ) -> None:
+    """Log in with a local account; the session is set in an HttpOnly cookie."""
     db_cfg = await admin_service.get_oidc_settings(db)
     local_disabled = db_cfg.local_login_disabled if db_cfg else False
     audit = AuditLogger(db, payload.username, ip=get_client_ip(request))
@@ -105,6 +109,7 @@ async def logout(
     response: Response,
     db: SessionDep,
 ) -> LogoutResponse:
+    """End every session of the user and clear the cookies."""
     # Logging out must always clear the cookie, even when the session has already
     # expired — hence the identity is resolved best-effort rather than required.
     user = await user_from_session_cookie(db, request)
@@ -135,6 +140,7 @@ async def me(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> UserResponse:
+    """Return the current user."""
     is_account_admin = await admin_service.user_is_account_admin(db, current_user.id)  # type: ignore[arg-type]
     return UserResponse(
         id=current_user.id,  # type: ignore[arg-type]
@@ -156,6 +162,7 @@ async def change_password(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Change the password of the current local user."""
     if current_user.is_oidc:
         await audit.failure(
             "change_password",
@@ -191,6 +198,7 @@ async def change_password(
 
 @router.get("/oidc/login", response_model=OidcLoginResponse)
 async def oidc_login(request: Request, response: Response, db: SessionDep) -> OidcLoginResponse:
+    """Start an OIDC login and return the URL of the provider."""
     cfg = await _get_oidc_cfg(db)
     if not cfg:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured")
@@ -215,6 +223,7 @@ def _oidc_redirect(url: str) -> RedirectResponse:
 async def oidc_callback(
     request: Request, code: str, state: str, db: SessionDep
 ) -> RedirectResponse:
+    """Finish an OIDC login: check the flow, exchange the code and open a session."""
     cfg = await _get_oidc_cfg(db)
     if not cfg:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC not configured")
@@ -271,6 +280,7 @@ async def oidc_callback(
 
 
 def _log_oidc_error(step: str, exc: Exception) -> None:
+    """Log a failed OIDC step, with the provider response for an HTTP error."""
     import httpx as _httpx
 
     if isinstance(exc, _httpx.HTTPStatusError):

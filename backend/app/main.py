@@ -72,6 +72,7 @@ def startup_lock() -> Iterator[None]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize the database and open the PowerDNS client, then close it at shutdown."""
     with startup_lock():
         await _initialize()
     await pdns_service.open_client()
@@ -173,6 +174,7 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
+    """Serve Swagger UI from the bundled files, when SWAGGER_ENABLED is set."""
     if not settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_swagger_ui_html(

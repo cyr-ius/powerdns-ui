@@ -136,7 +136,7 @@ async def _fetch_schema(source: str | None) -> str:
 
 
 async def run(args: argparse.Namespace) -> None:
-
+    """Create the PowerDNS schema in the database when the domains table is missing."""
     logger.info(
         "Connecting to MariaDB %s@%s:%d/%s ...",
         args.user,

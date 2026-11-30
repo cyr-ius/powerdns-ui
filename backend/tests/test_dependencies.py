@@ -1,3 +1,5 @@
+"""Tests of the password policy."""
+
 import pytest
 
 from app.dependencies import password_meets_policy
@@ -15,6 +17,7 @@ from app.dependencies import password_meets_policy
     ],
 )
 def test_password_policy(password: str, expected: bool) -> None:
+    """Each rule of the policy is enforced."""
     assert password_meets_policy(password) is expected
 
 

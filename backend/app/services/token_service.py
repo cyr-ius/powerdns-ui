@@ -1,3 +1,5 @@
+"""Personal access tokens: creation, verification and revocation."""
+
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -14,6 +16,7 @@ TOKEN_PREFIX = "pat_"  # noqa: S105
 
 
 def _hash(raw_token: str) -> str:
+    """Return the SHA-256 digest stored for a token."""
     return hashlib.sha256(raw_token.encode()).hexdigest()
 
 
@@ -41,6 +44,7 @@ async def create_token(
     comment: str | None = None,
     duration_days: int | None = None,
 ) -> tuple[PersonalAccessToken, str]:
+    """Create a token, generated when none is given; return it with its secret."""
     if not raw:
         raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     expires_at = datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
@@ -59,6 +63,7 @@ async def create_token(
 
 
 async def list_tokens(db: AsyncSession, user_id: int) -> list[PersonalAccessToken]:
+    """Return the tokens of a user, oldest first."""
     result = await db.exec(
         select(PersonalAccessToken)
         .where(PersonalAccessToken.user_id == user_id)
@@ -80,6 +85,7 @@ async def list_all_tokens(
 
 
 async def get_token(db: AsyncSession, token_id: int, user_id: int) -> PersonalAccessToken | None:
+    """Return a token of the user, if any."""
     result = await db.exec(
         select(PersonalAccessToken).where(
             PersonalAccessToken.id == token_id,
@@ -92,6 +98,7 @@ async def get_token(db: AsyncSession, token_id: int, user_id: int) -> PersonalAc
 async def update_token(
     db: AsyncSession, token_id: int, user_id: int, comment: str | None
 ) -> PersonalAccessToken | None:
+    """Change the comment of a token of the user."""
     token = await get_token(db, token_id, user_id)
     if token is None:
         return None
@@ -103,6 +110,7 @@ async def update_token(
 
 
 async def delete_token(db: AsyncSession, token_id: int, user_id: int) -> bool:
+    """Revoke a token of the user; return whether it existed."""
     token = await get_token(db, token_id, user_id)
     if token is None:
         return False
@@ -143,6 +151,7 @@ async def verify_token(db: AsyncSession, raw_token: str) -> PersonalAccessToken 
 
 
 def token_to_response(token: PersonalAccessToken) -> dict[str, Any]:
+    """Return a token as an API response, without its secret."""
     return {
         "id": token.id,
         "name": token.name,
