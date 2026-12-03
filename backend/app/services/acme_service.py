@@ -1,3 +1,5 @@
+"""ACME API keys: creation, zones, verification and the TXT changes they allow."""
+
 import hashlib
 import json
 import secrets
@@ -13,10 +15,12 @@ from app.models.user import User
 
 
 def _hash(raw_key: str) -> str:
+    """Return the SHA-256 digest stored for an ACME key."""
     return hashlib.sha256(raw_key.encode()).hexdigest()
 
 
 def _decode_zones(key: AcmeApiKey) -> list[str]:
+    """Return the zones of a key: its own zone, or the JSON list of the legacy keys."""
     # ACME keys belonging to a zone have zone_name as their authorized zone
     if key.zone_name:
         return [key.zone_name]
@@ -157,6 +161,7 @@ async def verify_key(db: AsyncSession, raw_key: str) -> AcmeApiKey | None:
 
 
 def key_to_response(key: AcmeApiKey) -> dict[str, Any]:
+    """Return a key as an API response, without its secret."""
     return {
         "id": key.id,
         "name": key.name,

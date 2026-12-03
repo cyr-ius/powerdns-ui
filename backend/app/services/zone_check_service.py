@@ -14,6 +14,7 @@ import dns.resolver
 
 
 async def _query_ns_serial(ns: str, zone: str) -> dict[str, Any]:
+    """Return the SOA serial a name server gives for the zone, or the error."""
     try:
         ns_hostname = ns.rstrip(".")
         answers = await dns.asyncresolver.resolve(ns_hostname, "A", lifetime=5)
@@ -90,6 +91,7 @@ def _clean_txt(content: str) -> str:
 
 
 def _check_spf(apex_txt: list[str]) -> dict[str, Any]:
+    """Check the SPF record of the zone apex."""
     spf = [r for r in apex_txt if r.startswith("v=spf1")]
     if not spf:
         return {
@@ -138,6 +140,7 @@ def _check_spf(apex_txt: list[str]) -> dict[str, Any]:
 
 
 def _check_dmarc(dmarc_txt: list[str]) -> dict[str, Any]:
+    """Check the DMARC record of the zone and its policy."""
     dmarc = [r for r in dmarc_txt if r.startswith("v=DMARC1")]
     if not dmarc:
         return {
@@ -183,6 +186,7 @@ def _check_dmarc(dmarc_txt: list[str]) -> dict[str, Any]:
 
 
 def _check_dkim(rrsets: list[dict[str, Any]], zone_name: str) -> list[dict[str, Any]]:
+    """Check the DKIM records published under _domainkey in the zone."""
     results: list[dict[str, Any]] = []
     suffix = f"._domainkey.{zone_name}"
     for rrset in rrsets:

@@ -1,3 +1,5 @@
+"""ACME API keys."""
+
 from datetime import UTC, datetime
 
 from sqlalchemy import Text
@@ -5,6 +7,8 @@ from sqlmodel import Field, SQLModel
 
 
 class AcmeApiKey(SQLModel, table=True):
+    """An ACME API key: allowed to change the TXT records of its zones. Stored hashed."""
+
     __tablename__ = "acmeapikey"  # pyright: ignore[reportAssignmentType]
 
     id: int | None = Field(default=None, primary_key=True)

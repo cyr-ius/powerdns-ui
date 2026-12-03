@@ -1,3 +1,5 @@
+"""Autoprimary routes (super admins only): the primaries allowed to provision zones."""
+
 from typing import Any
 
 import httpx
@@ -18,6 +20,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Autoprimary not found")
     if exc.response.status_code == 409:
@@ -31,6 +34,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 @router.get("", response_model=list[Autoprimary])
 async def list_autoprimaries() -> list[Any]:
+    """List the autoprimaries."""
     try:
         return await pdns_request(  # type: ignore[no-any-return]
             "GET", f"{_SERVER}/autoprimaries"
@@ -46,6 +50,7 @@ async def create_autoprimary(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Add an autoprimary."""
     try:
         await pdns_request(
             "POST",
@@ -73,6 +78,7 @@ async def delete_autoprimary(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Remove an autoprimary."""
     try:
         await pdns_request("DELETE", f"{_SERVER}/autoprimaries/{ip}/{nameserver}")
         await audit.success("delete", "autoprimary", f"{ip}/{nameserver}")

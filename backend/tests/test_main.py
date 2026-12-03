@@ -22,6 +22,7 @@ from app.utils import resolve_safe_path
 def test_spa_cache_control(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, path: str, cache_control: str
 ) -> None:
+    """Hashed bundles are cached for good, the other files are revalidated."""
     (tmp_path / "i18n").mkdir()
     (tmp_path / "i18n" / "en.json").write_text("{}")
     (tmp_path / "main-B5zA5YFy.js").write_text("")

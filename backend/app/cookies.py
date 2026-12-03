@@ -26,6 +26,7 @@ def request_is_https(request: Request) -> bool:
 
 
 def set_auth_cookie(response: Response, request: Request, token: str) -> None:
+    """Set the session cookie (HttpOnly, SameSite=Lax, Secure over HTTPS)."""
     response.set_cookie(
         key=settings.auth_cookie_name,
         value=token,
@@ -38,6 +39,7 @@ def set_auth_cookie(response: Response, request: Request, token: str) -> None:
 
 
 def clear_auth_cookie(response: Response) -> None:
+    """Remove the session cookie."""
     response.delete_cookie(
         key=settings.auth_cookie_name,
         httponly=True,
@@ -64,6 +66,7 @@ def set_id_token_cookie(response: Response, request: Request, id_token: str) -> 
 
 
 def clear_id_token_cookie(response: Response) -> None:
+    """Remove the cookie of the OIDC id_token."""
     response.delete_cookie(
         key=settings.id_token_cookie_name,
         httponly=True,
@@ -81,6 +84,7 @@ OIDC_FLOW_COOKIE_PATH = "/api/auth/oidc"
 def set_oidc_flow_cookie(
     response: Response, request: Request, flow_token: str, max_age: int
 ) -> None:
+    """Set the short-lived cookie that binds an OIDC login to this browser."""
     response.set_cookie(
         key=OIDC_FLOW_COOKIE_NAME,
         value=flow_token,
@@ -94,6 +98,7 @@ def set_oidc_flow_cookie(
 
 
 def clear_oidc_flow_cookie(response: Response) -> None:
+    """Remove the OIDC flow cookie."""
     response.delete_cookie(
         key=OIDC_FLOW_COOKIE_NAME,
         httponly=True,

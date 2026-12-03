@@ -1,14 +1,20 @@
+"""Schemas of the authentication API."""
+
 from pydantic import BaseModel
 
 from app.schemas.types import Password, Username
 
 
 class LoginRequest(BaseModel):
+    """Body of a local login."""
+
     username: Username
     password: Password
 
 
 class UserResponse(BaseModel):
+    """The current user."""
+
     id: int
     username: str
     email: str | None
@@ -19,21 +25,29 @@ class UserResponse(BaseModel):
 
 
 class OidcLoginResponse(BaseModel):
+    """The URL of the identity provider to send the browser to."""
+
     authorization_url: str
 
 
 class LogoutResponse(BaseModel):
+    """The RP-initiated logout URL of the provider, if any."""
+
     # Set when the provider supports RP-initiated logout: the browser must be
     # sent there to terminate the SSO session as well.
     logout_url: str | None = None
 
 
 class OidcConfig(BaseModel):
+    """The public part of the OIDC settings, for the login page."""
+
     enabled: bool
     client_id: str | None = None
     local_login_disabled: bool = False
 
 
 class ChangePasswordRequest(BaseModel):
+    """Body of a password change by the user."""
+
     current_password: Password
     new_password: Password

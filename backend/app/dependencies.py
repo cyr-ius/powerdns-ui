@@ -1,3 +1,5 @@
+"""FastAPI dependencies: database session, current user, audit logger, password policy."""
+
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -89,6 +91,7 @@ async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer_scheme)],
     db: SessionDep,
 ) -> User:
+    """Return the user of the session cookie, or of a personal access token; else 401."""
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token",
@@ -111,6 +114,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 async def get_current_admin(current_user: CurrentUser) -> User:
+    """Return the current user if they are a super admin; else 403."""
     if not current_user.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -158,6 +162,7 @@ def get_audit_logger(
     db: SessionDep,
     current_user: CurrentUser,
 ) -> AuditLogger:
+    """Return an audit logger bound to the current user and client address."""
     return AuditLogger(db, current_user.username, current_user.id, get_client_ip(request))
 
 

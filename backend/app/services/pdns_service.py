@@ -1,3 +1,5 @@
+"""Client of the PowerDNS Authoritative HTTP API."""
+
 import logging
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -37,12 +39,14 @@ async def close_client() -> None:
 
 
 def _get_client() -> httpx.AsyncClient:
+    """Return the shared client; it is opened by the lifespan of the app."""
     if _client is None:
         raise RuntimeError("PowerDNS API client is not open")
     return _client
 
 
 async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:
+    """Call the PowerDNS API and return its JSON response ({} when empty)."""
     resp = await _get_client().request(method, f"{_API_PREFIX}{path}", **kwargs)
     resp.raise_for_status()
     if not resp.content or resp.status_code == 204:
@@ -51,6 +55,7 @@ async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:
 
 
 async def pdns_request_text(method: str, path: str, **kwargs: Any) -> str:
+    """Call the PowerDNS API and return its response as text."""
     resp = await _get_client().request(method, f"{_API_PREFIX}{path}", **kwargs)
     resp.raise_for_status()
     return resp.text

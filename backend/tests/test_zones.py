@@ -1,3 +1,5 @@
+"""Tests of the zone routes."""
+
 import secrets
 
 import httpx
@@ -27,6 +29,7 @@ from tests.conftest import add_member
     ],
 )
 def test_check_zone_id(zone_id: str, valid: bool) -> None:
+    """Zone ids that would change the PowerDNS API path are refused."""
     if valid:
         check_zone_id(zone_id)
     else:
@@ -36,6 +39,7 @@ def test_check_zone_id(zone_id: str, valid: bool) -> None:
 
 
 def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A zone file over the size limit is refused before parsing."""
     calls: list[str] = []
 
     def pdns(request: httpx.Request) -> httpx.Response:
@@ -99,6 +103,7 @@ def test_patch_rrsets_enforces_the_allowed_record_types(
     rrsets: list[dict[str, object]],
     status_code: int,
 ) -> None:
+    """Outside the allowed record types, only deletions are accepted."""
     account = f"rr-{secrets.token_hex(4)}"
     calls: list[str] = []
 
@@ -150,6 +155,7 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
     parent_account: str | None,
     status_code: int,
 ) -> None:
+    """Only a super admin may create a zone above a zone of another account."""
     account = f"nest-{secrets.token_hex(4)}"
     created: list[str] = []
 

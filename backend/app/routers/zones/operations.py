@@ -20,6 +20,7 @@ MAX_ZONE_FILE_SIZE = 10 * 1024 * 1024
 
 @router.put("/{zone_id}/notify", status_code=200, dependencies=[Depends(zone_access("admin"))])
 async def notify_slaves(zone_id: str) -> dict[str, Any]:
+    """Send a NOTIFY to the secondaries of a zone."""
     try:
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/notify")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -32,6 +33,7 @@ async def notify_slaves(zone_id: str) -> dict[str, Any]:
     dependencies=[Depends(zone_access("admin"))],
 )
 async def axfr_retrieve(zone_id: str) -> dict[str, Any]:
+    """Retrieve a secondary zone from its primary now."""
     try:
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/axfr-retrieve")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -40,6 +42,7 @@ async def axfr_retrieve(zone_id: str) -> dict[str, Any]:
 
 @router.put("/{zone_id}/rectify", status_code=200, dependencies=[Depends(zone_access("admin"))])
 async def rectify_zone(zone_id: str) -> dict[str, Any]:
+    """Rectify a DNSSEC zone (ordering and auth fields)."""
     try:
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/rectify")  # type: ignore[no-any-return]
     except httpx.HTTPStatusError as exc:
@@ -56,6 +59,7 @@ async def import_zone(
     file: UploadFile,
     audit: AuditLoggerDep,
 ) -> None:
+    """Replace the records of a zone from an uploaded zone file (bounded size)."""
     # Read one byte past the limit to tell a full file from a truncated one.
     raw = await file.read(MAX_ZONE_FILE_SIZE + 1)
     if len(raw) > MAX_ZONE_FILE_SIZE:
@@ -95,6 +99,7 @@ async def import_zone(
 
 
 def _parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
+    """Parse a zone file into PowerDNS RRsets."""
     origin = dns.name.from_text(zone_name)
     zone = dns.zone.from_text(content, origin=origin, check_origin=False)
     rrsets = []
@@ -114,6 +119,7 @@ def _parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
 
 @router.get("/{zone_id}/export", dependencies=[Depends(zone_access("viewer"))])
 async def export_zone(zone_id: str) -> Response:
+    """Download a zone as a zone file."""
     try:
         content = await pdns_request_text("GET", f"{SERVER}/zones/{zone_id}/export")
         filename = zone_id.rstrip(".") + ".zone"

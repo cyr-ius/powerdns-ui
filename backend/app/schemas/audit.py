@@ -1,3 +1,5 @@
+"""Schemas of the audit log, syslog, PowerDNS logs and SMTP alerts."""
+
 from datetime import datetime
 
 from pydantic import BaseModel, Field, model_validator
@@ -6,6 +8,8 @@ from app.schemas.types import MAX_SMALL_LIST, Email, Host, Keyword, Name, Port, 
 
 
 class AuditLogResponse(BaseModel):
+    """One entry of the audit log."""
+
     id: int
     username: str
     user_id: int | None
@@ -21,6 +25,8 @@ class AuditLogResponse(BaseModel):
 
 
 class SyslogSettingsResponse(BaseModel):
+    """The syslog forwarding settings."""
+
     enabled: bool
     host: str
     port: int
@@ -30,6 +36,8 @@ class SyslogSettingsResponse(BaseModel):
 
 
 class SyslogSettingsUpdate(BaseModel):
+    """Body of the syslog forwarding settings."""
+
     enabled: bool
     host: Host
     port: Port
@@ -39,6 +47,8 @@ class SyslogSettingsUpdate(BaseModel):
 
 
 class PdnsLogEntry(BaseModel):
+    """One line of the PowerDNS log, parsed, with its repeat count."""
+
     raw: str
     count: int
     timestamp: str | None = None
@@ -49,6 +59,8 @@ class PdnsLogEntry(BaseModel):
 
 
 class SmtpSettingsResponse(BaseModel):
+    """The SMTP connector settings, without the password."""
+
     enabled: bool
     host: str
     port: int
@@ -68,11 +80,15 @@ class SmtpSettingsResponse(BaseModel):
 
 
 class SmtpTestResult(BaseModel):
+    """Result of a test e-mail."""
+
     sent: bool
     recipient: str
 
 
 class SmtpSettingsUpdate(BaseModel):
+    """Body of the SMTP connector settings; an empty password keeps the stored one."""
+
     enabled: bool
     host: Host
     port: Port
@@ -88,6 +104,7 @@ class SmtpSettingsUpdate(BaseModel):
 
     @model_validator(mode="after")
     def recipient_required_when_enabled(self) -> SmtpSettingsUpdate:
+        """Require a recipient when the e-mail alerts are enabled."""
         if self.enabled and not self.recipient_email.strip():
             raise ValueError("recipient_email is required when SMTP notifications are enabled")
         return self

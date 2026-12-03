@@ -1,3 +1,5 @@
+"""Health and version routes, without authentication."""
+
 from typing import Any
 
 from fastapi import APIRouter, Request

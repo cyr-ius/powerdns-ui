@@ -1,7 +1,11 @@
+"""SMTP connector settings."""
+
 from sqlmodel import Field, SQLModel
 
 
 class SmtpSettings(SQLModel, table=True):
+    """The SMTP connector and e-mail alert settings (a single row)."""
+
     __tablename__ = "smtpsettings"
 
     id: int | None = Field(default=None, primary_key=True)

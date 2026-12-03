@@ -14,6 +14,7 @@ router = APIRouter()
 
 @router.get("/{zone_id}/role")
 async def get_zone_role(access: Annotated[ZoneAccess, Depends(zone_access())]) -> dict[str, Any]:
+    """Return the role of the current user on a zone."""
     return {"role": access.role}
 
 
@@ -22,6 +23,7 @@ async def list_zone_members(
     db: SessionDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> list[Any]:
+    """List the members of the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         return []
@@ -36,6 +38,7 @@ async def add_zone_member(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "add_member"))],
 ) -> dict[str, Any]:
+    """Add a user to the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(
@@ -78,6 +81,7 @@ async def update_zone_member(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update_member"))],
 ) -> dict[str, Any]:
+    """Change the role of a member of the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(
@@ -119,6 +123,7 @@ async def remove_zone_member(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "remove_member"))],
 ) -> None:
+    """Remove a member from the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(

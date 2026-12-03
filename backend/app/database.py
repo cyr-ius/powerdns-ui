@@ -1,3 +1,5 @@
+"""Database engine, session, migrations and default data."""
+
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
@@ -70,6 +72,7 @@ async def init_db() -> None:
 
 
 async def get_db() -> AsyncGenerator[AsyncSession]:
+    """Yield a session for one request; it is rolled back on error."""
     async with async_session() as session:
         try:
             yield session

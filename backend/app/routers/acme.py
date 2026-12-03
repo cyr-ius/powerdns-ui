@@ -50,6 +50,7 @@ async def _get_acme_key(
     raw_key: Annotated[str, Security(_API_KEY_HEADER)],
     db: SessionDep,
 ) -> AcmeApiKey:
+    """Return the ACME key of the X-API-Key header, or 401."""
     key = await acme_service.verify_key(db, raw_key)
     if key is None or key.key_type != "acme":
         raise HTTPException(status_code=401, detail="Invalid ACME API key")
@@ -62,6 +63,7 @@ async def _check_zone_allowed(
     audit: AuditLogger,
     action: str,
 ) -> None:
+    """Refuse (403, audited) a zone that is not one of the key's zones."""
     allowed = acme_service._decode_zones(key)
     normalised = zone_id.rstrip(".") + "."
     if normalised not in [z.rstrip(".") + "." for z in allowed]:
@@ -100,6 +102,7 @@ def _normalize_acme_body(body: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _resolve_username(db: AsyncSession, key: AcmeApiKey) -> str:
+    """Return the name recorded in the audit log for an ACME key."""
     if key.user_id is None:
         return "acme-key"
     user = await admin_service.get_user_by_id(db, key.user_id)
@@ -110,6 +113,7 @@ async def _resolve_username(db: AsyncSession, key: AcmeApiKey) -> str:
 async def get_api_versions(
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Return the API versions, as PowerDNS does (ACME clients probe it)."""
     try:
         data = await pdns_request_root("/api")
     except httpx.HTTPStatusError as exc:
@@ -124,6 +128,7 @@ async def list_zones(
     db: SessionDep,
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """List the zones of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     allowed = acme_service._decode_zones(key)
@@ -146,6 +151,7 @@ async def notify_zone(
     db: SessionDep,
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Send a NOTIFY for a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "notify")
@@ -168,6 +174,7 @@ async def get_zone(
     db: SessionDep,
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Return a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "read")
@@ -190,6 +197,7 @@ async def patch_zone(
     db: SessionDep,
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> None:
+    """Change the TXT records of a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "update")

@@ -64,7 +64,7 @@ target-version = "py314"
 exclude = ["backend/app/migrations/versions/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "C4", "UP", "N"]
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "D1"]
 ignore = ["E501"]  # line length is handled by the formatter
 
 

@@ -1,3 +1,5 @@
+"""Catalog zone routes: producer catalogs, their members, and consumer zones."""
+
 from typing import Any
 
 import httpx
@@ -22,6 +24,7 @@ _SERVER = "/servers/localhost"
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Resource not found")
     try:
@@ -32,6 +35,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 
 async def _get_catalog_zone(zone_id: str) -> dict[str, Any]:
+    """Return a producer catalog zone, or 404."""
     try:
         zone: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
@@ -77,6 +81,7 @@ async def list_catalogues(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the producer catalogs the user may see."""
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     catalogs = [z for z in zones if z.get("kind") == "Producer"]
     if current_user.is_admin:
@@ -92,6 +97,7 @@ async def create_catalogue(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create a producer catalog zone."""
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         if not payload.account or payload.account not in user_accounts:
@@ -136,6 +142,7 @@ async def delete_catalogue(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete a producer catalog; needs the account admin role."""
     zone = await _get_catalog_zone(zone_id)
     await _ensure_account_admin(
         db,
@@ -164,6 +171,7 @@ async def list_members(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the member zones of a producer catalog."""
     catalog = await _get_catalog_zone(zone_id)
     catalog_name: str = catalog["name"]
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
@@ -182,6 +190,7 @@ async def add_member(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Add a zone to a catalog; needs the account admin role on both."""
     catalog = await _get_catalog_zone(zone_id)
     try:
         member: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{member_zone_id}")
@@ -241,6 +250,7 @@ async def remove_member(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Remove a zone from its catalog; needs the account admin role on it."""
     await _get_catalog_zone(zone_id)
     try:
         member: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{member_zone_id}")
@@ -284,6 +294,7 @@ async def remove_member(
 
 
 async def _get_consumer_zone(zone_id: str) -> dict[str, Any]:
+    """Return a consumer catalog zone, or 404."""
     try:
         zone: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
@@ -298,6 +309,7 @@ async def list_consumers(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the consumer catalog zones the user may see."""
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     consumers = [z for z in zones if z.get("kind") == "Consumer"]
     if current_user.is_admin:
@@ -313,6 +325,7 @@ async def create_consumer(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create a consumer catalog zone; at least one primary is required."""
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         if not payload.account or payload.account not in user_accounts:
@@ -363,6 +376,7 @@ async def delete_consumer(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete a consumer catalog zone; needs the account admin role."""
     zone = await _get_consumer_zone(zone_id)
     await _ensure_account_admin(
         db,
@@ -388,6 +402,7 @@ async def list_consumer_members(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the zones provisioned by a consumer catalog."""
     consumer = await _get_consumer_zone(zone_id)
     consumer_name: str = consumer["name"]
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")

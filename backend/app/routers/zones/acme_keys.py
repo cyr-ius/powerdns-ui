@@ -27,6 +27,7 @@ async def list_zone_acme_keys(
     db: SessionDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> list[dict[str, Any]]:
+    """List the ACME keys of a zone."""
     keys = await acme_service.list_zone_keys(db, access.zone.get("name", zone_id))
     return [acme_service.key_to_response(k) for k in keys]
 
@@ -40,6 +41,7 @@ async def create_zone_acme_key(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "create_acme_key"))],
 ) -> dict[str, Any]:
+    """Create an ACME key for a zone; the only response that carries its secret."""
     zone_name = access.zone.get("name", zone_id)
     key, raw = await acme_service.create_zone_key(
         db,
@@ -62,6 +64,7 @@ async def update_zone_acme_key(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update_acme_key"))],
 ) -> dict[str, Any]:
+    """Rename an ACME key of a zone or change its comment."""
     zone_name = access.zone.get("name", zone_id)
     updated = await acme_service.update_zone_key(
         db, key_id, zone_name, payload.comment, payload.name
@@ -80,6 +83,7 @@ async def delete_zone_acme_key(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "delete_acme_key"))],
 ) -> None:
+    """Delete an ACME key of a zone."""
     zone_name = access.zone.get("name", zone_id)
     deleted = await acme_service.delete_zone_key(db, key_id, zone_name)
     if not deleted:

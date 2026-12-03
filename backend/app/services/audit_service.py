@@ -1,3 +1,5 @@
+"""Audit log, its forwarding to syslog and its e-mail alerts."""
+
 import json
 import logging
 import logging.handlers
@@ -54,6 +56,7 @@ async def log_action(
     ip_address: str | None = None,
     status: str = "success",
 ) -> None:
+    """Record an action, then forward it to syslog and by e-mail when configured."""
     entry = AuditLog(
         username=username,
         user_id=user_id,
@@ -86,6 +89,7 @@ class AuditLogger:
         user_id: int | None = None,
         ip: str | None = None,
     ) -> None:
+        """Bind the logger to the user and the client address of a request."""
         self.db = db
         self.username = username
         self.user_id = user_id
@@ -99,6 +103,7 @@ class AuditLogger:
         details: dict[str, Any] | None = None,
         status: str = "success",
     ) -> None:
+        """Record an action of the bound user."""
         await log_action(
             self.db,
             username=self.username,
@@ -118,6 +123,7 @@ class AuditLogger:
         resource_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
+        """Record a successful action of the bound user."""
         await self.log(action, resource_type, resource_id, details, "success")
 
     async def failure(
@@ -127,10 +133,12 @@ class AuditLogger:
         resource_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
+        """Record a refused or failed action of the bound user."""
         await self.log(action, resource_type, resource_id, details, "failure")
 
 
 def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
+    """Forward an audit entry to the configured syslog server; errors are only logged."""
     facility = _FACILITIES.get(cfg.facility, 16)
     socktype = socket.SOCK_DGRAM if cfg.protocol == "udp" else socket.SOCK_STREAM
     try:
@@ -158,6 +166,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
 
 
 def _parse_filter_list(raw: str) -> list[str]:
+    """Decode a stored JSON list of alert filters; anything else is no filter."""
     if not raw:
         return []
     try:
@@ -168,6 +177,7 @@ def _parse_filter_list(raw: str) -> list[str]:
 
 
 def _matches_alert_filters(cfg: SmtpSettings, entry: AuditLog) -> bool:
+    """Tell whether an audit entry passes the action, resource and status filters."""
     actions = _parse_filter_list(cfg.alert_actions)
     resources = _parse_filter_list(cfg.alert_resources)
     statuses = _parse_filter_list(cfg.alert_statuses)
@@ -189,6 +199,7 @@ def smtp_env_locked_fields() -> list[str]:
 
 
 def _normalize_smtp_override(field: str, value: object) -> object:
+    """Turn a comma-separated filter of the environment into the stored JSON list."""
     # The alert filters are stored as JSON arrays but are supplied as a
     # comma-separated list in the environment (SMTP_ALERT_ACTIONS="login,logout").
     if field in _SMTP_LIST_FIELDS and isinstance(value, str):
@@ -197,6 +208,7 @@ def _normalize_smtp_override(field: str, value: object) -> object:
 
 
 async def _load_smtp_row(db: AsyncSession) -> SmtpSettings | None:
+    """Return the stored SMTP settings row, without the environment."""
     result = await db.exec(select(SmtpSettings).where(SmtpSettings.id == 1))
     return result.first()
 
@@ -326,6 +338,7 @@ def send_test_email(cfg: SmtpSettings) -> None:
 
 
 def _send_audit_email(cfg: SmtpSettings, entry: AuditLog) -> None:
+    """Send an e-mail alert for an audit entry; errors are only logged."""
     if not cfg.recipient_email or not cfg.host:
         return
     body_lines = [
@@ -362,6 +375,7 @@ async def list_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> list[AuditLog]:
+    """Return a page of the audit log, newest first, with the given filters."""
     q = select(AuditLog)
     if username:
         q = q.where(AuditLog.username.contains(username))  # type: ignore[attr-defined]
@@ -389,6 +403,7 @@ async def count_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> int:
+    """Return the number of audit entries matching the given filters."""
     from sqlalchemy import func
     from sqlmodel import select as sel
 
@@ -410,11 +425,13 @@ async def count_audit_logs(
 
 
 async def get_syslog_settings(db: AsyncSession) -> SyslogSettings | None:
+    """Return the syslog forwarding settings, if any."""
     result = await db.exec(select(SyslogSettings).where(SyslogSettings.id == 1))
     return result.first()
 
 
 async def upsert_syslog_settings(db: AsyncSession, data: dict[str, Any]) -> SyslogSettings:
+    """Store the syslog forwarding settings."""
     existing = await get_syslog_settings(db)
     if existing:
         for key, value in data.items():

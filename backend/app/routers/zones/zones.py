@@ -40,6 +40,7 @@ async def list_users_basic(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the active users, for the member pickers."""
     return await admin_service.list_users_basic(db)
 
 
@@ -51,6 +52,7 @@ async def list_zones(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
+    """List the zones the user may see."""
     zones: list[Any] = await pdns_request("GET", f"{SERVER}/zones")
     if current_user.is_admin:
         return zones
@@ -65,6 +67,7 @@ async def create_zone(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
+    """Create a zone in one of the user's accounts."""
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         if not payload.account or payload.account not in user_accounts:
@@ -106,6 +109,7 @@ async def create_zone(
 
 @router.get("/{zone_id}", response_model=ZoneDetail)
 async def get_zone(access: Annotated[ZoneAccess, Depends(zone_access())]) -> dict[str, Any]:
+    """Return a zone with its RRsets."""
     return access.zone
 
 
@@ -117,6 +121,7 @@ async def update_zone(
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update"))],
 ) -> None:
+    """Update a zone; only a super admin may change its account."""
     # Prevent non-global-admins from changing the account field. The check only
     # triggers when the account is explicitly provided (model_fields_set), so a
     # per-account admin saving other settings without touching `account` is not
@@ -158,6 +163,7 @@ async def delete_zone(
     zone_id: str,
     audit: AuditLoggerDep,
 ) -> None:
+    """Delete a zone."""
     try:
         await pdns_request("DELETE", f"{SERVER}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
@@ -177,6 +183,7 @@ async def patch_rrsets(
     audit: AuditLoggerDep,
     _: Annotated[ZoneAccess, Depends(zone_access("manager", "update_records"))],
 ) -> None:
+    """Change the RRsets of a zone; outside the allowed types only deletions pass."""
     if not current_user.is_admin:
         # The allowed types (LUA included) are a rule, not just a UI hint:
         # only deletions may touch a type the zone does not allow.
@@ -211,6 +218,7 @@ async def get_zone_record_types(
     zone_id: str,
     db: SessionDep,
 ) -> ZoneRecordTypesResponse:
+    """Return the record types allowed on a zone."""
     return await _allowed_record_types(db, zone_id)
 
 
@@ -230,5 +238,6 @@ async def set_zone_record_types(
     payload: ZoneRecordTypesUpdate,
     db: SessionDep,
 ) -> ZoneRecordTypesResponse:
+    """Set the record types allowed on a zone."""
     types, is_custom = await record_type_service.set_zone_record_types(db, zone_id, payload.types)
     return ZoneRecordTypesResponse(types=types, is_custom=is_custom)

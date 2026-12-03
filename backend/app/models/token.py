@@ -1,3 +1,5 @@
+"""Personal access tokens."""
+
 from datetime import UTC, datetime
 
 from sqlalchemy import Text
@@ -5,6 +7,8 @@ from sqlmodel import Field, SQLModel
 
 
 class PersonalAccessToken(SQLModel, table=True):
+    """A personal access token of a user. Stored hashed."""
+
     __tablename__ = "personalaccesstoken"  # pyright: ignore[reportAssignmentType]
 
     id: int | None = Field(default=None, primary_key=True)

@@ -1,3 +1,5 @@
+"""Security middlewares: HTTP security headers and rate limiting."""
+
 import logging
 import time
 from collections import defaultdict, deque
@@ -38,9 +40,11 @@ class SecurityHeadersMiddleware:
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
 
     def __init__(self, app: ASGIApp) -> None:
+        """Wrap the ASGI application."""
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Add the security headers to every HTTP response."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -48,6 +52,7 @@ class SecurityHeadersMiddleware:
         https = request_is_https(Request(scope))
 
         async def send_with_headers(message: Message) -> None:
+            """Add the headers when the response starts."""
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 headers["X-Content-Type-Options"] = "nosniff"
@@ -81,6 +86,7 @@ class _SlidingWindowLimiter:
     _CLEANUP_INTERVAL_S: float = 300.0
 
     def __init__(self) -> None:
+        """Start with no recorded request."""
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
         self._last_cleanup = 0.0
@@ -148,6 +154,7 @@ class RateLimitMiddleware:
         login_window_seconds: int,
         login_path: str,
     ) -> None:
+        """Wrap the ASGI application with the given budgets."""
         self.app = app
         self._max_requests = max_requests
         self._window_seconds = window_seconds
@@ -165,6 +172,7 @@ class RateLimitMiddleware:
             )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Refuse with 429 a client over its budget; the login has its own, stricter one."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
