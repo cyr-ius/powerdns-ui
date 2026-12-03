@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AppInfoService } from '../../core/services/app-info.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ServerService } from '../../core/services/server.service';
 import { PersonalAccessToken, TokensService } from '../../core/services/tokens.service';
 import { Theme, ThemeService } from '../../core/services/theme.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -27,9 +28,11 @@ export class ProfileComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly translate = inject(TranslateService);
   private readonly tokensSvc = inject(TokensService);
+  private readonly server = inject(ServerService);
 
   // ── Tabs ──────────────────────────────────────────────────────────────────
-  readonly activeTab = signal<Tab>('info');
+  // A user who must change their password lands on the password tab.
+  readonly activeTab = signal<Tab>(this.auth.mustChangePassword() ? 'password' : 'info');
 
   // ── Language ──────────────────────────────────────────────────────────────
   readonly currentLang = signal(localStorage.getItem('lang') ?? 'en');
@@ -88,6 +91,13 @@ export class ProfileComponent implements OnInit {
         );
         this.passwordSuccess.set(true);
         this.passwordModel.set({ current_password: '', new_password: '', confirm_password: '' });
+        if (this.auth.mustChangePassword()) {
+          // Lifts the restriction: the guard and the API let the user through again.
+          await this.auth.fetchCurrentUser();
+          if (this.auth.isAdmin()) {
+            void this.server.init();
+          }
+        }
       } catch (err: unknown) {
         const detail = (err as { error?: { detail?: string } })?.error?.detail;
         this.passwordError.set(detail ?? 'PROFILE.CHANGE_PASSWORD_ERROR');

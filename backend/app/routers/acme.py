@@ -31,7 +31,7 @@ from app.dependencies import SessionDep
 from app.models.acme_key import AcmeApiKey
 from app.services import acme_service, admin_service
 from app.services.audit_service import AuditLogger
-from app.services.pdns_service import pdns_request, pdns_request_root
+from app.services.pdns_service import pdns_error_detail, pdns_request, pdns_request_root
 
 router = APIRouter(prefix="/api/v1", tags=["acme-pdns-compat"])
 router_api = APIRouter(prefix="/api", tags=["acme-pdns-compat"])
@@ -117,7 +117,9 @@ async def get_api_versions(
     try:
         data = await pdns_request_root("/api")
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
+        ) from exc
     return JSONResponse(content=data)
 
 
@@ -135,8 +137,12 @@ async def list_zones(
     try:
         zones: list[dict[str, Any]] = await pdns_request("GET", f"/servers/{server_id}/zones")
     except httpx.HTTPStatusError as exc:
-        await audit.failure("list", "acme_zone", details={"acme_key": key.name, "detail": str(exc)})
-        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
+        await audit.failure(
+            "list", "acme_zone", details={"acme_key": key.name, "detail": pdns_error_detail(exc)}
+        )
+        raise HTTPException(
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
+        ) from exc
     normalised_allowed = {z.rstrip(".") + "." for z in allowed}
     filtered = [z for z in zones if z.get("name", "").rstrip(".") + "." in normalised_allowed]
     await audit.success("list", "acme_zone", details={"acme_key": key.name})
@@ -159,9 +165,11 @@ async def notify_zone(
         data = await pdns_request("PUT", f"/servers/{server_id}/zones/{zone_id}/notify")
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "notify", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "notify", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
-        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
+        ) from exc
     await audit.success("notify", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
 
@@ -182,9 +190,11 @@ async def get_zone(
         data = await pdns_request("GET", f"/servers/{server_id}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "read", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "read", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
-        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
+        ) from exc
     await audit.success("read", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
 
@@ -242,8 +252,10 @@ async def patch_zone(
         await pdns_request("PATCH", f"/servers/{server_id}/zones/{zone_id}", json=clean_body)
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
-        raise HTTPException(status_code=exc.response.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
+        ) from exc
     records = [r.get("name") for r in body.get("rrsets", [])]
     await audit.success("update", "acme_zone", zone_id, {"acme_key": key.name, "records": records})

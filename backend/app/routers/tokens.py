@@ -8,8 +8,8 @@ from app.dependencies import (
     AuditLoggerDep,
     CurrentUser,
     SessionDep,
+    get_authorized_user,
     get_current_admin,
-    get_current_user,
     require_tokens_enabled,
 )
 from app.schemas.token import (
@@ -24,7 +24,7 @@ from app.services import token_service
 router = APIRouter(
     prefix="/api/tokens",
     tags=["tokens"],
-    dependencies=[Depends(get_current_user), Depends(require_tokens_enabled)],
+    dependencies=[Depends(get_authorized_user), Depends(require_tokens_enabled)],
 )
 
 

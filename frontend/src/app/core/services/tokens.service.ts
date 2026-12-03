@@ -9,6 +9,7 @@ export interface PersonalAccessToken {
   comment: string | null;
   created_at: string;
   expires_at: string | null;
+  last_used_at: string | null;
   is_expired: boolean;
   username?: string;
   user_id?: number;

@@ -1,5 +1,6 @@
 """Tests of the application exceptions and their HTTP handlers."""
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from app.exceptions import (
     unexpected_error_handler,
 )
 from app.main import app as fastapi_app
+from app.services.pdns_service import pdns_error_detail
 
 
 def _client() -> TestClient:
@@ -72,3 +74,18 @@ def test_unexpected_error_hides_the_exception(caplog: pytest.LogCaptureFixture) 
     assert response.json() == {"detail": "Internal server error"}
     assert "SELECT" not in response.text
     assert "Unhandled error on GET /crash" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        (b'{"error": "Domain already exists"}', "Domain already exists"),
+        (b"<html>Bad gateway</html>", "PowerDNS API error (HTTP 409)"),
+    ],
+)
+def test_pdns_error_detail_never_names_the_internal_url(body: bytes, detail: str) -> None:
+    """The client gets the PowerDNS message, never str(exc) and its internal URL."""
+    request = httpx.Request("GET", "http://pdns.internal:8081/api/v1/servers/localhost")
+    response = httpx.Response(409, content=body, request=request)
+    exc = httpx.HTTPStatusError("conflict", request=request, response=response)
+    assert pdns_error_detail(exc) == detail

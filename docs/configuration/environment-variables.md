@@ -10,16 +10,16 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | `SECRET_KEY`                      | _(empty)_                           | JWT signing key — when unset, a random key is generated and persisted under `DATA_DIR`                                     |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`     | `480`                               | Token validity duration (minutes)                                                                                          |
 | `PDNS_AUTH_API_URL`               | `http://pdns:8081`                  | PowerDNS REST API URL                                                                                                      |
-| `PDNS_AUTH_API_KEY`               | `change-this-api-key-in-production` | PowerDNS API key (`api-key` in pdns.conf)                                                                                  |
+| `PDNS_AUTH_API_KEY`               | **required**                        | PowerDNS API key (`api-key` in pdns.conf); the application refuses to start without it                                     |
 | `DATABASE_URL`                    | `sqlite+aiosqlite:///…/database.db` | Database URL of the UI: SQLite (`sqlite+aiosqlite://`) or MySQL/MariaDB (`mysql+aiomysql://`); the schema is migrated at startup |
 | `DATA_DIR`                        | `/var/lib/powerdns-ui`              | Data directory (SQLite)                                                                                                    |
 | `LOG_LEVEL`                       | `INFO`                              | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`)                                                                            |
 | `SWAGGER_ENABLED`                 | `true`                              | Expose the Swagger UI (`/api/docs`) and OpenAPI schema                                                                     |
 | `API_KEYS_ENABLED`                | `true`                              | Allow personal access tokens; when `false` the API refuses them and the UI hides their management                          |
-| `WEB_CONCURRENCY`                 | `1`                                 | Number of Uvicorn worker processes — keep `1`: the rate limiter state is per-process (see [Rate Limiting & Reverse Proxy](rate-limiting.md)) |
+| `WEB_CONCURRENCY`                 | `1`                                 | Number of Uvicorn worker processes — keep `1`: the OIDC discovery cache is per-process |
 | `APP_VERSION`                     | `1.0.0`                             | Application version (injected via `--build-arg VERSION=x.y.z`)                                                             |
 | `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |
-| `RATE_LIMIT_ENABLED`              | `true`                              | Enable the in-memory per-IP rate limiter on `/api/*` routes                                                                |
+| `RATE_LIMIT_ENABLED`              | `true`                              | Enable the per-IP rate limiter on `/api/*` routes (counters shared through the database)                                                                |
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Max requests per IP within the global window                                                                               |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Global sliding-window duration (seconds)                                                                                   |
 | `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`   | `10`                                | Max login attempts per IP within the login window                                                                          |

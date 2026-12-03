@@ -1,7 +1,9 @@
 """Audit routes (super admins only): audit log, PowerDNS logs, syslog and SMTP."""
 
 import json
+import logging
 import re
+import smtplib
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -22,6 +24,8 @@ from app.schemas.audit import (
 )
 from app.services import audit_service
 from app.services.pdns_service import pdns_request
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/audit", dependencies=[Depends(get_current_admin)])
 
@@ -245,11 +249,17 @@ async def test_smtp_settings(
     cfg = await audit_service.build_smtp_test_config(db, payload.model_dump())
     try:
         await run_in_threadpool(audit_service.send_test_email, cfg)
-    except Exception as exc:
+    except ValueError as exc:  # incomplete settings: our own message
+        await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except (smtplib.SMTPException, OSError) as exc:
+        # The reason (server answer, network or TLS error) goes to the audit log
+        # and the server log only, never to the response.
+        logger.warning("SMTP test to %s:%s failed: %r", cfg.host, cfg.port, exc)
         await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"SMTP test failed: {exc}",
+            detail="SMTP test failed: see the audit log for the reason",
         ) from exc
 
     await audit.success("test", "smtp_settings", cfg.recipient_email)

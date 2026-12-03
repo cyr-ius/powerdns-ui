@@ -75,9 +75,13 @@ volumes:
 docker compose up -d
 ```
 
-Open **http://localhost:8080** and log in as `admin` with the one-time password printed in the container logs on first start, then change it immediately.
+Generate the password of the `admin` account, then open **http://localhost:8080** and log in with it. You must change it at the first login.
 
-> **Note:** mounting a persistent volume on `/var/lib/powerdns-ui` is required — the generated admin password and JWT secret key are stored there.
+```bash
+docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password admin
+```
+
+> **Note:** mounting a persistent volume on `/var/lib/powerdns-ui` is required — the database and the generated JWT secret key are stored there.
 > The application runs as the unprivileged `powerdns-ui` user (UID 1000). On start, the container hands the volume over to this user if needed, so a volume created by an older release keeps working. With `cap_drop: ALL`, add the `CHOWN`, `SETUID` and `SETGID` capabilities, or run the container with `user: "1000:1000"`.
 
 For the full installation guide (PowerDNS API setup, MariaDB backend, reverse proxy) see **[Getting Started](https://cyr-ius.github.io/powerdns-ui/getting-started/)**.

@@ -45,6 +45,21 @@ def _get_client() -> httpx.AsyncClient:
     return _client
 
 
+def pdns_error_detail(exc: httpx.HTTPStatusError) -> str:
+    """Return the message PowerDNS gave for a failed call, safe to send to the client.
+
+    Never ``str(exc)``: it names the internal URL of the PowerDNS API.
+    """
+    try:
+        body = exc.response.json()
+    except ValueError:  # not JSON
+        body = None
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, str) and error:
+        return error
+    return f"PowerDNS API error (HTTP {exc.response.status_code})"
+
+
 async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:
     """Call the PowerDNS API and return its JSON response ({} when empty)."""
     resp = await _get_client().request(method, f"{_API_PREFIX}{path}", **kwargs)

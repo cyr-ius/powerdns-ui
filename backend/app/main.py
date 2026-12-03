@@ -6,7 +6,6 @@ Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 import fcntl
 import logging
 import re
-import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
@@ -88,30 +87,21 @@ async def _initialize() -> None:
     async with async_session() as db:
         admin_user = await get_user_by_username(db, settings.admin_username)
         if not admin_user:
-            # The admin password can no longer be supplied via configuration:
-            # always generate a one-time random secret and surface it in the
-            # logs so the operator can log in and change it after first login.
-            password = secrets.token_urlsafe(16)
-            banner = "=" * 72
-            logger.warning(
-                "\n%s\n"
-                " Powerdns UI — initial admin account created (first launch)\n"
-                "   username : %s\n"
-                "   password : %s\n"
-                " This password is shown only once. Store it now.\n"
-                "%s",
-                banner,
-                settings.admin_username,
-                password,
-                banner,
-            )
+            # Created without a password: never generated here, so that it never
+            # reaches the logs. The operator sets it with the CLI, then must
+            # change it at the first login.
             await create_user(
                 db,
                 username=settings.admin_username,
-                password=password,
                 is_admin=True,
+                must_change_password=True,
             )
-            logger.info("Administration account created : %s", settings.admin_username)
+            logger.warning(
+                "Initial admin account %s created without a password. Set one with: "
+                "python -m app.cli reset-password %s",
+                settings.admin_username,
+                settings.admin_username,
+            )
         elif not admin_user.is_admin:
             admin_user.is_admin = True
             db.add(admin_user)

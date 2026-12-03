@@ -21,6 +21,9 @@ class User(SQLModel, table=True):
     # Bumped on logout, password change or deactivation: every session JWT
     # carries the version it was issued with, so older ones stop being accepted.
     token_version: int = Field(default=0)
+    # Set for the initial admin and by the CLI password reset: the API refuses
+    # everything but the password change until the user picks their own.
+    must_change_password: bool = Field(default=False)
     # Stable OIDC identity (issuer, subject); preferred_username can change.
     oidc_issuer: str | None = Field(default=None, max_length=255)
     oidc_subject: str | None = Field(default=None, max_length=255)

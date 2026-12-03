@@ -13,11 +13,19 @@ from app.models.token import PersonalAccessToken
 from app.models.user import User
 
 TOKEN_PREFIX = "pat_"  # noqa: S105
+# The last use is recorded at most once per interval: one write per API call
+# would serialize every request made with a token on the database.
+LAST_USED_RESOLUTION = timedelta(minutes=1)
 
 
 def _hash(raw_token: str) -> str:
     """Return the SHA-256 digest stored for a token."""
     return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def _aware(value: datetime) -> datetime:
+    """Return a UTC datetime with its time zone (SQLite drops it)."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
 def is_expired(token: PersonalAccessToken) -> bool:
@@ -140,13 +148,19 @@ async def delete_user_tokens(db: AsyncSession, user_id: int) -> None:
 
 
 async def verify_token(db: AsyncSession, raw_token: str) -> PersonalAccessToken | None:
-    """Look up a token by its SHA-256 hash and reject expired tokens."""
+    """Look up a token by its SHA-256 hash, reject an expired one and record its use."""
     result = await db.exec(
         select(PersonalAccessToken).where(PersonalAccessToken.token_hash == _hash(raw_token))
     )
     token = result.first()
     if token is None or is_expired(token):
         return None
+    now = datetime.now(UTC)
+    if token.last_used_at is None or now - _aware(token.last_used_at) >= LAST_USED_RESOLUTION:
+        token.last_used_at = now
+        db.add(token)
+        await db.commit()
+        await db.refresh(token)
     return token
 
 
@@ -159,5 +173,6 @@ def token_to_response(token: PersonalAccessToken) -> dict[str, Any]:
         "comment": token.comment,
         "created_at": token.created_at,
         "expires_at": token.expires_at,
+        "last_used_at": token.last_used_at,
         "is_expired": is_expired(token),
     }

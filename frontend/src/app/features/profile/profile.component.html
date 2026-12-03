@@ -275,6 +275,12 @@
       </h5>
     </div>
     <div class="card-body">
+      @if (auth.mustChangePassword()) {
+        <div class="alert alert-warning d-flex align-items-center gap-2 py-2" role="alert">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+          <span>{{ 'PROFILE.MUST_CHANGE_PASSWORD' | translate }}</span>
+        </div>
+      }
       @if (passwordSuccess()) {
         <div class="alert alert-success d-flex align-items-center gap-2 py-2">
           <i class="bi bi-check-circle-fill"></i>
@@ -433,6 +439,7 @@
               <th>{{ 'TOKENS.COMMENT' | translate }}</th>
               <th>{{ 'TOKENS.COL_CREATED' | translate }}</th>
               <th>{{ 'TOKENS.COL_EXPIRES' | translate }}</th>
+              <th>{{ 'TOKENS.COL_LAST_USED' | translate }}</th>
               <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
             </tr>
           </thead>
@@ -461,6 +468,13 @@
                     <span class="text-muted fst-italic">{{
                       'TOKENS.DURATION_UNLIMITED' | translate
                     }}</span>
+                  }
+                </td>
+                <td class="small text-muted">
+                  @if (key.last_used_at) {
+                    {{ key.last_used_at | date: 'dd/MM/yyyy HH:mm' }}
+                  } @else {
+                    <span class="fst-italic">{{ 'TOKENS.NEVER_USED' | translate }}</span>
                   }
                 </td>
                 <td class="text-end">

@@ -22,6 +22,7 @@ class UserResponse(BaseModel):
     is_oidc: bool
     is_admin: bool
     is_account_admin: bool = False
+    must_change_password: bool = False
 
 
 class OidcLoginResponse(BaseModel):

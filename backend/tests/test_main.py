@@ -72,3 +72,21 @@ def test_resolve_safe_path_rejects_outside_root(tmp_path: Path) -> None:
     assert resolve_safe_path(str(tmp_path / "secret.txt"), dist) is None
     assert resolve_safe_path(".", dist) is None
     assert resolve_safe_path("", dist) is None
+
+
+def test_initial_admin_has_no_password_and_must_change_it() -> None:
+    """The initial admin gets no password at startup: the CLI sets it, never the logs."""
+    from app.config import settings
+    from app.database import async_session
+    from app.services.auth_service import get_user_by_username
+
+    async def read_admin() -> tuple[str | None, bool]:
+        async with async_session() as db:
+            admin = await get_user_by_username(db, settings.admin_username)
+            assert admin is not None
+            return admin.hashed_password, admin.must_change_password
+
+    with TestClient(fastapi_app) as client:
+        hashed_password, must_change = client.portal.call(read_admin)  # type: ignore[union-attr]
+    assert hashed_password is None
+    assert must_change is True

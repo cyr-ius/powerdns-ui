@@ -104,6 +104,7 @@ async def create_user(
     email: str | None = None,
     is_oidc: bool = False,
     is_admin: bool = False,
+    must_change_password: bool = False,
 ) -> User:
     """Create a user; an OIDC user has no password."""
     user = User(
@@ -112,6 +113,7 @@ async def create_user(
         hashed_password=hash_password(password) if password else None,
         is_oidc=is_oidc,
         is_admin=is_admin,
+        must_change_password=must_change_password,
     )
     db.add(user)
     await db.commit()
