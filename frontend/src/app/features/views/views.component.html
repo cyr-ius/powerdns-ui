@@ -38,7 +38,7 @@
       <div class="card shadow-sm h-100">
         <div class="card-header d-flex align-items-center justify-content-between py-2">
           <span class="fw-medium small">{{
-            'VIEWS.VIEWS_COUNT' | translate: { count: views().length }
+            'VIEWS.VIEWS_COUNT' | translate: { count: viewsPage.total() }
           }}</span>
         </div>
         <div class="list-group list-group-flush">
@@ -46,13 +46,13 @@
             <button
               type="button"
               class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-3"
-              [class.active]="selectedView()?.name === view.name"
+              [class.active]="selectedName() === view.name"
               (click)="selectView(view)"
             >
               <span class="fw-medium">{{ view.name }}</span>
               <div class="d-flex align-items-center gap-2">
                 <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">
-                  {{ view.zones.length }}
+                  {{ view.zoneCount }}
                 </span>
                 <button
                   class="btn btn-sm p-0 border-0 text-danger"
@@ -65,17 +65,26 @@
             </button>
           }
         </div>
+        @if (viewsPage.total() > viewsPage.pageSize) {
+          <div class="card-footer py-2">
+            <app-pagination
+              [total]="viewsPage.total()"
+              [pageSize]="viewsPage.pageSize"
+              [(page)]="viewsPage.page"
+            />
+          </div>
+        }
       </div>
     </div>
 
     <!-- Zones in selected view -->
     <div class="col-12 col-md-8">
-      @if (selectedView()) {
+      @if (selectedName()) {
         <div class="card shadow-sm">
           <div class="card-header d-flex align-items-center justify-content-between py-2">
             <span class="fw-medium">
               <i class="bi bi-globe2 me-1"></i
-              >{{ 'VIEWS.ZONES_IN' | translate: { name: selectedView()!.name } }}
+              >{{ 'VIEWS.ZONES_IN' | translate: { name: selectedName() } }}
             </span>
             <button class="btn btn-sm btn-outline-primary" (click)="openAddZoneModal()">
               <i class="bi bi-plus-lg me-1"></i>{{ 'VIEWS.ADD_ZONE' | translate }}
@@ -99,7 +108,7 @@
                   @for (zone of selectedZones(); track trackByName($index, zone)) {
                     <tr>
                       <td class="font-monospace">
-                        {{ displayZoneName(zone, selectedView()!.name) }}
+                        {{ displayZoneName(zone, selectedName()!) }}
                       </td>
                       <td class="text-end">
                         <button
@@ -116,6 +125,15 @@
               </table>
             }
           </div>
+          @if (zonesPage.total() > zonesPage.pageSize) {
+            <div class="card-footer py-2">
+              <app-pagination
+                [total]="zonesPage.total()"
+                [pageSize]="zonesPage.pageSize"
+                [(page)]="zonesPage.page"
+              />
+            </div>
+          }
         </div>
       } @else {
         <div class="card shadow-sm h-100">
@@ -222,7 +240,7 @@
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-globe2 me-2 text-primary"></i
-            >{{ 'VIEWS.ADD_ZONE_TITLE' | translate: { name: selectedView()?.name } }}
+            >{{ 'VIEWS.ADD_ZONE_TITLE' | translate: { name: selectedName() } }}
           </h5>
           <button type="button" class="btn-close" (click)="closeAddZoneModal()"></button>
         </div>

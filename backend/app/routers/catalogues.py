@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.dependencies import (
@@ -12,6 +12,7 @@ from app.dependencies import (
     SessionDep,
 )
 from app.models.user import User
+from app.pagination import Page, by_name, paginate
 from app.routers.zones.access import ROLE_LEVELS, ensure_no_foreign_parent_zone
 from app.schemas.pdns import Zone, ZoneCreate, ZoneDetail
 from app.services import admin_service
@@ -80,14 +81,16 @@ async def _ensure_account_admin(
 async def list_catalogues(
     current_user: CurrentUser,
     db: SessionDep,
+    page: Page,
+    response: Response,
 ) -> list[Any]:
-    """List the producer catalogs the user may see."""
+    """List the producer catalogs the user may see; paginated with offset, limit and q."""
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     catalogs = [z for z in zones if z.get("kind") == "Producer"]
-    if current_user.is_admin:
-        return catalogs
-    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-    return [z for z in catalogs if (z.get("account") or "") in user_accounts]
+    if not current_user.is_admin:
+        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+        catalogs = [z for z in catalogs if (z.get("account") or "") in user_accounts]
+    return paginate(catalogs, page, response, by_name)
 
 
 @router.post("", response_model=ZoneDetail, status_code=201)
@@ -170,16 +173,18 @@ async def list_members(
     zone_id: str,
     current_user: CurrentUser,
     db: SessionDep,
+    page: Page,
+    response: Response,
 ) -> list[Any]:
-    """List the member zones of a producer catalog."""
+    """List the member zones of a producer catalog; paginated with offset, limit and q."""
     catalog = await _get_catalog_zone(zone_id)
     catalog_name: str = catalog["name"]
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     members = [z for z in zones if z.get("catalog") == catalog_name]
-    if current_user.is_admin:
-        return members
-    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-    return [z for z in members if (z.get("account") or "") in user_accounts]
+    if not current_user.is_admin:
+        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+        members = [z for z in members if (z.get("account") or "") in user_accounts]
+    return paginate(members, page, response, by_name)
 
 
 @router.post("/{zone_id}/members/{member_zone_id}", status_code=204)
@@ -308,14 +313,16 @@ async def _get_consumer_zone(zone_id: str) -> dict[str, Any]:
 async def list_consumers(
     current_user: CurrentUser,
     db: SessionDep,
+    page: Page,
+    response: Response,
 ) -> list[Any]:
-    """List the consumer catalog zones the user may see."""
+    """List the consumer catalog zones the user may see; paginated with offset, limit and q."""
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     consumers = [z for z in zones if z.get("kind") == "Consumer"]
-    if current_user.is_admin:
-        return consumers
-    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-    return [z for z in consumers if (z.get("account") or "") in user_accounts]
+    if not current_user.is_admin:
+        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+        consumers = [z for z in consumers if (z.get("account") or "") in user_accounts]
+    return paginate(consumers, page, response, by_name)
 
 
 @router.post("/consumers", response_model=ZoneDetail, status_code=201)
@@ -401,13 +408,15 @@ async def list_consumer_members(
     zone_id: str,
     current_user: CurrentUser,
     db: SessionDep,
+    page: Page,
+    response: Response,
 ) -> list[Any]:
-    """List the zones provisioned by a consumer catalog."""
+    """List the zones provisioned by a consumer catalog; paginated with offset, limit and q."""
     consumer = await _get_consumer_zone(zone_id)
     consumer_name: str = consumer["name"]
     zones: list[Any] = await pdns_request("GET", f"{_SERVER}/zones")
     members = [z for z in zones if z.get("catalog") == consumer_name]
-    if current_user.is_admin:
-        return members
-    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-    return [z for z in members if (z.get("account") or "") in user_accounts]
+    if not current_user.is_admin:
+        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+        members = [z for z in members if (z.get("account") or "") in user_accounts]
+    return paginate(members, page, response, by_name)

@@ -101,6 +101,15 @@
       </table>
     }
   </div>
+  @if (networksPage.total() > networksPage.pageSize) {
+    <div class="card-footer py-2">
+      <app-pagination
+        [total]="networksPage.total()"
+        [pageSize]="networksPage.pageSize"
+        [(page)]="networksPage.page"
+      />
+    </div>
+  }
 </div>
 
 @if (showAddModal()) {

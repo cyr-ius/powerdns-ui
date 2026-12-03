@@ -72,6 +72,15 @@
       </table>
     }
   </div>
+  @if (autoprimariesPage.total() > autoprimariesPage.pageSize) {
+    <div class="card-footer py-2">
+      <app-pagination
+        [total]="autoprimariesPage.total()"
+        [pageSize]="autoprimariesPage.pageSize"
+        [(page)]="autoprimariesPage.page"
+      />
+    </div>
+  }
 </div>
 
 @if (showCreateModal()) {

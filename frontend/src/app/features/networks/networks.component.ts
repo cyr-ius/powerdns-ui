@@ -1,21 +1,27 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { PdnsService } from '../../core/services/pdns.service';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { Network } from '../../shared/models/pdns.model';
+import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-networks',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, PaginationComponent],
   templateUrl: './networks.component.html',
 })
 export class NetworksComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
 
-  readonly networks = signal<Network[]>([]);
-  readonly views = signal<string[]>([]);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly networksPage = new ServerPage<Network>(query => this.pdns.getNetworksPage(query), {
+    onError: () => this.error.set('Impossible to load networks.'),
+  });
+  /** The networks of the current page. */
+  readonly networks = this.networksPage.items;
+  readonly views = signal<string[]>([]);
+  readonly isLoading = this.networksPage.isLoading;
 
   readonly showAddModal = signal(false);
   readonly isSubmitting = signal(false);
@@ -35,19 +41,12 @@ export class NetworksComponent implements OnInit {
   readonly availableViews = computed(() => this.views());
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadNetworks(), this.loadViews()]);
+    await this.loadViews();
   }
 
   async loadNetworks(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      this.networks.set(await this.pdns.getNetworks());
-    } catch {
-      this.error.set('Impossible to load networks.');
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.networksPage.reload();
   }
 
   async loadViews(): Promise<void> {
@@ -123,7 +122,7 @@ export class NetworksComponent implements OnInit {
     const prefixlen = parseInt(prefixlenStr, 10);
     try {
       await this.pdns.deleteNetwork(ip, prefixlen);
-      this.networks.update(list => list.filter(n => n.network !== net.network));
+      await this.networksPage.reload();
     } catch {
       this.error.set(`Impossible to delete the network "${net.network}".`);
     }

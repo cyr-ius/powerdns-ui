@@ -11,6 +11,8 @@ import {
   CryptoKeyUpdate,
   Metadata,
   Network,
+  Page,
+  PageQuery,
   PatchRRsets,
   SearchResult,
   ServerInfo,
@@ -32,8 +34,14 @@ export class PdnsService {
 
   // ── Zones ────────────────────────────────────────────────────────────────
 
+  /** Every zone the user may see, in one list. */
   getZones(): Promise<Zone[]> {
     return firstValueFrom(this.http.get<Zone[]>('/api/zones'));
+  }
+
+  /** One page of the zones, sorted by name. */
+  getZonesPage(query: PageQuery): Promise<Page<Zone>> {
+    return this.getPage<Zone>('/api/zones', query);
   }
 
   getZone(id: string): Promise<ZoneDetail> {
@@ -123,6 +131,10 @@ export class PdnsService {
     return firstValueFrom(this.http.get<TsigKey[]>('/api/tsigkeys'));
   }
 
+  getTsigKeysPage(query: PageQuery): Promise<Page<TsigKey>> {
+    return this.getPage<TsigKey>('/api/tsigkeys', query);
+  }
+
   getTsigKey(id: string): Promise<TsigKey> {
     return firstValueFrom(this.http.get<TsigKey>(`/api/tsigkeys/${id}`));
   }
@@ -208,6 +220,10 @@ export class PdnsService {
     return firstValueFrom(this.http.get<Zone[]>('/api/catalogues'));
   }
 
+  getCataloguesPage(query: PageQuery): Promise<Page<Zone>> {
+    return this.getPage<Zone>('/api/catalogues', query);
+  }
+
   createCatalogue(payload: ZoneCreate): Promise<ZoneDetail> {
     return firstValueFrom(this.http.post<ZoneDetail>('/api/catalogues', payload));
   }
@@ -216,8 +232,8 @@ export class PdnsService {
     return firstValueFrom(this.http.delete(`/api/catalogues/${zoneId}`));
   }
 
-  getCatalogueMembers(zoneId: string): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>(`/api/catalogues/${zoneId}/members`));
+  getCatalogueMembersPage(zoneId: string, query: PageQuery): Promise<Page<Zone>> {
+    return this.getPage<Zone>(`/api/catalogues/${zoneId}/members`, query);
   }
 
   addCatalogueMember(catalogueId: string, memberZoneId: string): Promise<unknown> {
@@ -234,8 +250,8 @@ export class PdnsService {
 
   // ── Consumers ─────────────────────────────────────────────────────────────
 
-  getConsumers(): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>('/api/catalogues/consumers'));
+  getConsumersPage(query: PageQuery): Promise<Page<Zone>> {
+    return this.getPage<Zone>('/api/catalogues/consumers', query);
   }
 
   createConsumer(payload: ZoneCreate): Promise<ZoneDetail> {
@@ -246,14 +262,14 @@ export class PdnsService {
     return firstValueFrom(this.http.delete(`/api/catalogues/consumers/${zoneId}`));
   }
 
-  getConsumerMembers(zoneId: string): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>(`/api/catalogues/consumers/${zoneId}/members`));
+  getConsumerMembersPage(zoneId: string, query: PageQuery): Promise<Page<Zone>> {
+    return this.getPage<Zone>(`/api/catalogues/consumers/${zoneId}/members`, query);
   }
 
   // ── Autoprimaries ─────────────────────────────────────────────────────────
 
-  getAutoprimaries(): Promise<Autoprimary[]> {
-    return firstValueFrom(this.http.get<Autoprimary[]>('/api/autoprimaries'));
+  getAutoprimariesPage(query: PageQuery): Promise<Page<Autoprimary>> {
+    return this.getPage<Autoprimary>('/api/autoprimaries', query);
   }
 
   createAutoprimary(payload: Autoprimary): Promise<unknown> {
@@ -266,8 +282,8 @@ export class PdnsService {
 
   // ── Networks ──────────────────────────────────────────────────────────────
 
-  getNetworks(): Promise<Network[]> {
-    return firstValueFrom(this.http.get<Network[]>('/api/networks'));
+  getNetworksPage(query: PageQuery): Promise<Page<Network>> {
+    return this.getPage<Network>('/api/networks', query);
   }
 
   assignNetworkView(ip: string, prefixlen: number, view: string): Promise<unknown> {
@@ -284,8 +300,28 @@ export class PdnsService {
     return firstValueFrom(this.http.get<string[]>('/api/views'));
   }
 
+  getViewsPage(query: PageQuery): Promise<Page<string>> {
+    return this.getPage<string>('/api/views', query);
+  }
+
   getViewZones(view: string): Promise<string[]> {
     return firstValueFrom(this.http.get<string[]>(`/api/views/${view}`));
+  }
+
+  getViewZonesPage(view: string, query: PageQuery): Promise<Page<string>> {
+    return this.getPage<string>(`/api/views/${view}`, query);
+  }
+
+  // ── Pagination ────────────────────────────────────────────────────────────
+
+  /** One page of a paginated list, with the total from X-Total-Count. */
+  private async getPage<T>(url: string, query: PageQuery): Promise<Page<T>> {
+    let params = new HttpParams().set('offset', query.offset).set('limit', query.limit);
+    if (query.q) params = params.set('q', query.q);
+    const response = await firstValueFrom(this.http.get<T[]>(url, { params, observe: 'response' }));
+    const items = response.body ?? [];
+    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
+    return { items, total };
   }
 
   addZoneToView(view: string, name: string): Promise<unknown> {

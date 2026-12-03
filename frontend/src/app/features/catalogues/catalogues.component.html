@@ -4,7 +4,9 @@
       <i class="bi bi-collection me-2 text-primary"></i>{{ 'CATALOGUES.TITLE' | translate }}
     </h2>
     <p class="text-muted small mb-0">
-      {{ 'CATALOGUES.SUBTITLE' | translate: { count: catalogues().length + consumers().length } }}
+      {{
+        'CATALOGUES.SUBTITLE' | translate: { count: cataloguesPage.total() + consumersPage.total() }
+      }}
     </p>
   </div>
   @if (activeTab() === 'producer') {
@@ -27,7 +29,7 @@
       (click)="activeTab.set('producer')"
     >
       <i class="bi bi-broadcast me-2"></i>{{ 'CATALOGUES.TAB_PRODUCER' | translate }}
-      <span class="badge bg-secondary ms-2">{{ catalogues().length }}</span>
+      <span class="badge bg-secondary ms-2">{{ cataloguesPage.total() }}</span>
     </button>
   </li>
   <li class="nav-item">
@@ -37,7 +39,7 @@
       (click)="activeTab.set('consumer')"
     >
       <i class="bi bi-reception-4 me-2"></i>{{ 'CATALOGUES.TAB_CONSUMER' | translate }}
-      <span class="badge bg-secondary ms-2">{{ consumers().length }}</span>
+      <span class="badge bg-secondary ms-2">{{ consumersPage.total() }}</span>
     </button>
   </li>
 </ul>
@@ -104,6 +106,15 @@
             </ul>
           }
         </div>
+        @if (cataloguesPage.total() > cataloguesPage.pageSize) {
+          <div class="card-footer py-2">
+            <app-pagination
+              [total]="cataloguesPage.total()"
+              [pageSize]="cataloguesPage.pageSize"
+              [(page)]="cataloguesPage.page"
+            />
+          </div>
+        }
       </div>
     </div>
 
@@ -175,6 +186,15 @@
               </div>
             }
           </div>
+          @if (membersPage.total() > membersPage.pageSize) {
+            <div class="card-footer py-2">
+              <app-pagination
+                [total]="membersPage.total()"
+                [pageSize]="membersPage.pageSize"
+                [(page)]="membersPage.page"
+              />
+            </div>
+          }
         </div>
 
         <!-- Zones disponibles à ajouter -->
@@ -205,7 +225,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (zone of nonMembers(); track trackById($index, zone)) {
+                    @for (zone of visibleNonMembers(); track trackById($index, zone)) {
                       <tr>
                         <td class="fw-medium">{{ zone.name }}</td>
                         <td>
@@ -229,6 +249,15 @@
               </div>
             }
           </div>
+          @if (nonMembers().length > nonMembersPageSize) {
+            <div class="card-footer py-2">
+              <app-pagination
+                [total]="nonMembers().length"
+                [pageSize]="nonMembersPageSize"
+                [(page)]="nonMembersPage"
+              />
+            </div>
+          }
         </div>
       }
     </div>
@@ -305,6 +334,15 @@
             </ul>
           }
         </div>
+        @if (consumersPage.total() > consumersPage.pageSize) {
+          <div class="card-footer py-2">
+            <app-pagination
+              [total]="consumersPage.total()"
+              [pageSize]="consumersPage.pageSize"
+              [(page)]="consumersPage.page"
+            />
+          </div>
+        }
       </div>
     </div>
 
@@ -381,6 +419,15 @@
               </div>
             }
           </div>
+          @if (consumerMembersPage.total() > consumerMembersPage.pageSize) {
+            <div class="card-footer py-2">
+              <app-pagination
+                [total]="consumerMembersPage.total()"
+                [pageSize]="consumerMembersPage.pageSize"
+                [(page)]="consumerMembersPage.page"
+              />
+            </div>
+          }
         </div>
       }
     </div>

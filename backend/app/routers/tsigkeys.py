@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
+from app.pagination import Page, by_name, paginate
 from app.schemas.pdns import TsigKey, TsigKeyCreate, TsigKeyUpdate
 from app.services.pdns_service import pdns_request
 
@@ -33,10 +34,11 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 
 @router.get("", response_model=list[TsigKey])
-async def list_tsigkeys() -> list[Any]:
-    """List the TSIG keys."""
+async def list_tsigkeys(page: Page, response: Response) -> list[Any]:
+    """List the TSIG keys; paginated with offset, limit and q."""
     try:
-        return await pdns_request("GET", f"{_SERVER}/tsigkeys")  # type: ignore[no-any-return]
+        keys: list[Any] = await pdns_request("GET", f"{_SERVER}/tsigkeys")
+        return paginate(keys, page, response, by_name)
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 

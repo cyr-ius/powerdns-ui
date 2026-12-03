@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
+from app.pagination import Page, paginate
 from app.schemas.pdns import Autoprimary, AutoprimaryCreate
 from app.services.pdns_service import pdns_request
 
@@ -33,11 +34,15 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 
 @router.get("", response_model=list[Autoprimary])
-async def list_autoprimaries() -> list[Any]:
-    """List the autoprimaries."""
+async def list_autoprimaries(page: Page, response: Response) -> list[Any]:
+    """List the autoprimaries, by name server; paginated with offset, limit and q."""
     try:
-        return await pdns_request(  # type: ignore[no-any-return]
-            "GET", f"{_SERVER}/autoprimaries"
+        primaries: list[Any] = await pdns_request("GET", f"{_SERVER}/autoprimaries")
+        return paginate(
+            primaries,
+            page,
+            response,
+            lambda a: f"{a.get('nameserver') or ''} {a.get('ip') or ''}",
         )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc

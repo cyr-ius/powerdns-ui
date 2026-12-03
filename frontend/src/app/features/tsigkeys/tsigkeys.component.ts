@@ -1,7 +1,9 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { form, FormField, pattern, required, submit } from '@angular/forms/signals';
 import { PdnsService } from '../../core/services/pdns.service';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { TsigKey } from '../../shared/models/pdns.model';
+import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
 const TSIG_ALGORITHMS = [
@@ -15,16 +17,20 @@ const TSIG_ALGORITHMS = [
 
 @Component({
   selector: 'app-tsigkeys',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, PaginationComponent],
   templateUrl: './tsigkeys.component.html',
   styleUrl: './tsigkeys.component.css',
 })
-export class TsigKeysComponent implements OnInit {
+export class TsigKeysComponent {
   private readonly pdns = inject(PdnsService);
 
-  readonly keys = signal<TsigKey[]>([]);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly keysPage = new ServerPage<TsigKey>(query => this.pdns.getTsigKeysPage(query), {
+    onError: () => this.error.set('Impossible de charger les clés TSIG.'),
+  });
+  /** The keys of the current page. */
+  readonly keys = this.keysPage.items;
+  readonly isLoading = this.keysPage.isLoading;
   readonly showCreateModal = signal(false);
   readonly isCreating = signal(false);
   readonly createError = signal<string | null>(null);
@@ -44,20 +50,9 @@ export class TsigKeysComponent implements OnInit {
     pattern(s.name, /^[a-zA-Z0-9._-]+$/, { message: 'TSIGKEYS.NAME_PATTERN' });
   });
 
-  async ngOnInit(): Promise<void> {
-    await this.loadKeys();
-  }
-
   async loadKeys(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      this.keys.set(await this.pdns.getTsigKeys());
-    } catch {
-      this.error.set('Impossible de charger les clés TSIG.');
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.keysPage.reload();
   }
 
   openCreateModal(): void {
@@ -120,7 +115,7 @@ export class TsigKeysComponent implements OnInit {
         this.revealedId.set(null);
         this.revealedKey.set(null);
       }
-      this.keys.update(list => list.filter(k => k.id !== key.id));
+      await this.keysPage.reload();
     } catch {
       this.error.set(`Impossible de supprimer la clé "${key.name}".`);
     }

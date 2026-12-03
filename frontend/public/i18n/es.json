@@ -29,7 +29,9 @@
     "SEARCH": "Buscar",
     "SHOW": "Mostrar",
     "HIDE": "Ocultar",
-    "SECRET_STORED": "Hay un secreto guardado que nunca se muestra. Déjelo vacío para conservarlo."
+    "SECRET_STORED": "Hay un secreto guardado que nunca se muestra. Déjelo vacío para conservarlo.",
+    "PAGINATION": "Paginación",
+    "PAGE_RANGE": "{{ from }}–{{ to }} de {{ total }}"
   },
   "NAV": {
     "PERSONAL": "Mi espacio",

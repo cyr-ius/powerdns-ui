@@ -4,7 +4,7 @@
       <i class="bi bi-globe2 me-2 text-primary"></i>{{ 'ZONES.TITLE' | translate }}
     </h2>
     <p class="text-muted small mb-0">
-      {{ 'ZONES.SUBTITLE' | translate: { count: filteredZones().length } }}
+      {{ 'ZONES.SUBTITLE' | translate: { count: total() } }}
     </p>
   </div>
   <button class="btn btn-primary" (click)="openCreateModal()">
@@ -43,7 +43,7 @@
         <div class="spinner-border text-primary" role="status"></div>
         <p class="text-muted mt-2 mb-0">{{ 'ZONES.LOADING' | translate }}</p>
       </div>
-    } @else if (filteredZones().length === 0) {
+    } @else if (zones().length === 0) {
       <div class="text-center py-5">
         <i class="bi bi-inbox text-muted" style="font-size: 2.5rem"></i>
         <p class="text-muted mt-2 mb-0">{{ 'ZONES.NO_ZONES' | translate }}</p>
@@ -60,7 +60,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (zone of filteredZones(); track trackById($index, zone)) {
+          @for (zone of zones(); track trackById($index, zone)) {
             <tr>
               <td>
                 <a [routerLink]="['/zones', zone.id]" class="fw-medium text-decoration-none">
@@ -96,6 +96,11 @@
       </table>
     }
   </div>
+  @if (total() > pageSize) {
+    <div class="card-footer py-2">
+      <app-pagination [total]="total()" [pageSize]="pageSize" [(page)]="page" />
+    </div>
+  }
 </div>
 
 @if (showCreateModal()) {

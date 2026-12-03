@@ -25,6 +25,19 @@ export interface RRset {
   comments: unknown[];
 }
 
+/** One page of a server-side list, and the number of matching items. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+/** Page asked to a paginated list: offset and limit, and a filter on the name. */
+export interface PageQuery {
+  offset: number;
+  limit: number;
+  q?: string;
+}
+
 export interface Zone {
   id: string;
   name: string;
@@ -187,7 +200,8 @@ export interface Network {
 
 // ── Views ─────────────────────────────────────────────────────────────────────
 
-export interface ViewDetail {
+/** A view and the number of zones it serves. */
+export interface ViewSummary {
   name: string;
-  zones: string[];
+  zoneCount: number;
 }

@@ -1,21 +1,50 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { PdnsService } from '../../core/services/pdns.service';
-import { ViewDetail } from '../../shared/models/pdns.model';
+import { ViewSummary } from '../../shared/models/pdns.model';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-views',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, PaginationComponent],
   templateUrl: './views.component.html',
 })
-export class ViewsComponent implements OnInit {
+export class ViewsComponent {
   private readonly pdns = inject(PdnsService);
 
-  readonly views = signal<ViewDetail[]>([]);
-  readonly selectedView = signal<ViewDetail | null>(null);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+
+  /** A page of views, each with its number of zones (not the zones themselves). */
+  readonly viewsPage = new ServerPage<ViewSummary>(
+    async query => {
+      const page = await this.pdns.getViewsPage(query);
+      const items = await Promise.all(
+        page.items.map(async name => {
+          // A page of one zone is enough: its X-Total-Count is the number of zones.
+          const zones = await this.pdns.getViewZonesPage(name, { offset: 0, limit: 1 });
+          return { name, zoneCount: zones.total };
+        })
+      );
+      return { items, total: page.total };
+    },
+    { onError: () => this.error.set('Impossible de charger les vues.') }
+  );
+  readonly views = this.viewsPage.items;
+  readonly isLoading = this.viewsPage.isLoading;
+
+  /** Name of the selected view; it stays selected on another page of views. */
+  readonly selectedName = signal<string | null>(null);
+  /** A page of the zones of the selected view. */
+  readonly zonesPage = new ServerPage<string, string>(
+    (query, view) => this.pdns.getViewZonesPage(view, query),
+    {
+      source: () => this.selectedName(),
+      onError: () => this.error.set('Impossible de charger les zones de la vue.'),
+    }
+  );
+  readonly selectedZones = this.zonesPage.items;
 
   readonly showAddViewModal = signal(false);
   readonly showAddZoneModal = signal(false);
@@ -33,38 +62,13 @@ export class ViewsComponent implements OnInit {
     required(s.zoneName, { message: 'Le nom de la zone est requis' });
   });
 
-  readonly selectedZones = computed(() => this.selectedView()?.zones ?? []);
-
-  async ngOnInit(): Promise<void> {
-    await this.loadViews();
-  }
-
   async loadViews(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      const viewNames = await this.pdns.getViews();
-      const details = await Promise.all(
-        viewNames.map(async name => {
-          const zones = await this.pdns.getViewZones(name);
-          return { name, zones } as ViewDetail;
-        })
-      );
-      this.views.set(details);
-      const current = this.selectedView();
-      if (current) {
-        const refreshed = details.find(v => v.name === current.name) ?? null;
-        this.selectedView.set(refreshed);
-      }
-    } catch {
-      this.error.set('Impossible de charger les vues.');
-    } finally {
-      this.isLoading.set(false);
-    }
+    await Promise.all([this.viewsPage.reload(), this.zonesPage.reload()]);
   }
 
-  selectView(view: ViewDetail): void {
-    this.selectedView.set(view);
+  selectView(view: ViewSummary): void {
+    this.selectedName.set(view.name);
   }
 
   openAddViewModal(): void {
@@ -111,11 +115,11 @@ export class ViewsComponent implements OnInit {
       this.isSubmitting.set(true);
       this.modalError.set(null);
       try {
-        const view = this.selectedView();
+        const view = this.selectedName();
         if (!view) return;
         const zoneName = this.addZoneModel().zoneName;
         const name = zoneName.endsWith('.') ? zoneName : `${zoneName}.`;
-        await this.pdns.addZoneToView(view.name, name);
+        await this.pdns.addZoneToView(view, name);
         this.showAddZoneModal.set(false);
         await this.loadViews();
       } catch (err: unknown) {
@@ -128,22 +132,24 @@ export class ViewsComponent implements OnInit {
   }
 
   async removeZone(zone: string): Promise<void> {
-    const view = this.selectedView();
+    const view = this.selectedName();
     if (!view) return;
-    if (!confirm(`Retirer la zone "${zone}" de la vue "${view.name}" ?`)) return;
+    if (!confirm(`Retirer la zone "${zone}" de la vue "${view}" ?`)) return;
     try {
-      await this.pdns.removeZoneFromView(view.name, zone);
+      await this.pdns.removeZoneFromView(view, zone);
       await this.loadViews();
     } catch {
       this.error.set(`Impossible de retirer la zone "${zone}" de la vue.`);
     }
   }
 
-  async deleteView(view: ViewDetail): Promise<void> {
+  async deleteView(view: ViewSummary): Promise<void> {
     if (!confirm(`Supprimer la vue "${view.name}" et toutes ses associations de zones ?`)) return;
     try {
-      await Promise.all(view.zones.map(z => this.pdns.removeZoneFromView(view.name, z)));
-      if (this.selectedView()?.name === view.name) this.selectedView.set(null);
+      // Every zone must leave the view, not only those of the page shown.
+      const zones = await this.pdns.getViewZones(view.name);
+      await Promise.all(zones.map(z => this.pdns.removeZoneFromView(view.name, z)));
+      if (this.selectedName() === view.name) this.selectedName.set(null);
       await this.loadViews();
     } catch {
       this.error.set(`Impossible de supprimer la vue "${view.name}".`);
@@ -161,7 +167,7 @@ export class ViewsComponent implements OnInit {
     return name;
   }
 
-  trackByViewName(_: number, view: ViewDetail): string {
+  trackByViewName(_: number, view: ViewSummary): string {
     return view.name;
   }
 }
