@@ -1,21 +1,39 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  linkedSignal,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { PdnsService } from '../../../core/services/pdns.service';
 import { Zone } from '../../../shared/models/pdns.model';
 import { cidrToReverseZoneName } from '../../../shared/utils/dns-reverse.utils';
 import { TranslatePipe } from '@ngx-translate/core';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-zone-list',
-  imports: [RouterLink, FormField, TranslatePipe],
+  imports: [RouterLink, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './zone-list.component.html',
   styleUrl: './zone-list.component.css',
 })
 export class ZoneListComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
+  private readonly destroyRef = inject(DestroyRef);
 
+  /** Zones shown per page; the server sorts, filters and slices the list. */
+  readonly pageSize = 50;
+
+  /** The zones of the current page. */
   readonly zones = signal<Zone[]>([]);
+  /** Number of zones matching the search, all pages included. */
+  readonly total = signal(0);
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
   readonly showCreateModal = signal(false);
@@ -25,10 +43,12 @@ export class ZoneListComponent implements OnInit {
   readonly searchModel = signal({ search: '' });
   readonly searchForm = form(this.searchModel);
 
-  readonly filteredZones = computed(() => {
-    const q = this.searchModel().search.toLowerCase();
-    return this.zones().filter(z => z.name.toLowerCase().includes(q));
-  });
+  private readonly searchTerm = computed(() => this.searchModel().search.trim());
+  /** Current page, counted from 0; back to the first page when the search changes. */
+  readonly page = linkedSignal({ source: this.searchTerm, computation: () => 0 });
+
+  /** Number of the last request sent: a slower, older answer is ignored. */
+  private request = 0;
 
   readonly accounts = signal<string[]>([]);
   readonly catalogues = signal<Zone[]>([]);
@@ -52,8 +72,20 @@ export class ZoneListComponent implements OnInit {
     });
   });
 
+  constructor() {
+    // Reload on every page change, and once the user stops typing a search.
+    toObservable(computed(() => ({ q: this.searchTerm(), page: this.page() })))
+      .pipe(
+        debounceTime(250),
+        map(query => JSON.stringify(query)),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => void this.loadZones());
+  }
+
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadZones(), this.loadAccounts(), this.loadCatalogues()]);
+    await Promise.all([this.loadAccounts(), this.loadCatalogues()]);
   }
 
   async loadAccounts(): Promise<void> {
@@ -76,8 +108,20 @@ export class ZoneListComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
     try {
-      const data = await this.pdns.getZones();
-      this.zones.set(data);
+      const request = ++this.request;
+      const result = await this.pdns.getZonesPage({
+        offset: this.page() * this.pageSize,
+        limit: this.pageSize,
+        q: this.searchTerm() || undefined,
+      });
+      if (request !== this.request) return;
+      // The last zone of the last page was deleted: show the page before.
+      if (result.items.length === 0 && this.page() > 0) {
+        this.page.update(p => p - 1);
+        return;
+      }
+      this.zones.set(result.items);
+      this.total.set(result.total);
     } catch {
       this.error.set('Unable to load DNS zones.');
     } finally {
@@ -146,7 +190,7 @@ export class ZoneListComponent implements OnInit {
     if (!confirm(`Delete the zone "${zone.name}" ? This action is irreversible.`)) return;
     try {
       await this.pdns.deleteZone(zone.id);
-      this.zones.update(list => list.filter(z => z.id !== zone.id));
+      await this.loadZones();
     } catch {
       this.error.set(`Error occurred while deleting the zone "${zone.name}".`);
     }

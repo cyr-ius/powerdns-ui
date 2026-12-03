@@ -21,3 +21,22 @@ Set [`SWAGGER_ENABLED=false`](configuration/environment-variables.md) to disable
 ## Health check
 
 `GET /api/health` is exempt from the [rate limiter](configuration/rate-limiting.md) and requires no authentication — use it for container liveness/readiness probes.
+
+## Pagination
+
+The lists relayed from PowerDNS accept three optional query parameters:
+
+| Parameter | Default | Description                                                         |
+| --------- | ------- | ------------------------------------------------------------------- |
+| `offset`  | `0`     | Number of items to skip                                             |
+| `limit`   | _(all)_ | Page size, from 1 to 1000; without it, every item is returned       |
+| `q`       | _(none)_| Keep the items whose name contains this text (case ignored)         |
+
+The items are sorted by name, and the `X-Total-Count` response header gives the number of items matching `q`, all pages included. For a user who is not a super admin, it only counts the items they may see.
+
+Paginated lists: `/api/zones`, `/api/catalogues`, `/api/catalogues/{zone_id}/members`, `/api/catalogues/consumers`, `/api/catalogues/consumers/{zone_id}/members`, `/api/tsigkeys`, `/api/autoprimaries`, `/api/networks`, `/api/views` and `/api/views/{view}`.
+
+```bash
+curl -s -D - -H "Authorization: Bearer $TOKEN" \
+  "https://dns.example.com/api/zones?offset=50&limit=50&q=example"
+```

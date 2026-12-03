@@ -29,7 +29,9 @@
     "SEARCH": "Rechercher",
     "SHOW": "Afficher",
     "HIDE": "Masquer",
-    "SECRET_STORED": "Un secret est enregistré et n'est jamais affiché. Laissez vide pour le conserver."
+    "SECRET_STORED": "Un secret est enregistré et n'est jamais affiché. Laissez vide pour le conserver.",
+    "PAGINATION": "Pagination",
+    "PAGE_RANGE": "{{ from }}–{{ to }} sur {{ total }}"
   },
   "NAV": {
     "PERSONAL": "Mon espace",

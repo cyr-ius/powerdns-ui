@@ -29,7 +29,9 @@
     "SEARCH": "Search",
     "SHOW": "Show",
     "HIDE": "Hide",
-    "SECRET_STORED": "A secret is stored and never displayed. Leave empty to keep it."
+    "SECRET_STORED": "A secret is stored and never displayed. Leave empty to keep it.",
+    "PAGINATION": "Pagination",
+    "PAGE_RANGE": "{{ from }}–{{ to }} of {{ total }}"
   },
   "NAV": {
     "PERSONAL": "My Space",

@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
+from app.pagination import Page, paginate
 from app.schemas.pdns import ViewZoneAdd
 from app.services.pdns_service import pdns_request
 
@@ -33,23 +34,23 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 
 @router.get("", response_model=list[str])
-async def list_views() -> list[Any]:
-    """List the views."""
+async def list_views(page: Page, response: Response) -> list[Any]:
+    """List the views; paginated with offset, limit and q."""
     try:
         result: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/views")
         views: list[Any] = result.get("views", [])
-        return views
+        return paginate(views, page, response, str)
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 
 
 @router.get("/{view}", response_model=list[str])
-async def get_view_zones(view: str) -> list[Any]:
-    """List the zones of a view."""
+async def get_view_zones(view: str, page: Page, response: Response) -> list[Any]:
+    """List the zones of a view; paginated with offset, limit and q."""
     try:
         result: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/views/{view}")
         zones: list[Any] = result.get("zones", [])
-        return zones
+        return paginate(zones, page, response, str)
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 

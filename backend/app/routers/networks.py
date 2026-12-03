@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
+from app.pagination import Page, paginate
 from app.schemas.pdns import Network, NetworkAssign
 from app.services.pdns_service import pdns_request
 
@@ -31,12 +32,12 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
 
 
 @router.get("", response_model=list[Network])
-async def list_networks() -> list[Any]:
-    """List the networks and their view."""
+async def list_networks(page: Page, response: Response) -> list[Any]:
+    """List the networks and their view; paginated with offset, limit and q."""
     try:
         result: Any = await pdns_request("GET", f"{_SERVER}/networks")
         networks: list[Any] = result.get("networks", result) if isinstance(result, dict) else result
-        return networks
+        return paginate(networks, page, response, lambda n: str(n.get("network") or ""))
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 

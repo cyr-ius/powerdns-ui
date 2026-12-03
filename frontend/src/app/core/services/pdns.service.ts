@@ -11,6 +11,8 @@ import {
   CryptoKeyUpdate,
   Metadata,
   Network,
+  Page,
+  PageQuery,
   PatchRRsets,
   SearchResult,
   ServerInfo,
@@ -32,8 +34,21 @@ export class PdnsService {
 
   // ── Zones ────────────────────────────────────────────────────────────────
 
+  /** Every zone the user may see, in one list. */
   getZones(): Promise<Zone[]> {
     return firstValueFrom(this.http.get<Zone[]>('/api/zones'));
+  }
+
+  /** One page of the zones, sorted by name, with the total from X-Total-Count. */
+  async getZonesPage(query: PageQuery): Promise<Page<Zone>> {
+    let params = new HttpParams().set('offset', query.offset).set('limit', query.limit);
+    if (query.q) params = params.set('q', query.q);
+    const response = await firstValueFrom(
+      this.http.get<Zone[]>('/api/zones', { params, observe: 'response' })
+    );
+    const items = response.body ?? [];
+    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
+    return { items, total };
   }
 
   getZone(id: string): Promise<ZoneDetail> {

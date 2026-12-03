@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.dependencies import (
@@ -11,6 +11,7 @@ from app.dependencies import (
     CurrentUser,
     SessionDep,
 )
+from app.pagination import Page, by_name, paginate
 from app.routers.zones.access import (
     ROLE_LEVELS,
     SERVER,
@@ -51,13 +52,15 @@ async def list_users_basic(
 async def list_zones(
     current_user: CurrentUser,
     db: SessionDep,
+    page: Page,
+    response: Response,
 ) -> list[Any]:
-    """List the zones the user may see."""
+    """List the zones the user may see, by name; paginated with offset, limit and q."""
     zones: list[Any] = await pdns_request("GET", f"{SERVER}/zones")
-    if current_user.is_admin:
-        return zones
-    user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
-    return [z for z in zones if (z.get("account") or "") in user_accounts]
+    if not current_user.is_admin:
+        user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
+        zones = [z for z in zones if (z.get("account") or "") in user_accounts]
+    return paginate(zones, page, response, by_name)
 
 
 @router.post("", response_model=ZoneDetail, status_code=201)
