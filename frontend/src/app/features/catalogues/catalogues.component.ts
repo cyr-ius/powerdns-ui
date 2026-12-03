@@ -1,14 +1,16 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { PdnsService } from '../../core/services/pdns.service';
 import { Zone } from '../../shared/models/pdns.model';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { DEFAULT_PAGE_SIZE, ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
 type CatalogTab = 'producer' | 'consumer';
 
 @Component({
   selector: 'app-catalogues',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, PaginationComponent],
   templateUrl: './catalogues.component.html',
   styleUrl: './catalogues.component.css',
 })
@@ -18,15 +20,27 @@ export class CataloguesComponent implements OnInit {
   readonly activeTab = signal<CatalogTab>('producer');
 
   // ── Producer ──────────────────────────────────────────────────────────────
-  readonly catalogues = signal<Zone[]>([]);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly cataloguesPage = new ServerPage<Zone>(query => this.pdns.getCataloguesPage(query), {
+    onError: () => this.error.set('Impossible to load catalogues.'),
+  });
+  readonly catalogues = this.cataloguesPage.items;
+  readonly isLoading = this.cataloguesPage.isLoading;
 
   readonly selectedCatalogue = signal<Zone | null>(null);
-  readonly members = signal<Zone[]>([]);
-  readonly availableZones = signal<Zone[]>([]);
-  readonly isLoadingMembers = signal(false);
   readonly membersError = signal<string | null>(null);
+  readonly membersPage = new ServerPage<Zone, string>(
+    (query, id) => this.pdns.getCatalogueMembersPage(id, query),
+    {
+      source: () => this.selectedCatalogue()?.id ?? null,
+      onError: () => this.membersError.set('Impossible to load members.'),
+    }
+  );
+  readonly members = this.membersPage.items;
+  /** Every zone, to offer those that are not in the selected catalog yet. */
+  readonly availableZones = signal<Zone[]>([]);
+  private readonly isLoadingZones = signal(false);
+  readonly isLoadingMembers = computed(() => this.membersPage.isLoading() || this.isLoadingZones());
 
   readonly showCreateModal = signal(false);
   readonly createError = signal<string | null>(null);
@@ -39,22 +53,44 @@ export class CataloguesComponent implements OnInit {
 
   readonly accounts = signal<string[]>([]);
 
+  /** The zones that may join the selected catalog: their catalog field says where they are,
+   *  so the members need not be all loaded. */
   readonly nonMembers = computed(() => {
-    const memberIds = new Set(this.members().map(z => z.id));
+    const catalog = this.selectedCatalogue()?.name;
     return this.availableZones().filter(
-      z => !memberIds.has(z.id) && z.kind !== 'Producer' && z.kind !== 'Consumer'
+      z => z.catalog !== catalog && z.kind !== 'Producer' && z.kind !== 'Consumer'
     );
+  });
+  readonly nonMembersPageSize = DEFAULT_PAGE_SIZE;
+  /** Page of the zones to add, paged in the browser; back to 0 for another catalog. */
+  readonly nonMembersPage = linkedSignal({
+    source: () => this.selectedCatalogue()?.id,
+    computation: () => 0,
+  });
+  readonly visibleNonMembers = computed(() => {
+    const start = this.nonMembersPage() * this.nonMembersPageSize;
+    return this.nonMembers().slice(start, start + this.nonMembersPageSize);
   });
 
   // ── Consumer ──────────────────────────────────────────────────────────────
-  readonly consumers = signal<Zone[]>([]);
-  readonly isLoadingConsumers = signal(false);
   readonly consumerError = signal<string | null>(null);
+  readonly consumersPage = new ServerPage<Zone>(query => this.pdns.getConsumersPage(query), {
+    onError: () => this.consumerError.set('Impossible to load consumer catalog zones.'),
+  });
+  readonly consumers = this.consumersPage.items;
+  readonly isLoadingConsumers = this.consumersPage.isLoading;
 
   readonly selectedConsumer = signal<Zone | null>(null);
-  readonly consumerMembers = signal<Zone[]>([]);
-  readonly isLoadingConsumerMembers = signal(false);
   readonly consumerMembersError = signal<string | null>(null);
+  readonly consumerMembersPage = new ServerPage<Zone, string>(
+    (query, id) => this.pdns.getConsumerMembersPage(id, query),
+    {
+      source: () => this.selectedConsumer()?.id ?? null,
+      onError: () => this.consumerMembersError.set('Impossible to load consumer members.'),
+    }
+  );
+  readonly consumerMembers = this.consumerMembersPage.items;
+  readonly isLoadingConsumerMembers = this.consumerMembersPage.isLoading;
 
   readonly showCreateConsumerModal = signal(false);
   readonly createConsumerError = signal<string | null>(null);
@@ -67,21 +103,14 @@ export class CataloguesComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadCatalogues(), this.loadConsumers(), this.loadAccounts()]);
+    await this.loadAccounts();
   }
 
   // ── Producer methods ──────────────────────────────────────────────────────
 
   async loadCatalogues(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      this.catalogues.set(await this.pdns.getCatalogues());
-    } catch {
-      this.error.set('Impossible to load catalogues.');
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.cataloguesPage.reload();
   }
 
   async loadAccounts(): Promise<void> {
@@ -93,21 +122,22 @@ export class CataloguesComponent implements OnInit {
   }
 
   async selectCatalogue(cat: Zone): Promise<void> {
+    // The members page follows the selection; only the zones to add are loaded here.
     this.selectedCatalogue.set(cat);
-    this.isLoadingMembers.set(true);
     this.membersError.set(null);
+    this.isLoadingZones.set(true);
     try {
-      const [members, zones] = await Promise.all([
-        this.pdns.getCatalogueMembers(cat.id),
-        this.pdns.getZones(),
-      ]);
-      this.members.set(members);
-      this.availableZones.set(zones);
+      this.availableZones.set(await this.pdns.getZones());
     } catch {
       this.membersError.set('Impossible to load members.');
     } finally {
-      this.isLoadingMembers.set(false);
+      this.isLoadingZones.set(false);
     }
+  }
+
+  /** Record in the loaded zones that a zone joined or left a catalog. */
+  private setZoneCatalog(zoneId: string, catalog: string | null): void {
+    this.availableZones.update(list => list.map(z => (z.id === zoneId ? { ...z, catalog } : z)));
   }
 
   async addMember(zone: Zone): Promise<void> {
@@ -115,7 +145,8 @@ export class CataloguesComponent implements OnInit {
     if (!cat) return;
     try {
       await this.pdns.addCatalogueMember(cat.id, zone.id);
-      this.members.update(list => [...list, zone]);
+      this.setZoneCatalog(zone.id, cat.name);
+      await this.membersPage.reload();
     } catch {
       this.membersError.set(`Impossible to add "${zone.name}" to the catalogue.`);
     }
@@ -127,7 +158,8 @@ export class CataloguesComponent implements OnInit {
     if (!confirm(`Remove "${zone.name}" from the catalogue "${cat.name}" ?`)) return;
     try {
       await this.pdns.removeCatalogueMember(cat.id, zone.id);
-      this.members.update(list => list.filter(z => z.id !== zone.id));
+      this.setZoneCatalog(zone.id, null);
+      await this.membersPage.reload();
     } catch {
       this.membersError.set(`Impossible to remove "${zone.name}" from the catalogue.`);
     }
@@ -174,11 +206,8 @@ export class CataloguesComponent implements OnInit {
     if (!confirm(`Delete the catalogue "${cat.name}" ? This action is irreversible.`)) return;
     try {
       await this.pdns.deleteCatalogue(cat.id);
-      this.catalogues.update(list => list.filter(c => c.id !== cat.id));
-      if (this.selectedCatalogue()?.id === cat.id) {
-        this.selectedCatalogue.set(null);
-        this.members.set([]);
-      }
+      if (this.selectedCatalogue()?.id === cat.id) this.selectedCatalogue.set(null);
+      await this.cataloguesPage.reload();
     } catch {
       this.error.set(`Impossible to delete the catalogue "${cat.name}".`);
     }
@@ -187,28 +216,14 @@ export class CataloguesComponent implements OnInit {
   // ── Consumer methods ──────────────────────────────────────────────────────
 
   async loadConsumers(): Promise<void> {
-    this.isLoadingConsumers.set(true);
     this.consumerError.set(null);
-    try {
-      this.consumers.set(await this.pdns.getConsumers());
-    } catch {
-      this.consumerError.set('Impossible to load consumer catalog zones.');
-    } finally {
-      this.isLoadingConsumers.set(false);
-    }
+    await this.consumersPage.reload();
   }
 
-  async selectConsumer(consumer: Zone): Promise<void> {
-    this.selectedConsumer.set(consumer);
-    this.isLoadingConsumerMembers.set(true);
+  selectConsumer(consumer: Zone): void {
+    // The members page follows the selection.
     this.consumerMembersError.set(null);
-    try {
-      this.consumerMembers.set(await this.pdns.getConsumerMembers(consumer.id));
-    } catch {
-      this.consumerMembersError.set('Impossible to load consumer members.');
-    } finally {
-      this.isLoadingConsumerMembers.set(false);
-    }
+    this.selectedConsumer.set(consumer);
   }
 
   openCreateConsumerModal(): void {
@@ -252,11 +267,8 @@ export class CataloguesComponent implements OnInit {
     if (!confirm(`Delete the consumer "${consumer.name}" ? This action is irreversible.`)) return;
     try {
       await this.pdns.deleteConsumer(consumer.id);
-      this.consumers.update(list => list.filter(c => c.id !== consumer.id));
-      if (this.selectedConsumer()?.id === consumer.id) {
-        this.selectedConsumer.set(null);
-        this.consumerMembers.set([]);
-      }
+      if (this.selectedConsumer()?.id === consumer.id) this.selectedConsumer.set(null);
+      await this.consumersPage.reload();
     } catch {
       this.consumerError.set(`Impossible to delete the consumer "${consumer.name}".`);
     }

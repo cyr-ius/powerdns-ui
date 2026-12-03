@@ -200,7 +200,8 @@ export interface Network {
 
 // ── Views ─────────────────────────────────────────────────────────────────────
 
-export interface ViewDetail {
+/** A view and the number of zones it serves. */
+export interface ViewSummary {
   name: string;
-  zones: string[];
+  zoneCount: number;
 }

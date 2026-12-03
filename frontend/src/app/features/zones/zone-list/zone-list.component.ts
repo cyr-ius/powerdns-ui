@@ -13,8 +13,8 @@ import { RouterLink } from '@angular/router';
 import { PdnsService } from '../../../core/services/pdns.service';
 import { Zone } from '../../../shared/models/pdns.model';
 import { cidrToReverseZoneName } from '../../../shared/utils/dns-reverse.utils';
+import { ServerPage } from '../../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 @Component({
@@ -25,16 +25,19 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 })
 export class ZoneListComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
-  private readonly destroyRef = inject(DestroyRef);
 
-  /** Zones shown per page; the server sorts, filters and slices the list. */
-  readonly pageSize = 50;
-
+  readonly zonesPage = new ServerPage<Zone>(query => this.pdns.getZonesPage(query), {
+    search: () => this.searchModel().search,
+    onError: () => this.error.set('Unable to load DNS zones.'),
+  });
+  readonly pageSize = this.zonesPage.pageSize;
   /** The zones of the current page. */
-  readonly zones = signal<Zone[]>([]);
+  readonly zones = this.zonesPage.items;
   /** Number of zones matching the search, all pages included. */
-  readonly total = signal(0);
-  readonly isLoading = signal(false);
+  readonly total = this.zonesPage.total;
+  /** Current page, counted from 0. */
+  readonly page = this.zonesPage.page;
+  readonly isLoading = this.zonesPage.isLoading;
   readonly error = signal<string | null>(null);
   readonly showCreateModal = signal(false);
   readonly createError = signal<string | null>(null);
@@ -42,13 +45,6 @@ export class ZoneListComponent implements OnInit {
 
   readonly searchModel = signal({ search: '' });
   readonly searchForm = form(this.searchModel);
-
-  private readonly searchTerm = computed(() => this.searchModel().search.trim());
-  /** Current page, counted from 0; back to the first page when the search changes. */
-  readonly page = linkedSignal({ source: this.searchTerm, computation: () => 0 });
-
-  /** Number of the last request sent: a slower, older answer is ignored. */
-  private request = 0;
 
   readonly accounts = signal<string[]>([]);
   readonly catalogues = signal<Zone[]>([]);
@@ -72,18 +68,6 @@ export class ZoneListComponent implements OnInit {
     });
   });
 
-  constructor() {
-    // Reload on every page change, and once the user stops typing a search.
-    toObservable(computed(() => ({ q: this.searchTerm(), page: this.page() })))
-      .pipe(
-        debounceTime(250),
-        map(query => JSON.stringify(query)),
-        distinctUntilChanged(),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => void this.loadZones());
-  }
-
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadAccounts(), this.loadCatalogues()]);
   }
@@ -105,28 +89,8 @@ export class ZoneListComponent implements OnInit {
   }
 
   async loadZones(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      const request = ++this.request;
-      const result = await this.pdns.getZonesPage({
-        offset: this.page() * this.pageSize,
-        limit: this.pageSize,
-        q: this.searchTerm() || undefined,
-      });
-      if (request !== this.request) return;
-      // The last zone of the last page was deleted: show the page before.
-      if (result.items.length === 0 && this.page() > 0) {
-        this.page.update(p => p - 1);
-        return;
-      }
-      this.zones.set(result.items);
-      this.total.set(result.total);
-    } catch {
-      this.error.set('Unable to load DNS zones.');
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.zonesPage.reload();
   }
 
   openCreateModal(): void {
