@@ -2,10 +2,15 @@
 
 import logging
 import time
-from collections import defaultdict, deque
-from threading import Lock
+from collections.abc import Callable
 
 from fastapi import Request, status
+from sqlalchemy import case, delete
+from sqlalchemy.dialects.mysql import insert as mysql_insert
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.sql.expression import Executable
+from sqlmodel.ext.asyncio.session import AsyncSession
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -13,6 +18,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.client_ip import get_client_ip
 from app.config import settings
 from app.cookies import request_is_https
+from app.database import async_session
+from app.models.rate_limit import RateLimitCounter
 
 logger = logging.getLogger(__name__)
 
@@ -69,76 +76,88 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_headers)
 
 
-class _SlidingWindowLimiter:
-    """In-memory sliding-window rate limiter keyed by an arbitrary string.
+class DatabaseRateLimiter:
+    """Fixed-window rate limiter whose counters live in the database.
 
-    Each key maps to a deque of monotonic timestamps. On every check the
-    timestamps that have fallen out of the window are evicted and the hit is
-    allowed only while the remaining count is below the limit. A throttled
-    periodic sweep discards buckets that have gone idle so memory stays bounded
-    as distinct client IPs churn.
-
-    A ``threading.Lock`` guards the shared state: the check is fully synchronous
-    (no ``await`` inside the critical section), so contention is negligible and
-    the limiter stays correct even if the app is served with a threaded worker.
+    The counters are shared by every Uvicorn worker (and every instance using the
+    same database), so a budget holds whatever the number of processes. Each key
+    keeps one row: its window start and its hits. A hit is recorded by a single
+    atomic upsert, which starts a new window once the stored one is over.
+    Expired rows are swept at most once per interval and per process.
     """
 
     _CLEANUP_INTERVAL_S: float = 300.0
 
-    def __init__(self) -> None:
-        """Start with no recorded request."""
-        self._hits: dict[str, deque[float]] = defaultdict(deque)
-        self._lock = Lock()
+    def __init__(self, session_factory: Callable[[], AsyncSession] | None = None) -> None:
+        """Use the application sessions unless another factory is given (tests)."""
+        self._session_factory = session_factory or async_session
         self._last_cleanup = 0.0
-        # Largest window seen across checks; used as the eviction horizon so a
-        # bucket is never dropped while any of its hits could still be live.
-        self._max_window = 0.0
+        # Longest window seen: a row is only swept once it cannot be live anymore.
+        self._max_window = 0
 
-    def check(self, key: str, max_requests: int, window_seconds: int) -> tuple[bool, int]:
+    def _upsert(self, dialect: str, key: str, window_start: int) -> Executable:
+        """Return the statement that records one hit for ``key`` in its window."""
+        table = RateLimitCounter.__table__  # type: ignore[attr-defined]
+        values = {"key": key, "window_start": window_start, "hits": 1}
+        # Same window: one more hit; a new window: start over at 1. ``hits`` is
+        # assigned first because MySQL evaluates the assignments in order.
+        hits = case((table.c.window_start == window_start, table.c.hits + 1), else_=1)
+        if dialect == "mysql":
+            stmt = mysql_insert(table).values(**values)
+            return stmt.on_duplicate_key_update([("hits", hits), ("window_start", window_start)])
+        insert = sqlite_insert if dialect == "sqlite" else postgresql_insert
+        return (
+            insert(table)
+            .values(**values)
+            .on_conflict_do_update(
+                index_elements=[table.c.key],
+                set_={"hits": hits, "window_start": window_start},
+            )
+        )
+
+    async def check(self, key: str, max_requests: int, window_seconds: int) -> tuple[bool, int]:
         """Record a hit for ``key`` and report whether it is allowed.
 
         Returns ``(allowed, retry_after)`` where ``retry_after`` is the whole
-        number of seconds until the oldest recorded hit leaves the window (``0``
-        when the request is allowed).
+        number of seconds until the current window ends (``0`` when allowed).
         """
-        now = time.monotonic()
-        cutoff = now - window_seconds
-        with self._lock:
-            self._max_window = max(self._max_window, float(window_seconds))
-            hits = self._hits[key]
-            while hits and hits[0] <= cutoff:
-                hits.popleft()
-            if len(hits) >= max_requests:
-                retry_after = int(hits[0] + window_seconds - now) + 1
-                return False, max(retry_after, 1)
-            hits.append(now)
-            self._sweep(now)
-            return True, 0
+        now = time.time()
+        window_start = int(now // window_seconds) * window_seconds
+        self._max_window = max(self._max_window, window_seconds)
+        async with self._session_factory() as session:
+            dialect = session.bind.dialect.name
+            await session.exec(self._upsert(dialect, key, window_start))
+            row = await session.get(RateLimitCounter, key, populate_existing=True)
+            await self._sweep(session, now)
+            await session.commit()
+        hits = row.hits if row is not None else 1
+        if hits > max_requests:
+            return False, max(int(window_start + window_seconds - now) + 1, 1)
+        return True, 0
 
-    def _sweep(self, now: float) -> None:
-        """Drop idle buckets.
-
-        Called under the lock, throttled to one scan per interval.
-        """
+    async def _sweep(self, session: AsyncSession, now: float) -> None:
+        """Delete the rows of the windows that are over, at most once per interval."""
         if now - self._last_cleanup < self._CLEANUP_INTERVAL_S:
             return
         self._last_cleanup = now
-        boundary = now - self._max_window
-        stale = [key for key, hits in self._hits.items() if not hits or hits[-1] <= boundary]
-        for key in stale:
-            del self._hits[key]
+        boundary = int(now) - self._max_window
+        await session.exec(
+            delete(RateLimitCounter).where(
+                RateLimitCounter.window_start < boundary  # type: ignore[arg-type]
+            )
+        )
 
 
 class RateLimitMiddleware:
-    """Per-client-IP rate limiting with an in-memory sliding window.
+    """Per-client-IP rate limiting, with counters shared through the database.
 
     Only ``/api/*`` routes are throttled (the SPA's static assets and the health
     probe are exempt so orchestration is never blocked). Every request is keyed
     by the real client IP (resolved through the trusted-proxy chain, so the real
     caller is used even behind a reverse proxy). A stricter, separate budget is
     applied to the login endpoint to slow credential brute-forcing. Blocked
-    requests are answered with 429 before reaching any route. Per-process only —
-    front with a shared store (Redis) for multi-worker deployments.
+    requests are answered with 429 before reaching any route. The counters live
+    in the database, so the budgets hold with several Uvicorn workers.
     Pure ASGI middleware.
     """
 
@@ -153,6 +172,7 @@ class RateLimitMiddleware:
         login_max_attempts: int,
         login_window_seconds: int,
         login_path: str,
+        limiter: DatabaseRateLimiter | None = None,
     ) -> None:
         """Wrap the ASGI application with the given budgets."""
         self.app = app
@@ -161,9 +181,9 @@ class RateLimitMiddleware:
         self._login_max_attempts = login_max_attempts
         self._login_window_seconds = login_window_seconds
         self._login_path = login_path
-        # Sliding-window buckets keyed by "<scope>:<ip>"; global and login
-        # limits live in the same store under distinct prefixes.
-        self._limiter = _SlidingWindowLimiter()
+        # Counters keyed by "<budget>:<ip>"; the global and login budgets live
+        # in the same table under distinct prefixes.
+        self._limiter = limiter or DatabaseRateLimiter()
         if not settings.trusted_proxies:
             logger.warning(
                 "Rate limiting is enabled but no trusted_proxies are configured. "
@@ -184,12 +204,12 @@ class RateLimitMiddleware:
 
         ip = get_client_ip(request) or "unknown"
         bucket = "global"
-        allowed, retry_after = self._limiter.check(
+        allowed, retry_after = await self._limiter.check(
             f"ip:{ip}", self._max_requests, self._window_seconds
         )
         if allowed and request.method == "POST" and path == self._login_path:
             bucket = "login"
-            allowed, retry_after = self._limiter.check(
+            allowed, retry_after = await self._limiter.check(
                 f"login:{ip}", self._login_max_attempts, self._login_window_seconds
             )
 

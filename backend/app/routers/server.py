@@ -9,7 +9,7 @@ from app.dependencies import (
     AuditLoggerDep,
     CurrentUser,
     SessionDep,
-    get_current_user,
+    get_authorized_user,
 )
 from app.schemas.pdns import (
     CacheFlushResult,
@@ -20,20 +20,16 @@ from app.schemas.pdns import (
     StatisticItem,
 )
 from app.services import admin_service, pdns_service
-from app.services.pdns_service import pdns_request
+from app.services.pdns_service import pdns_error_detail, pdns_request
 
-router = APIRouter(prefix="/api", dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api", dependencies=[Depends(get_authorized_user)])
 
 _SERVER = "/servers/localhost"
 
 
 def _pdns_error(exc: httpx.HTTPStatusError) -> HTTPException:
     """Turn a PowerDNS error into an HTTP error for the client."""
-    try:
-        detail = exc.response.json().get("error", str(exc))
-    except Exception:
-        detail = str(exc)
-    return HTTPException(status_code=exc.response.status_code, detail=detail)
+    return HTTPException(status_code=exc.response.status_code, detail=pdns_error_detail(exc))
 
 
 # ── Accounts ─────────────────────────────────────────────────────────────────

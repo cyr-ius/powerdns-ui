@@ -13,7 +13,7 @@ from app.dependencies import (
 )
 from app.pagination import Page, paginate
 from app.schemas.pdns import ViewZoneAdd
-from app.services.pdns_service import pdns_request
+from app.services.pdns_service import pdns_error_detail, pdns_request
 
 router = APIRouter(prefix="/api/views", dependencies=[Depends(get_current_admin)])
 
@@ -26,11 +26,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
         return HTTPException(status_code=404, detail="View not found")
     if exc.response.status_code == 409:
         return HTTPException(status_code=409, detail="This zone is already in the view")
-    try:
-        detail = exc.response.json().get("error", str(exc))
-    except Exception:
-        detail = str(exc)
-    return HTTPException(status_code=exc.response.status_code, detail=detail)
+    return HTTPException(status_code=exc.response.status_code, detail=pdns_error_detail(exc))
 
 
 @router.get("", response_model=list[str])

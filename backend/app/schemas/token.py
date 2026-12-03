@@ -42,6 +42,7 @@ class TokenResponse(BaseModel):
     comment: str | None
     created_at: datetime
     expires_at: datetime | None
+    last_used_at: datetime | None = None
     is_expired: bool
 
 

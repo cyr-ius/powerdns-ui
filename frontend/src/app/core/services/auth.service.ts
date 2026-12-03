@@ -20,6 +20,7 @@ export class AuthService {
   readonly isAcmeCreator = computed(
     () => (this._user()?.is_admin || this._user()?.is_account_admin) ?? false
   );
+  readonly mustChangePassword = computed(() => this._user()?.must_change_password ?? false);
   readonly oidcConfig = computed(() => this._oidcConfig());
   readonly sessionExpired = signal(false);
 

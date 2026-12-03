@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import dns.exception
 import dns.name
 import dns.rdatatype
 import dns.zone
@@ -69,7 +70,8 @@ async def import_zone(
     try:
         content = raw.decode("utf-8")
         imported_rrsets = _parse_zone_file(zone_id, content)
-    except Exception as exc:
+    except (UnicodeDecodeError, dns.exception.DNSException) as exc:
+        # The message describes the uploaded file (line, record), not the server.
         await audit.failure("import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"})
         raise HTTPException(status_code=422, detail=f"Invalid zone file: {exc}") from exc
     try:

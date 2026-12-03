@@ -150,6 +150,7 @@ async def me(
         is_oidc=current_user.is_oidc,
         is_admin=current_user.is_admin,
         is_account_admin=is_account_admin,
+        must_change_password=current_user.must_change_password,
     )
 
 

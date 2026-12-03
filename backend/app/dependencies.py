@@ -110,7 +110,23 @@ async def get_current_user(
     raise exc
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+# The only routes open to a user who must change their password.
+PASSWORD_CHANGE_PATHS = frozenset({"/api/auth/me", "/api/auth/change-password"})
+
+
+async def get_authorized_user(
+    request: Request, user: Annotated[User, Depends(get_current_user)]
+) -> User:
+    """Return the current user; 403 while they must change their password."""
+    if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change required",
+        )
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_authorized_user)]
 
 
 async def get_current_admin(current_user: CurrentUser) -> User:

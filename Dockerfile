@@ -69,8 +69,8 @@ VOLUME [ "/var/lib/powerdns-ui" ]
 
 EXPOSE 8080/tcp
 
-# One worker by default: the rate limiter and the OIDC caches live in the
-# memory of each process. Uvicorn reads WEB_CONCURRENCY as its worker count.
+# One worker by default: the OIDC discovery cache lives in the memory of each
+# process. Uvicorn reads WEB_CONCURRENCY as its worker count.
 ENV WEB_CONCURRENCY=1
 
 # Starts as root only to hand an existing data volume over to powerdns-ui,

@@ -17,7 +17,7 @@ from app.routers.zones.access import ROLE_LEVELS, ensure_no_foreign_parent_zone
 from app.schemas.pdns import Zone, ZoneCreate, ZoneDetail
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
-from app.services.pdns_service import pdns_request
+from app.services.pdns_service import pdns_error_detail, pdns_request
 
 router = APIRouter(prefix="/api/catalogues")
 
@@ -28,11 +28,7 @@ def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
     """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Resource not found")
-    try:
-        detail = exc.response.json().get("error", str(exc))
-    except Exception:
-        detail = str(exc)
-    return HTTPException(status_code=exc.response.status_code, detail=detail)
+    return HTTPException(status_code=exc.response.status_code, detail=pdns_error_detail(exc))
 
 
 async def _get_catalog_zone(zone_id: str) -> dict[str, Any]:

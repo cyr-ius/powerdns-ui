@@ -21,6 +21,7 @@ from app.models import (  # noqa: F401, E402
     acme_key,
     audit_log,
     oidc_settings,
+    rate_limit,
     record_type,
     smtp_settings,
     syslog_settings,

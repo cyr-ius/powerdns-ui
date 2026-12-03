@@ -13,7 +13,7 @@ services:
     command:
       - "--no-config"
       - "--api=yes"
-      - "--api-key=${PDNS_AUTH_API_KEY:-change-this-api-key-in-production}"
+      - "--api-key=${PDNS_AUTH_API_KEY:?Set PDNS_AUTH_API_KEY}"
       - "--launch=gmysql"
       - "--gmysql-host=pdns-db"
       - "--gmysql-user=${MARIADB_USER:-powerdns}"
@@ -41,7 +41,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:-}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - PDNS_AUTH_API_URL=${PDNS_AUTH_API_URL:-http://pdns:8081}
-      - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:-change-this-api-key-in-production}
+      - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:?Set PDNS_AUTH_API_KEY}
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:

@@ -4,7 +4,7 @@ import stat
 from pathlib import Path
 
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 import app.config
 from app.config import Settings, _resolve_secret_key, env_overrides
@@ -22,6 +22,17 @@ def test_secrets_are_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     for value in ("signing-key", "pdns-key", "oidc-secret", "smtp-password"):
         assert value not in text
     assert settings.pdns_auth_api_key.get_secret_value() == "pdns-key-value"
+
+
+@pytest.mark.parametrize("value", [None, "  "])
+def test_pdns_api_key_is_required(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
+    """No default secret: a missing or blank PowerDNS API key stops the startup."""
+    if value is None:
+        monkeypatch.delenv("PDNS_AUTH_API_KEY")
+    else:
+        monkeypatch.setenv("PDNS_AUTH_API_KEY", value)
+    with pytest.raises(ValidationError, match="pdns_auth_api_key"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
 
 
 def test_database_defaults_to_sqlite_in_the_data_dir(

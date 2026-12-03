@@ -98,9 +98,15 @@ async def update_user(db: AsyncSession, user: User, data: dict[str, Any]) -> Use
     return user
 
 
-async def reset_password(db: AsyncSession, user: User, new_password: str) -> None:
-    """Set a new password and end every session of the user."""
+async def reset_password(
+    db: AsyncSession, user: User, new_password: str, must_change: bool = False
+) -> None:
+    """Set a new password and end every session of the user.
+
+    ``must_change`` makes the user pick their own password at the next login.
+    """
     user.hashed_password = hash_password(new_password)
+    user.must_change_password = must_change
     revoke_sessions(user)
     db.add(user)
     await db.commit()

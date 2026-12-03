@@ -7,7 +7,7 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -38,7 +38,10 @@ class Settings(BaseSettings):
     # Empty: a SQLite database in data_dir.
     database_url: str = ""
     log_level: str = "INFO"
-    pdns_auth_api_key: SecretStr = SecretStr("change-this-api-key-in-production")
+    # Required: no default secret, the application refuses to start without it.
+    # Checked by a field validator rather than left without default: a missing
+    # field error would print every setting read, secrets included.
+    pdns_auth_api_key: SecretStr = Field(default=SecretStr(""), validate_default=True)
     pdns_auth_api_url: str = "http://pdns:8081"
     # Empty: a random key is generated once and kept in data_dir (see get_settings).
     secret_key: SecretStr = SecretStr("")
@@ -84,6 +87,14 @@ class Settings(BaseSettings):
     rate_limit_login_max_attempts: int = 10
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
+
+    @field_validator("pdns_auth_api_key")
+    @classmethod
+    def _api_key_not_blank(cls, value: SecretStr) -> SecretStr:
+        """Refuse an empty PowerDNS API key, as left by a copied .env.example."""
+        if not value.get_secret_value().strip():
+            raise ValueError("PDNS_AUTH_API_KEY must be set to the api-key of PowerDNS")
+        return value
 
     @model_validator(mode="after")
     def _default_database_url(self) -> Settings:

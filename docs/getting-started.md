@@ -54,7 +54,13 @@ docker compose up -d
 Then open **http://localhost:8080**.
 
 !!! tip "First login"
-    Log in as `admin` using the one-time password printed in the `pdns-ui` container logs on first start (`docker compose logs pdns-ui`), then change it immediately from the profile page.
+    The `admin` account is created without a password: generate one with the command line, then log in with it. The application asks you to choose your own password at the first login.
+
+    ```bash
+    docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password admin
+    ```
+
+    The same command resets a forgotten password (`reset-password <username>`, for a local account). The password is printed on the terminal only, never in the logs.
 
 ## Build from Source
 
