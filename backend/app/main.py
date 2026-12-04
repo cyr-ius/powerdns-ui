@@ -41,10 +41,6 @@ from app.services.auth_service import create_user, get_user_by_username
 from app.utils import resolve_safe_path
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(
-    level=settings.log_level,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
 
 
 @contextmanager

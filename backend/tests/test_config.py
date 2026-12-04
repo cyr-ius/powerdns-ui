@@ -1,6 +1,9 @@
 """Tests of the application settings."""
 
+import os
 import stat
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -120,3 +123,22 @@ def test_sql_logs_never_show_the_values() -> None:
     from app.database import engine
 
     assert engine.sync_engine.hide_parameters
+
+
+def test_startup_warnings_use_the_log_format(tmp_path: Path) -> None:
+    """The warning of the generated SECRET_KEY, logged on import, is already formatted."""
+    env = {
+        "PATH": os.environ["PATH"],
+        "PYTHONPATH": str(Path(app.config.__file__).parents[1]),
+        "DATA_DIR": str(tmp_path),
+        "PDNS_AUTH_API_KEY": "test-api-key",
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.config"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "[WARNING] app.config: SECRET_KEY not configured" in result.stderr

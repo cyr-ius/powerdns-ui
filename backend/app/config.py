@@ -208,10 +208,20 @@ def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
     return generated
 
 
+LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+
 @lru_cache
 def get_settings() -> Settings:
-    """Return the cached settings, with a resolved signing key."""
+    """Return the cached settings, with a resolved signing key.
+
+    Logging is configured here, before the first warning of the startup (the
+    generated signing key), so that every entry point gets the same format.
+    """
     s = Settings()
+    logging.basicConfig(level=s.log_level, format=LOG_FORMAT)
+    # Alembic lists its plugins at INFO on every start
+    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)
     s.secret_key = SecretStr(_resolve_secret_key(s.secret_key.get_secret_value(), s.key_file))
     return s
 
