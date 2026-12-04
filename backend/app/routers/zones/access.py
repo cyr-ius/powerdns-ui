@@ -18,10 +18,9 @@ from app.models.user import User
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_error_detail, pdns_request
+from app.services.zone_access_service import ROLE_LEVELS
 
 SERVER = "/servers/localhost"
-
-ROLE_LEVELS: dict[str, int] = {"viewer": 0, "manager": 1, "admin": 2}
 
 # PowerDNS zone ids keep [A-Za-z0-9.-] and escape any other character as =XX
 # (e.g. "/" as "=2F"). "." and ".." would be read as dot segments of the API URL.
@@ -35,25 +34,6 @@ def check_zone_id(zone_id: str) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Invalid zone id",
         )
-
-
-async def ensure_no_foreign_parent_zone(
-    name: str, account: str, audit: AuditLogger, resource: str
-) -> None:
-    """Refuse a zone nested under a zone of another account.
-
-    PowerDNS answers from the most specific zone: a ``www.example.org.`` zone
-    would take over that name from the owner of ``example.org.``. Only a super
-    administrator may create one; the caller skips this check for them.
-    """
-    fqdn = name.lower().rstrip(".") + "."
-    zones: list[dict[str, Any]] = await pdns_request("GET", f"{SERVER}/zones")
-    for zone in zones:
-        parent = (zone.get("name") or "").lower().rstrip(".") + "."
-        if parent != "." and fqdn.endswith("." + parent) and (zone.get("account") or "") != account:
-            detail = "A parent zone of this name belongs to another account"
-            await audit.failure("create", resource, name, {"detail": detail})
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
 def pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:

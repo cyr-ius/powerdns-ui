@@ -72,6 +72,16 @@ def _call(
             "/api/catalogues/catalog.test./members/member.test.",
             204,
         ),
+        # A read-only member cannot take its zone out of a catalog.
+        (
+            ZoneRole.viewer,
+            None,
+            "DELETE",
+            "/api/catalogues/catalog.test./members/member.test.",
+            403,
+        ),
+        # A zone that is not a producer catalog is not deleted as one.
+        (ZoneRole.admin, None, "DELETE", "/api/catalogues/member.test.", 404),
     ],
 )
 def test_catalog_writes_need_the_account_admin_role(

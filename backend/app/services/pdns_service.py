@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from app.config import settings
+from app.exceptions import PdnsApiError
 
 _API_PREFIX = "/api/v1"
 # The status probe answers the About page: it must not hang on a dead server.
@@ -58,6 +59,13 @@ def pdns_error_detail(exc: httpx.HTTPStatusError) -> str:
     if isinstance(error, str) and error:
         return error
     return f"PowerDNS API error (HTTP {exc.response.status_code})"
+
+
+def pdns_api_error(exc: httpx.HTTPStatusError) -> PdnsApiError:
+    """Turn a failed PowerDNS call into an application error for the client."""
+    if exc.response.status_code == 404:
+        return PdnsApiError(404, "Resource not found")
+    return PdnsApiError(exc.response.status_code, pdns_error_detail(exc))
 
 
 async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:

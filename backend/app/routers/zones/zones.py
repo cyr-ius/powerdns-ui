@@ -12,14 +12,7 @@ from app.dependencies import (
     SessionDep,
 )
 from app.pagination import Page, by_name, number_of, paginate, text_of
-from app.routers.zones.access import (
-    ROLE_LEVELS,
-    SERVER,
-    ZoneAccess,
-    ensure_no_foreign_parent_zone,
-    pdns_error_handler,
-    zone_access,
-)
+from app.routers.zones.access import SERVER, ZoneAccess, pdns_error_handler, zone_access
 from app.schemas.admin import (
     UserBasicResponse,
     ZoneRecordTypesResponse,
@@ -28,6 +21,7 @@ from app.schemas.admin import (
 from app.schemas.pdns import PatchRRsets, Zone, ZoneCreate, ZoneDetail, ZoneUpdate
 from app.services import admin_service, record_type_service
 from app.services.pdns_service import pdns_request
+from app.services.zone_access_service import ROLE_LEVELS, ensure_no_foreign_parent_zone
 
 router = APIRouter()
 
