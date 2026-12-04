@@ -5,7 +5,7 @@
 #   (umask 077 && printf 'POSTGRES_PASSWORD=%s\nPDNS_AUTH_API_KEY=%s\n' \
 #       "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" >> .env)
 #   docker compose up -d --build
-#   docker compose logs pdns-ui | grep -i password   # one-time admin password
+#   docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password  # admin password
 #
 # The UI listens on 127.0.0.1:8080 and the DNS server on 127.0.0.1:1053 (tcp/udp) only:
 #   dig @127.0.0.1 -p 1053 example.org SOA
@@ -57,7 +57,7 @@ services:
       - "${DOCKER_PUBLISH_ADDRESS:-127.0.0.1}:8080:8080"
 
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     restart: unless-stopped
     depends_on:
       db:
@@ -91,7 +91,7 @@ services:
       - no-new-privileges:true
 
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     depends_on:
       pdns-schema:
@@ -118,7 +118,7 @@ services:
   # matches the server version. Root only to write into the new (root-owned) volume.
   pdns-schema:
     <<: *hardening
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     user: root
     entrypoint: ["cp", "/usr/local/share/doc/pdns/schema.pgsql.sql", "/initdb/"]
     volumes:

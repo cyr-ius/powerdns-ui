@@ -1,12 +1,14 @@
 <div class="mb-4">
-  <h2 class="h4 mb-0 fw-bold"><i class="bi bi-envelope me-2 text-primary"></i>{{ "MAIL.TITLE" | translate }}</h2>
-  <p class="text-muted small mb-0">{{ "MAIL.SUBTITLE" | translate }}</p>
+  <h2 class="h4 mb-0 fw-bold">
+    <i class="bi bi-envelope me-2 text-primary"></i>{{ 'MAIL.TITLE' | translate }}
+  </h2>
+  <p class="text-muted small mb-0">{{ 'MAIL.SUBTITLE' | translate }}</p>
 </div>
 
 @if (isLoading()) {
   <div class="text-center py-5">
     <div class="spinner-border text-primary" role="status"></div>
-    <p class="text-muted mt-2 mb-0">{{ "COMMON.LOADING" | translate }}</p>
+    <p class="text-muted mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
   </div>
 } @else {
   <div class="card shadow-sm" style="max-width: 680px">
@@ -14,7 +16,7 @@
       @if (success()) {
         <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-4">
           <i class="bi bi-check-circle-fill"></i>
-          <span>{{ "MAIL.SAVED" | translate }}</span>
+          <span>{{ 'MAIL.SAVED' | translate }}</span>
         </div>
       }
       @if (error()) {
@@ -26,7 +28,7 @@
       @if (testSuccess()) {
         <div class="alert alert-success d-flex align-items-center gap-2 py-2 mb-4">
           <i class="bi bi-send-check"></i>
-          <span>{{ "MAIL.TEST_SENT" | translate: { recipient: testSuccess()! } }}</span>
+          <span>{{ 'MAIL.TEST_SENT' | translate: { recipient: testSuccess()! } }}</span>
         </div>
       }
       @if (testError()) {
@@ -38,7 +40,7 @@
       @if (envLocked().length > 0) {
         <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-4">
           <i class="bi bi-lock-fill"></i>
-          <span>{{ "MAIL.ENV_LOCKED" | translate: { fields: envLocked().join(", ") } }}</span>
+          <span>{{ 'MAIL.ENV_LOCKED' | translate: { fields: envLocked().join(', ') } }}</span>
         </div>
       }
 
@@ -47,10 +49,10 @@
         <div class="d-flex align-items-center justify-content-between p-3 rounded border mb-4">
           <div>
             <div class="fw-semibold">
-              {{ "MAIL.ACTIVATE_AUDIT_EMAIL" | translate }}
+              {{ 'MAIL.ACTIVATE_AUDIT_EMAIL' | translate }}
             </div>
             <div class="text-muted small">
-              {{ "MAIL.ACTIVATE_AUDIT_EMAIL_HELP" | translate }}
+              {{ 'MAIL.ACTIVATE_AUDIT_EMAIL_HELP' | translate }}
             </div>
           </div>
           <div class="form-check form-switch mb-0 ms-3">
@@ -69,7 +71,7 @@
           <div class="row g-3 mb-3">
             <div class="col-8">
               <label class="form-label fw-medium">
-                {{ "MAIL.HOST" | translate }}
+                {{ 'MAIL.HOST' | translate }}
                 <span class="text-danger ms-1">*</span>
               </label>
               <input
@@ -87,7 +89,7 @@
             </div>
             <div class="col-4">
               <label class="form-label fw-medium">
-                {{ "MAIL.PORT" | translate }}
+                {{ 'MAIL.PORT' | translate }}
                 <span class="text-danger ms-1">*</span>
               </label>
               <input type="number" class="form-control" [formField]="smtpForm.port" />
@@ -109,7 +111,7 @@
                 [formField]="smtpForm.use_tls"
                 (change)="onTlsChange()"
               />
-              <label class="form-check-label" for="useTls">{{ "MAIL.USE_TLS" | translate }}</label>
+              <label class="form-check-label" for="useTls">{{ 'MAIL.USE_TLS' | translate }}</label>
             </div>
             <div class="form-check">
               <input
@@ -119,13 +121,15 @@
                 [formField]="smtpForm.use_starttls"
                 (change)="onStarttlsChange()"
               />
-              <label class="form-check-label" for="useStarttls">{{ "MAIL.USE_STARTTLS" | translate }}</label>
+              <label class="form-check-label" for="useStarttls">{{
+                'MAIL.USE_STARTTLS' | translate
+              }}</label>
             </div>
           </div>
 
           <!-- Username -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ "MAIL.USERNAME" | translate }}</label>
+            <label class="form-label fw-medium">{{ 'MAIL.USERNAME' | translate }}</label>
             <input
               type="text"
               class="form-control"
@@ -137,13 +141,14 @@
 
           <!-- Password -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ "MAIL.PASSWORD" | translate }}</label>
+            <label class="form-label fw-medium">{{ 'MAIL.PASSWORD' | translate }}</label>
             <div class="input-group">
               <input
                 [type]="showPassword() ? 'text' : 'password'"
                 class="form-control"
                 [formField]="smtpForm.password"
                 autocomplete="new-password"
+                aria-describedby="smtp-password-help"
               />
               <button
                 class="btn btn-outline-secondary"
@@ -154,11 +159,16 @@
                 <i class="bi" [class]="showPassword() ? 'bi-eye-slash' : 'bi-eye'"></i>
               </button>
             </div>
+            @if (smtpModel().password_set) {
+              <div id="smtp-password-help" class="form-text">
+                {{ 'COMMON.SECRET_STORED' | translate }}
+              </div>
+            }
           </div>
 
           <!-- From email -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ "MAIL.FROM_EMAIL" | translate }}</label>
+            <label class="form-label fw-medium">{{ 'MAIL.FROM_EMAIL' | translate }}</label>
             <input
               type="email"
               class="form-control"
@@ -166,14 +176,14 @@
               placeholder="pdns-ui@example.com"
             />
             <div class="form-text">
-              {{ "MAIL.FROM_EMAIL_HELP" | translate }}
+              {{ 'MAIL.FROM_EMAIL_HELP' | translate }}
             </div>
           </div>
 
           <!-- Recipient email -->
           <div class="mb-4">
             <label class="form-label fw-medium">
-              {{ "MAIL.RECIPIENT_EMAIL" | translate }}
+              {{ 'MAIL.RECIPIENT_EMAIL' | translate }}
               <span class="text-danger ms-1">*</span>
             </label>
             <input
@@ -182,24 +192,30 @@
               [formField]="smtpForm.recipient_email"
               placeholder="admin@example.com"
             />
-            @if (smtpForm.recipient_email().touched() && smtpForm.recipient_email().errors().length) {
+            @if (
+              smtpForm.recipient_email().touched() && smtpForm.recipient_email().errors().length
+            ) {
               <div class="invalid-feedback">
                 {{ smtpForm.recipient_email().errors()[0].message | translate }}
               </div>
             } @else {
               <div class="form-text">
-                {{ "MAIL.RECIPIENT_EMAIL_HELP" | translate }}
+                {{ 'MAIL.RECIPIENT_EMAIL_HELP' | translate }}
               </div>
             }
           </div>
         </fieldset>
 
         <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-primary" [disabled]="smtpForm().pending() || smtpForm().invalid()">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="smtpForm().pending() || smtpForm().invalid()"
+          >
             @if (smtpForm().submitting()) {
               <span class="spinner-border spinner-border-sm me-2" role="status"></span>
             }
-            <i class="bi bi-floppy me-1"></i>{{ "COMMON.SAVE" | translate }}
+            <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
           </button>
 
           <button
@@ -212,7 +228,7 @@
             @if (isTesting()) {
               <span class="spinner-border spinner-border-sm me-2" role="status"></span>
             }
-            <i class="bi bi-send me-1"></i>{{ "MAIL.TEST" | translate }}
+            <i class="bi bi-send me-1"></i>{{ 'MAIL.TEST' | translate }}
           </button>
         </div>
       </form>

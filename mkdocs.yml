@@ -31,8 +31,6 @@ theme:
         icon: material/brightness-4
         name: Switch to system preference
   features:
-    - navigation.instant
-    - navigation.instant.progress
     - navigation.tracking
     - navigation.tabs
     - navigation.tabs.sticky
@@ -48,6 +46,50 @@ theme:
 
 plugins:
   - search
+  # English and French: a French page is the English one with the .fr.md suffix
+  # (index.fr.md); a page without its translation falls back to English.
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_description: Interface web de gestion du serveur PowerDNS Authoritative
+          nav_translations:
+            Home: Accueil
+            Getting Started: Démarrage rapide
+            Configuration: Configuration
+            PowerDNS Configuration: Configuration de PowerDNS
+            Environment Variables: Variables d'environnement
+            OIDC & Mail Connectors: Connecteurs OIDC et e-mail
+            Rate Limiting & Reverse Proxy: Limitation de débit et reverse proxy
+            MariaDB Backend (gmysql): Backend MariaDB (gmysql)
+            Features: Fonctionnalités
+            DNS Zones & Records: Zones et enregistrements DNS
+            DNSSEC: DNSSEC
+            Reverse DNS: DNS inverse
+            Catalog Zones: Zones catalogues
+            Lua Records: Enregistrements Lua
+            DNS Views & Networks: Vues et réseaux DNS
+            TSIG Keys: Clés TSIG
+            Autoprimaries: Autoprimaries
+            ACME Keys & Personal Access Tokens: Clés ACME et jetons d'accès personnels
+            Search & Statistics: Recherche et statistiques
+            Administration: Administration
+            Roles & Permissions: Rôles et permissions
+            User Management: Gestion des utilisateurs
+            Audit Log: Journal d'audit
+            API Reference: Référence de l'API
+            Development: Développement
+            Screenshots & Demos: Captures d'écran et démos
+            License: Licence
   - git-revision-date-localized:
       enable_creation_date: false
       fallback_to_build_date: true

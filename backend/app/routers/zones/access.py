@@ -6,15 +6,18 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import Depends, HTTPException, status
+from fastapi import HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_user
+from app.dependencies import (
+    AuditLoggerDep,
+    CurrentUser,
+    SessionDep,
+)
 from app.models.user import User
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
-from app.services.pdns_service import pdns_request
+from app.services.pdns_service import pdns_error_detail, pdns_request
 
 SERVER = "/servers/localhost"
 
@@ -47,24 +50,17 @@ async def ensure_no_foreign_parent_zone(
     zones: list[dict[str, Any]] = await pdns_request("GET", f"{SERVER}/zones")
     for zone in zones:
         parent = (zone.get("name") or "").lower().rstrip(".") + "."
-        if (
-            parent != "."
-            and fqdn.endswith("." + parent)
-            and (zone.get("account") or "") != account
-        ):
+        if parent != "." and fqdn.endswith("." + parent) and (zone.get("account") or "") != account:
             detail = "A parent zone of this name belongs to another account"
             await audit.failure("create", resource, name, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
 def pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
+    """Turn a PowerDNS error into an HTTP error for the client."""
     if exc.response.status_code == 404:
         return HTTPException(status_code=404, detail="Resource not found")
-    try:
-        detail = exc.response.json().get("error", str(exc))
-    except Exception:
-        detail = str(exc)
-    return HTTPException(status_code=exc.response.status_code, detail=detail)
+    return HTTPException(status_code=exc.response.status_code, detail=pdns_error_detail(exc))
 
 
 @dataclass
@@ -82,6 +78,7 @@ async def _check_zone_access(
     audit: AuditLogger | None,
     action: str,
 ) -> ZoneAccess:
+    """Return the zone and the caller's role on it, or refuse (404 or 403)."""
     check_zone_id(zone_id)
     try:
         zone: dict[str, Any] = await pdns_request("GET", f"{SERVER}/zones/{zone_id}")
@@ -96,9 +93,7 @@ async def _check_zone_access(
     ua = await admin_service.get_user_role_for_account(db, user.id, account)  # type: ignore[arg-type]
     if ua is None:
         if audit:
-            await audit.failure(
-                action, "zone", zone_id, {"detail": "Access denied to this zone"}
-            )
+            await audit.failure(action, "zone", zone_id, {"detail": "Access denied to this zone"})
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied to this zone",
@@ -118,14 +113,13 @@ def zone_access(
 
     async def dependency(
         zone_id: str,
-        current_user: User = Depends(get_current_user),
-        db: AsyncSession = Depends(get_db),
-        audit: AuditLogger = Depends(get_audit_logger),
+        current_user: CurrentUser,
+        db: SessionDep,
+        audit: AuditLoggerDep,
     ) -> ZoneAccess:
+        """Check the role of the current user on the zone of the path."""
         logger = audit if action else None
-        access = await _check_zone_access(
-            zone_id, current_user, db, logger, action or "access"
-        )
+        access = await _check_zone_access(zone_id, current_user, db, logger, action or "access")
         if minimum and ROLE_LEVELS.get(access.role, -1) < ROLE_LEVELS[minimum]:
             if logger:
                 await logger.failure(

@@ -1,3 +1,5 @@
+"""Database engine, session, migrations and default data."""
+
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
@@ -10,7 +12,11 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import settings
 
-engine = create_async_engine(settings.database_url, echo=False)
+# DATABASE_ECHO logs the statements, never their values: some rows hold secrets
+# (SMTP and OIDC connectors), and the hashes of passwords and tokens.
+engine = create_async_engine(
+    settings.database_url, echo=settings.database_echo, hide_parameters=True
+)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 # Import all models so SQLModel.metadata is complete (Alembic autogenerate)
@@ -19,6 +25,7 @@ from app.models import (  # noqa: F401, E402
     acme_key,
     audit_log,
     oidc_settings,
+    rate_limit,
     record_type,
     smtp_settings,
     syslog_settings,
@@ -70,6 +77,7 @@ async def init_db() -> None:
 
 
 async def get_db() -> AsyncGenerator[AsyncSession]:
+    """Yield a session for one request; it is rolled back on error."""
     async with async_session() as session:
         try:
             yield session

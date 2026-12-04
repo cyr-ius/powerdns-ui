@@ -1,5 +1,5 @@
-@import "bootstrap/dist/css/bootstrap.min.css";
-@import "bootstrap-icons/font/bootstrap-icons.min.css";
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.min.css';
 
 /* ══════════════════════════════════════════════════════
    PowerDNS UI · Design System
@@ -8,7 +8,7 @@
 
 /* ─── Light theme ─────────────────────────────────── */
 :root,
-[data-bs-theme="light"] {
+[data-bs-theme='light'] {
   /* Brand accents */
   --pdns-orange: #e66e00;
   --pdns-orange-dk: #cb6100;
@@ -47,7 +47,7 @@
 }
 
 /* ─── Dark theme ──────────────────────────────────── */
-[data-bs-theme="dark"] {
+[data-bs-theme='dark'] {
   --pdns-orange: #f07820;
   --pdns-orange-dk: #f58c3a;
   --pdns-orange-sub: rgba(240, 120, 32, 0.1);
@@ -83,7 +83,7 @@
 /* ─── Typography ──────────────────────────────────── */
 body {
   font-family:
-    "Segoe UI",
+    'Segoe UI',
     system-ui,
     -apple-system,
     sans-serif;
@@ -247,4 +247,12 @@ app-root {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--pdns-text-muted);
+}
+
+/* Backdrop of the modals shown by the components (<div class="modal d-block">). */
+.modal-backdrop-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(var(--bs-black-rgb), 0.5);
+  z-index: 1040;
 }

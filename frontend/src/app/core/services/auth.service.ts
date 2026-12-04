@@ -1,13 +1,15 @@
-import { HttpClient } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
-import { firstValueFrom } from "rxjs";
-import { LogoutResponse, OidcConfig, User } from "../../shared/models/auth.model";
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { LogoutResponse, OidcConfig, User } from '../../shared/models/auth.model';
+import { ThemeService } from './theme.service';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly theme = inject(ThemeService);
 
   // The session JWT lives in an HttpOnly cookie set by the backend and is never
   // accessible to JavaScript. Auth state is derived from the loaded user.
@@ -17,14 +19,17 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this._user());
   readonly currentUser = computed(() => this._user());
   readonly isAdmin = computed(() => this._user()?.is_admin ?? false);
-  readonly isAcmeCreator = computed(() => (this._user()?.is_admin || this._user()?.is_account_admin) ?? false);
+  readonly isAcmeCreator = computed(
+    () => (this._user()?.is_admin || this._user()?.is_account_admin) ?? false
+  );
+  readonly mustChangePassword = computed(() => this._user()?.must_change_password ?? false);
   readonly oidcConfig = computed(() => this._oidcConfig());
   readonly sessionExpired = signal(false);
 
   /** Restore the session on startup from the HttpOnly cookie, if present. */
   async bootstrap(): Promise<void> {
     try {
-      this._user.set(await firstValueFrom(this.http.get<User>("/api/auth/me")));
+      this.setUser(await firstValueFrom(this.http.get<User>('/api/auth/me')));
     } catch {
       this._user.set(null);
     }
@@ -32,21 +37,29 @@ export class AuthService {
 
   async login(username: string, password: string): Promise<void> {
     // The backend sets the auth cookie on this response; we only fetch the user.
-    await firstValueFrom(this.http.post<void>("/api/auth/login", { username, password }));
+    await firstValueFrom(this.http.post<void>('/api/auth/login', { username, password }));
     await this.fetchCurrentUser();
   }
 
   async fetchCurrentUser(): Promise<void> {
-    this._user.set(await firstValueFrom(this.http.get<User>("/api/auth/me")));
+    this.setUser(await firstValueFrom(this.http.get<User>('/api/auth/me')));
+  }
+
+  /** Keep the loaded user and apply the theme they chose. */
+  private setUser(user: User): void {
+    this._user.set(user);
+    this.theme.useTheme(user.theme);
   }
 
   async loadOidcConfig(): Promise<void> {
-    const config = await firstValueFrom(this.http.get<OidcConfig>("/api/auth/config"));
+    const config = await firstValueFrom(this.http.get<OidcConfig>('/api/auth/config'));
     this._oidcConfig.set(config);
   }
 
   async loginWithOidc(): Promise<void> {
-    const resp = await firstValueFrom(this.http.get<{ authorization_url: string }>("/api/auth/oidc/login"));
+    const resp = await firstValueFrom(
+      this.http.get<{ authorization_url: string }>('/api/auth/oidc/login')
+    );
     window.location.href = resp.authorization_url;
   }
 
@@ -59,7 +72,7 @@ export class AuthService {
     this.sessionExpired.set(false);
     let logoutUrl: string | null = null;
     try {
-      const resp = await firstValueFrom(this.http.post<LogoutResponse>("/api/auth/logout", {}));
+      const resp = await firstValueFrom(this.http.post<LogoutResponse>('/api/auth/logout', {}));
       logoutUrl = resp?.logout_url ?? null;
     } catch {
       // Ignore network errors: clearing local state is enough to log out.
@@ -70,6 +83,6 @@ export class AuthService {
       window.location.href = logoutUrl;
       return;
     }
-    await this.router.navigate(["/login"]);
+    await this.router.navigate(['/login']);
   }
 }

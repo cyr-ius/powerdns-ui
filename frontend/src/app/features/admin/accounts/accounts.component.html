@@ -1,12 +1,12 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
     <h2 class="h4 mb-0 fw-bold">
-      <i class="bi bi-folder2-open me-2 text-primary"></i>{{ "ACCOUNTS.TITLE" | translate }}
+      <i class="bi bi-folder2-open me-2 text-primary"></i>{{ 'ACCOUNTS.TITLE' | translate }}
     </h2>
-    <p class="text-muted small mb-0">{{ "ACCOUNTS.SUBTITLE" | translate }}</p>
+    <p class="text-muted small mb-0">{{ 'ACCOUNTS.SUBTITLE' | translate }}</p>
   </div>
   <button class="btn btn-primary" (click)="openCreate()">
-    <i class="bi bi-folder-plus me-1"></i>{{ "ACCOUNTS.NEW_ACCOUNT" | translate }}
+    <i class="bi bi-folder-plus me-1"></i>{{ 'ACCOUNTS.NEW_ACCOUNT' | translate }}
   </button>
 </div>
 
@@ -14,7 +14,9 @@
   <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
     <i class="bi bi-exclamation-triangle-fill"></i>
     <span>{{ error() }}</span>
-    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="load()">{{ "COMMON.RETRY" | translate }}</button>
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="load()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
   </div>
 }
 
@@ -23,29 +25,29 @@
     @if (isLoading()) {
       <div class="text-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
-        <p class="text-muted mt-2 mb-0">{{ "ACCOUNTS.LOADING" | translate }}</p>
+        <p class="text-muted mt-2 mb-0">{{ 'ACCOUNTS.LOADING' | translate }}</p>
       </div>
     } @else if (accounts().length === 0) {
       <div class="text-center py-5">
         <i class="bi bi-folder2-open text-muted" style="font-size: 2.5rem"></i>
-        <p class="text-muted mt-2 mb-0">{{ "ACCOUNTS.NO_ACCOUNTS" | translate }}</p>
-        <p class="text-muted small">{{ "ACCOUNTS.NO_ACCOUNTS_HELP" | translate }}</p>
+        <p class="text-muted mt-2 mb-0">{{ 'ACCOUNTS.NO_ACCOUNTS' | translate }}</p>
+        <p class="text-muted small">{{ 'ACCOUNTS.NO_ACCOUNTS_HELP' | translate }}</p>
       </div>
     } @else {
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ "ACCOUNTS.COL_NAME" | translate }}</th>
-            <th>{{ "ACCOUNTS.COL_DESCRIPTION" | translate }}</th>
-            <th>{{ "ACCOUNTS.COL_USERS" | translate }}</th>
-            <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+            <th>{{ 'ACCOUNTS.COL_NAME' | translate }}</th>
+            <th>{{ 'ACCOUNTS.COL_DESCRIPTION' | translate }}</th>
+            <th>{{ 'ACCOUNTS.COL_USERS' | translate }}</th>
+            <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
           @for (account of accounts(); track account.id) {
             <tr>
               <td class="fw-semibold font-monospace">{{ account.name }}</td>
-              <td class="text-muted small">{{ account.description ?? "—" }}</td>
+              <td class="text-muted small">{{ account.description ?? '—' }}</td>
               <td>
                 <span class="badge bg-primary rounded-pill">{{ account.user_count }}</span>
               </td>
@@ -84,15 +86,20 @@
 
 <!-- Create account modal -->
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="showCreateModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showCreateModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showCreateModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
-            <i class="bi bi-folder-plus me-2 text-primary"></i>{{ "ACCOUNTS.CREATE_TITLE" | translate }}
+            <i class="bi bi-folder-plus me-2 text-primary"></i
+            >{{ 'ACCOUNTS.CREATE_TITLE' | translate }}
           </h5>
-          <button class="btn-close" (click)="showCreateModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showCreateModal.set(false)"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateSubmit()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -102,22 +109,24 @@
             }
             <div class="mb-3">
               <label class="form-label fw-medium"
-                >{{ "COMMON.NAME" | translate }} <span class="text-danger">*</span></label
+                >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
                 type="text"
                 class="form-control"
-                [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
+                [class.is-invalid]="
+                  createForm.name().touched() && createForm.name().errors().length
+                "
                 [formField]="createForm.name"
                 placeholder="ex: customer-a"
               />
-              <div class="form-text">{{ "ACCOUNTS.NAME_HELP" | translate }}</div>
+              <div class="form-text">{{ 'ACCOUNTS.NAME_HELP' | translate }}</div>
               @if (createForm.name().touched() && createForm.name().errors().length) {
                 <div class="invalid-feedback">{{ createForm.name().errors()[0].message }}</div>
               }
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium">{{ "COMMON.DESCRIPTION" | translate }}</label>
+              <label class="form-label fw-medium">{{ 'COMMON.DESCRIPTION' | translate }}</label>
               <input
                 type="text"
                 class="form-control"
@@ -128,7 +137,7 @@
           </div>
           <div class="modal-footer">
             <button class="btn btn-secondary" (click)="showCreateModal.set(false)">
-              {{ "COMMON.CANCEL" | translate }}
+              {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button
               class="btn btn-primary"
@@ -138,7 +147,7 @@
               @if (isCreating()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ "COMMON.CREATE" | translate }}
+              {{ 'COMMON.CREATE' | translate }}
             </button>
           </div>
         </form>
@@ -149,16 +158,20 @@
 
 <!-- Assign zones modal -->
 @if (showZonesModal()) {
-  <div class="modal-backdrop-overlay" (click)="showZonesModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showZonesModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showZonesModal.set(false)">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-globe2 me-2 text-primary"></i>
-            {{ "ACCOUNTS.MANAGE_ZONES_TITLE" | translate: { name: zonesTarget()?.name } }}
+            {{ 'ACCOUNTS.MANAGE_ZONES_TITLE' | translate: { name: zonesTarget()?.name } }}
           </h5>
-          <button class="btn-close" (click)="showZonesModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showZonesModal.set(false)"
+          ></button>
         </div>
         <div class="modal-body">
           @if (zonesError()) {
@@ -169,10 +182,12 @@
               <div class="spinner-border spinner-border-sm text-primary"></div>
             </div>
           } @else {
-            <p class="text-muted small mb-3">{{ "ACCOUNTS.ZONES_HELP" | translate }}</p>
+            <p class="text-muted small mb-3">{{ 'ACCOUNTS.ZONES_HELP' | translate }}</p>
             <div class="list-group list-group-flush" style="max-height: 380px; overflow-y: auto">
               @for (zone of allZones(); track zone.name) {
-                <label class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2">
+                <label
+                  class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2"
+                >
                   <input
                     type="checkbox"
                     class="form-check-input mt-0"
@@ -180,9 +195,13 @@
                     (change)="toggleZone(zone.name)"
                   />
                   <span class="font-monospace small flex-grow-1">{{ zone.name }}</span>
-                  <span class="badge bg-secondary-subtle text-secondary-emphasis small">{{ zone.kind }}</span>
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis small">{{
+                    zone.kind
+                  }}</span>
                   @if (zone.account && zone.account !== zonesTarget()?.name) {
-                    <span class="badge bg-warning-subtle text-warning-emphasis small">{{ zone.account }}</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis small">{{
+                      zone.account
+                    }}</span>
                   }
                 </label>
               }
@@ -191,16 +210,16 @@
         </div>
         <div class="modal-footer">
           <span class="me-auto small text-muted"
-            >{{ selectedZoneNames().size }} {{ "ACCOUNTS.ZONES_SELECTED" | translate }}</span
+            >{{ selectedZoneNames().size }} {{ 'ACCOUNTS.ZONES_SELECTED' | translate }}</span
           >
           <button class="btn btn-secondary" (click)="showZonesModal.set(false)">
-            {{ "COMMON.CANCEL" | translate }}
+            {{ 'COMMON.CANCEL' | translate }}
           </button>
           <button class="btn btn-primary" [disabled]="isSavingZones()" (click)="saveZones()">
             @if (isSavingZones()) {
               <span class="spinner-border spinner-border-sm me-1"></span>
             }
-            {{ "COMMON.SAVE" | translate }}
+            {{ 'COMMON.SAVE' | translate }}
           </button>
         </div>
       </div>
@@ -210,25 +229,31 @@
 
 <!-- Assign users modal -->
 @if (showAssignModal()) {
-  <div class="modal-backdrop-overlay" (click)="showAssignModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showAssignModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showAssignModal.set(false)">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-people me-2 text-primary"></i
-            >{{ "ACCOUNTS.ASSIGN_USERS_TITLE" | translate: { name: assignTarget()?.name } }}
+            >{{ 'ACCOUNTS.ASSIGN_USERS_TITLE' | translate: { name: assignTarget()?.name } }}
           </h5>
-          <button class="btn-close" (click)="showAssignModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showAssignModal.set(false)"
+          ></button>
         </div>
         <div class="modal-body">
           @if (allUsers().length === 0) {
-            <p class="text-muted text-center py-3">{{ "ACCOUNTS.NO_USERS" | translate }}</p>
+            <p class="text-muted text-center py-3">{{ 'ACCOUNTS.NO_USERS' | translate }}</p>
           } @else {
-            <p class="text-muted small mb-3">{{ "ACCOUNTS.ASSIGN_HELP" | translate }}</p>
+            <p class="text-muted small mb-3">{{ 'ACCOUNTS.ASSIGN_HELP' | translate }}</p>
             <div class="list-group">
               @for (user of allUsers(); track user.id) {
-                <label class="list-group-item list-group-item-action d-flex align-items-center gap-3 cursor-pointer">
+                <label
+                  class="list-group-item list-group-item-action d-flex align-items-center gap-3 cursor-pointer"
+                >
                   <input
                     class="form-check-input me-1"
                     type="checkbox"
@@ -237,10 +262,12 @@
                   />
                   <div class="flex-grow-1">
                     <div class="fw-semibold">{{ user.username }}</div>
-                    <div class="text-muted small">{{ user.email ?? ("COMMON.NO_EMAIL" | translate) }}</div>
+                    <div class="text-muted small">
+                      {{ user.email ?? ('COMMON.NO_EMAIL' | translate) }}
+                    </div>
                   </div>
                   <span class="badge" [class]="user.is_oidc ? 'bg-info' : 'bg-secondary'">
-                    {{ user.is_oidc ? "SSO" : "Local" }}
+                    {{ user.is_oidc ? 'SSO' : 'Local' }}
                   </span>
                   @if (user.is_admin) {
                     <span class="badge bg-danger">Admin</span>
@@ -252,13 +279,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" (click)="showAssignModal.set(false)">
-            {{ "COMMON.CANCEL" | translate }}
+            {{ 'COMMON.CANCEL' | translate }}
           </button>
           <button class="btn btn-primary" [disabled]="isSavingAssign()" (click)="saveAssign()">
             @if (isSavingAssign()) {
               <span class="spinner-border spinner-border-sm me-1"></span>
             }
-            {{ "COMMON.SAVE" | translate }}
+            {{ 'COMMON.SAVE' | translate }}
           </button>
         </div>
       </div>
@@ -268,26 +295,32 @@
 
 <!-- Delete confirm modal -->
 @if (deleteTarget()) {
-  <div class="modal-backdrop-overlay" (click)="deleteTarget.set(null)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="deleteTarget.set(null)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="deleteTarget.set(null)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header border-0">
           <h5 class="modal-title text-danger">
-            <i class="bi bi-exclamation-triangle me-2"></i>{{ "COMMON.CONFIRM_DELETE" | translate }}
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ 'COMMON.CONFIRM_DELETE' | translate }}
           </h5>
-          <button class="btn-close" (click)="deleteTarget.set(null)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="deleteTarget.set(null)"
+          ></button>
         </div>
         <div class="modal-body">
-          {{ "ACCOUNTS.DELETE_CONFIRM" | translate: { name: deleteTarget()?.name } }}
+          {{ 'ACCOUNTS.DELETE_CONFIRM' | translate: { name: deleteTarget()?.name } }}
         </div>
         <div class="modal-footer border-0">
-          <button class="btn btn-secondary" (click)="deleteTarget.set(null)">{{ "COMMON.CANCEL" | translate }}</button>
+          <button class="btn btn-secondary" (click)="deleteTarget.set(null)">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
           <button class="btn btn-danger" [disabled]="isDeleting()" (click)="doDelete()">
             @if (isDeleting()) {
               <span class="spinner-border spinner-border-sm me-1"></span>
             }
-            {{ "COMMON.DELETE" | translate }}
+            {{ 'COMMON.DELETE' | translate }}
           </button>
         </div>
       </div>

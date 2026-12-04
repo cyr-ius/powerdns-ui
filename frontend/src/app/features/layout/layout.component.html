@@ -1,7 +1,12 @@
 <!-- ── Top navbar ─────────────────────────────────────────────────────────── -->
 <header class="pdns-topbar">
   <div class="pdns-topbar-start">
-    <button class="pdns-icon-btn pdns-sidebar-toggle" type="button" (click)="toggleSidebar()" title="Menu">
+    <button
+      class="pdns-icon-btn pdns-sidebar-toggle"
+      type="button"
+      (click)="toggleSidebar()"
+      title="Menu"
+    >
       <i class="bi bi-list"></i>
     </button>
     <button
@@ -10,7 +15,10 @@
       [title]="(sidebarCollapsed() ? 'NAV.EXPAND_MENU' : 'NAV.COLLAPSE_MENU') | translate"
       (click)="toggleCollapsed()"
     >
-      <i class="bi" [class]="sidebarCollapsed() ? 'bi-chevron-double-right' : 'bi-chevron-double-left'"></i>
+      <i
+        class="bi"
+        [class]="sidebarCollapsed() ? 'bi-chevron-double-right' : 'bi-chevron-double-left'"
+      ></i>
     </button>
     <a class="pdns-brand" routerLink="/">
       <i class="bi bi-hdd-network"></i>
@@ -18,14 +26,14 @@
     </a>
   </div>
 
-  <form class="pdns-topbar-search" (ngSubmit)="onSearch()">
+  <form class="pdns-topbar-search" role="search" (submit)="$event.preventDefault(); onSearch()">
     <i class="bi bi-search pdns-search-icon"></i>
     <input
       type="search"
       class="pdns-search-input"
       [placeholder]="'NAV.SEARCH_PLACEHOLDER' | translate"
-      [(ngModel)]="searchQuery"
-      name="globalSearch"
+      [formField]="searchForm.query"
+      [attr.aria-label]="'NAV.SEARCH_PLACEHOLDER' | translate"
     />
   </form>
 
@@ -50,7 +58,12 @@
     </button>
 
     @if (auth.currentUser()) {
-      <a routerLink="/profile" class="pdns-user-btn" [title]="auth.currentUser()!.username" (click)="closeSidebar()">
+      <a
+        routerLink="/profile"
+        class="pdns-user-btn"
+        [title]="auth.currentUser()!.username"
+        (click)="closeSidebar()"
+      >
         <span class="pdns-avatar">{{ auth.currentUser()!.username.charAt(0).toUpperCase() }}</span>
         <span class="d-none d-sm-inline">{{ auth.currentUser()!.username }}</span>
         @if (auth.currentUser()!.is_oidc) {
@@ -69,13 +82,13 @@
 <div class="pdns-app-body">
   <!-- Sidebar overlay (mobile) -->
   @if (sidebarOpen()) {
-    <div class="pdns-sidebar-overlay" (click)="closeSidebar()"></div>
+    <div class="pdns-sidebar-overlay" aria-hidden="true" (click)="closeSidebar()"></div>
   }
 
   <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
   <aside class="pdns-sidebar" [class.open]="sidebarOpen()" [class.collapsed]="sidebarCollapsed()">
     <nav class="pdns-sidenav">
-      <p class="pdns-sidenav-label">{{ "NAV.DNS_ZONES" | translate }}</p>
+      <p class="pdns-sidenav-label">{{ 'NAV.DNS_ZONES' | translate }}</p>
 
       <a
         class="pdns-sidenav-link"
@@ -86,7 +99,7 @@
         (click)="closeSidebar()"
       >
         <i class="bi bi-house"></i>
-        <span>{{ "NAV.HOME" | translate }}</span>
+        <span>{{ 'NAV.HOME' | translate }}</span>
       </a>
 
       <a
@@ -98,7 +111,7 @@
         (click)="closeSidebar()"
       >
         <i class="bi bi-globe2"></i>
-        <span>{{ "NAV.DNS_ZONES" | translate }}</span>
+        <span>{{ 'NAV.DNS_ZONES' | translate }}</span>
       </a>
 
       <a
@@ -109,7 +122,7 @@
         (click)="closeSidebar()"
       >
         <i class="bi bi-collection"></i>
-        <span>{{ "NAV.CATALOGUES" | translate }}</span>
+        <span>{{ 'NAV.CATALOGUES' | translate }}</span>
       </a>
 
       <a
@@ -120,11 +133,11 @@
         (click)="closeSidebar()"
       >
         <i class="bi bi-bar-chart-line"></i>
-        <span>{{ "NAV.STATISTICS" | translate }}</span>
+        <span>{{ 'NAV.STATISTICS' | translate }}</span>
       </a>
 
       @if (auth.isAdmin()) {
-        <p class="pdns-sidenav-label mt-3">{{ "NAV.SERVER" | translate }}</p>
+        <p class="pdns-sidenav-label mt-3">{{ 'NAV.SERVER' | translate }}</p>
 
         <a
           class="pdns-sidenav-link"
@@ -134,7 +147,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-key"></i>
-          <span>{{ "NAV.TSIG_KEYS" | translate }}</span>
+          <span>{{ 'NAV.TSIG_KEYS' | translate }}</span>
         </a>
 
         <a
@@ -145,7 +158,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-sliders"></i>
-          <span>{{ "NAV.CONFIGURATION" | translate }}</span>
+          <span>{{ 'NAV.CONFIGURATION' | translate }}</span>
         </a>
 
         <a
@@ -156,7 +169,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-hdd-rack"></i>
-          <span>{{ "NAV.AUTOPRIMARIES" | translate }}</span>
+          <span>{{ 'NAV.AUTOPRIMARIES' | translate }}</span>
         </a>
 
         @if (server.supportsViewsAndNetworks()) {
@@ -168,7 +181,7 @@
             (click)="closeSidebar()"
           >
             <i class="bi bi-eye"></i>
-            <span>{{ "NAV.VIEWS" | translate }}</span>
+            <span>{{ 'NAV.VIEWS' | translate }}</span>
           </a>
 
           <a
@@ -179,12 +192,12 @@
             (click)="closeSidebar()"
           >
             <i class="bi bi-diagram-3"></i>
-            <span>{{ "NAV.NETWORKS" | translate }}</span>
+            <span>{{ 'NAV.NETWORKS' | translate }}</span>
           </a>
         }
 
         <p class="pdns-sidenav-label mt-3">
-          {{ "NAV.ADMINISTRATION" | translate }}
+          {{ 'NAV.ADMINISTRATION' | translate }}
         </p>
 
         <a
@@ -195,7 +208,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-people"></i>
-          <span>{{ "NAV.USERS" | translate }}</span>
+          <span>{{ 'NAV.USERS' | translate }}</span>
         </a>
 
         <a
@@ -206,7 +219,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-folder2-open"></i>
-          <span>{{ "NAV.ACCOUNTS" | translate }}</span>
+          <span>{{ 'NAV.ACCOUNTS' | translate }}</span>
         </a>
 
         <a
@@ -217,7 +230,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-shield-check"></i>
-          <span>{{ "NAV.OIDC" | translate }}</span>
+          <span>{{ 'NAV.OIDC' | translate }}</span>
         </a>
 
         <a
@@ -228,7 +241,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-card-list"></i>
-          <span>{{ "NAV.DNS_TYPES" | translate }}</span>
+          <span>{{ 'NAV.DNS_TYPES' | translate }}</span>
         </a>
 
         <a
@@ -239,7 +252,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-envelope"></i>
-          <span>{{ "NAV.MAIL" | translate }}</span>
+          <span>{{ 'NAV.MAIL' | translate }}</span>
         </a>
 
         <a
@@ -250,7 +263,7 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-journal-text"></i>
-          <span>{{ "NAV.AUDIT_JOURNAL" | translate }}</span>
+          <span>{{ 'NAV.AUDIT_JOURNAL' | translate }}</span>
         </a>
 
         <a
@@ -261,11 +274,11 @@
           (click)="closeSidebar()"
         >
           <i class="bi bi-key"></i>
-          <span>{{ "NAV.ACME_KEYS" | translate }}</span>
+          <span>{{ 'NAV.ACME_KEYS' | translate }}</span>
         </a>
       }
 
-      <p class="pdns-sidenav-label mt-3">{{ "NAV.HELP" | translate }}</p>
+      <p class="pdns-sidenav-label mt-3">{{ 'NAV.HELP' | translate }}</p>
 
       <a
         class="pdns-sidenav-link"
@@ -275,7 +288,7 @@
         (click)="closeSidebar()"
       >
         <i class="bi bi-info-circle"></i>
-        <span>{{ "NAV.ABOUT" | translate }}</span>
+        <span>{{ 'NAV.ABOUT' | translate }}</span>
         @if (appInfo.updateAvailable()) {
           <span class="pdns-update-dot"></span>
         }
@@ -293,23 +306,24 @@
 
 <!-- ── Session expirée ───────────────────────────────────────────────────── -->
 @if (auth.sessionExpired()) {
-  <div class="modal-backdrop-overlay"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true"></div>
+  <div class="modal d-block" tabindex="-1" appModal>
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header border-0 pb-0">
           <h5 class="modal-title">
-            <i class="bi bi-lock-fill me-2 text-warning"></i>{{ "SESSION.EXPIRED_TITLE" | translate }}
+            <i class="bi bi-lock-fill me-2 text-warning"></i
+            >{{ 'SESSION.EXPIRED_TITLE' | translate }}
           </h5>
         </div>
         <div class="modal-body">
           <p class="mb-0 text-muted">
-            {{ "SESSION.EXPIRED_BODY" | translate }}
+            {{ 'SESSION.EXPIRED_BODY' | translate }}
           </p>
         </div>
         <div class="modal-footer border-0 pt-0">
           <button class="btn btn-primary" (click)="logout()">
-            <i class="bi bi-box-arrow-in-right me-1"></i>{{ "SESSION.LOGIN" | translate }}
+            <i class="bi bi-box-arrow-in-right me-1"></i>{{ 'SESSION.LOGIN' | translate }}
           </button>
         </div>
       </div>

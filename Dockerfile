@@ -42,7 +42,7 @@ WORKDIR /app
 
 RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --locked --no-dev --no-install-project
 
 COPY --from=frontend-builder /build/frontend/dist/frontend/browser ./frontend
 
@@ -50,9 +50,10 @@ COPY backend ./backend
 
 # PowerDNS MySQL schema, pinned to a release tag and checked by its digest so
 # the build is reproducible. Keep it in line with the pdns image of the compose:
-# a new tag needs its new digest.
+# a new tag needs its new digest, and docker/pdns_schema.sql (the schema of the
+# script outside the image) its new content; a test checks both match.
 ADD --checksum=sha256:fb4a8408d69c7d25c7bd491cdcc620d6b5195a32e00ca544e0be6fdca53382a4 --chmod=644 \
-    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.5/modules/gmysqlbackend/schema.mysql.sql \
+    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.7/modules/gmysqlbackend/schema.mysql.sql \
     /var/lib/powerdns/schema.sql
 
 RUN chmod 755 /var/lib/powerdns \
@@ -69,8 +70,8 @@ VOLUME [ "/var/lib/powerdns-ui" ]
 
 EXPOSE 8080/tcp
 
-# One worker by default: the rate limiter and the OIDC caches live in the
-# memory of each process. Uvicorn reads WEB_CONCURRENCY as its worker count.
+# One worker by default: the OIDC discovery cache lives in the memory of each
+# process. Uvicorn reads WEB_CONCURRENCY as its worker count.
 ENV WEB_CONCURRENCY=1
 
 # Starts as root only to hand an existing data volume over to powerdns-ui,
@@ -78,4 +79,4 @@ ENV WEB_CONCURRENCY=1
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

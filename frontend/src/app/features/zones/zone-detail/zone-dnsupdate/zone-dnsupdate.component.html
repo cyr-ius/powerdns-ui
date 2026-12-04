@@ -1,9 +1,10 @@
 <div class="card-header py-3 border-bottom">
   <span class="fw-semibold"
-    ><i class="bi bi-pencil-square me-2 text-primary"></i>{{ "ZONE_DETAIL.DNSUPDATE_TITLE" | translate }}</span
+    ><i class="bi bi-pencil-square me-2 text-primary"></i
+    >{{ 'ZONE_DETAIL.DNSUPDATE_TITLE' | translate }}</span
   >
   <div class="text-muted small mt-1">
-    {{ "ZONE_DETAIL.DNSUPDATE_DESC" | translate }}
+    {{ 'ZONE_DETAIL.DNSUPDATE_DESC' | translate }}
   </div>
 </div>
 
@@ -22,7 +23,12 @@
   @if (transferError()) {
     <div class="alert alert-danger mx-3 mt-3 py-2 d-flex align-items-center gap-2">
       <i class="bi bi-exclamation-triangle-fill"></i>{{ transferError() }}
-      <button type="button" class="btn-close btn-sm ms-auto" (click)="transferError.set(null)"></button>
+      <button
+        type="button"
+        class="btn-close btn-sm ms-auto"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+        (click)="transferError.set(null)"
+      ></button>
     </div>
   }
   @if (transferSuccess()) {
@@ -31,15 +37,21 @@
     </div>
   }
 
-  <div class="card-body" [class.opacity-50]="!dnsupdateEnabled()" [attr.inert]="!dnsupdateEnabled() ? '' : null">
+  <div
+    class="card-body"
+    [class.opacity-50]="!dnsupdateEnabled()"
+    [attr.inert]="!dnsupdateEnabled() ? '' : null"
+  >
     <!-- TSIG-ALLOW-DNSUPDATE -->
     <div class="mb-4">
       <label class="form-label fw-medium">
-        {{ "ZONE_DETAIL.TSIG_ALLOW_DNSUPDATE" | translate }}
-        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small">TSIG-ALLOW-DNSUPDATE</span>
+        {{ 'ZONE_DETAIL.TSIG_ALLOW_DNSUPDATE' | translate }}
+        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
+          >TSIG-ALLOW-DNSUPDATE</span
+        >
       </label>
       <div class="form-text mb-2">
-        {{ "ZONE_DETAIL.TSIG_ALLOW_DNSUPDATE_HELP" | translate }}
+        {{ 'ZONE_DETAIL.TSIG_ALLOW_DNSUPDATE_HELP' | translate }}
       </div>
       <div class="d-flex flex-wrap gap-2 mb-2">
         @for (keyId of tsigAllowDnsupdate(); track keyId) {
@@ -48,10 +60,11 @@
             class="badge bg-info-subtle text-info-emphasis fs-6 fw-normal d-flex align-items-center gap-1 px-2 py-1"
           >
             <i class="bi bi-key me-1 small"></i>
-            {{ keyInfoDu ? keyInfoDu.name + " (" + keyInfoDu.algorithm + ")" : keyId }}
+            {{ keyInfoDu ? keyInfoDu.name + ' (' + keyInfoDu.algorithm + ')' : keyId }}
             <button
               type="button"
               class="btn-close btn-close-sm ms-1"
+              [attr.aria-label]="'COMMON.REMOVE' | translate"
               style="font-size: 0.6rem"
               [disabled]="isSubmittingTransfer()"
               (click)="removeMetadataEntry('TSIG-ALLOW-DNSUPDATE', keyId)"
@@ -60,7 +73,9 @@
           </span>
         }
         @if (tsigAllowDnsupdate().length === 0) {
-          <span class="text-muted small fst-italic">{{ "ZONE_DETAIL.NO_TSIG_KEY" | translate }}</span>
+          <span class="text-muted small fst-italic">{{
+            'ZONE_DETAIL.NO_TSIG_KEY' | translate
+          }}</span>
         }
       </div>
       @if (availableTsigForDnsupdate().length > 0) {
@@ -70,7 +85,7 @@
             [value]="newTsigAllowDnsupdate()"
             (change)="newTsigAllowDnsupdate.set($any($event.target).value)"
           >
-            <option value="">{{ "ZONE_DETAIL.CHOOSE_TSIG" | translate }}</option>
+            <option value="">{{ 'ZONE_DETAIL.CHOOSE_TSIG' | translate }}</option>
             @for (k of availableTsigForDnsupdate(); track k.id) {
               <option [value]="k.id">{{ k.name }} ({{ k.algorithm }})</option>
             }
@@ -81,21 +96,28 @@
             [disabled]="isSubmittingTransfer() || !newTsigAllowDnsupdate()"
             (click)="addTsigAllowDnsupdateEntry()"
           >
-            <i class="bi bi-plus-lg"></i> {{ "COMMON.ADD" | translate }}
+            <i class="bi bi-plus-lg"></i> {{ 'COMMON.ADD' | translate }}
           </button>
         </div>
       } @else if (tsigKeys().length === 0) {
-        <div class="alert alert-info py-2 small d-flex align-items-center gap-2" style="max-width: 500px">
+        <div
+          class="alert alert-info py-2 small d-flex align-items-center gap-2"
+          style="max-width: 500px"
+        >
           <i class="bi bi-info-circle-fill"></i>
-          {{ "ZONE_DETAIL.NO_TSIG_AVAILABLE" | translate }}
-          <a routerLink="/tsigkeys" class="ms-1">{{ "ZONE_DETAIL.MANAGE_TSIG" | translate }} →</a>
+          {{ 'ZONE_DETAIL.NO_TSIG_AVAILABLE' | translate }}
+          <a routerLink="/tsigkeys" class="ms-1">{{ 'ZONE_DETAIL.MANAGE_TSIG' | translate }} →</a>
         </div>
       } @else {
-        <div class="text-muted small fst-italic">{{ "ZONE_DETAIL.ALL_TSIG_ASSIGNED" | translate }}</div>
+        <div class="text-muted small fst-italic">
+          {{ 'ZONE_DETAIL.ALL_TSIG_ASSIGNED' | translate }}
+        </div>
       }
       @if (tsigKeys().length > 0) {
         <div class="form-text mt-1">
-          <a routerLink="/tsigkeys"><i class="bi bi-gear me-1"></i>{{ "ZONE_DETAIL.MANAGE_TSIG" | translate }}</a>
+          <a routerLink="/tsigkeys"
+            ><i class="bi bi-gear me-1"></i>{{ 'ZONE_DETAIL.MANAGE_TSIG' | translate }}</a
+          >
         </div>
       }
     </div>
@@ -103,11 +125,13 @@
     <!-- ALLOW-DNSUPDATE-FROM -->
     <div class="mb-4">
       <label class="form-label fw-medium">
-        {{ "ZONE_DETAIL.ALLOW_DNSUPDATE_FROM" | translate }}
-        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small">ALLOW-DNSUPDATE-FROM</span>
+        {{ 'ZONE_DETAIL.ALLOW_DNSUPDATE_FROM' | translate }}
+        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
+          >ALLOW-DNSUPDATE-FROM</span
+        >
       </label>
       <div class="form-text mb-2">
-        {{ "ZONE_DETAIL.ALLOW_DNSUPDATE_FROM_HELP" | translate }}
+        {{ 'ZONE_DETAIL.ALLOW_DNSUPDATE_FROM_HELP' | translate }}
       </div>
       <div class="d-flex flex-wrap gap-2 mb-2">
         @for (ip of allowDnsupdateFrom(); track ip) {
@@ -118,6 +142,7 @@
             <button
               type="button"
               class="btn-close btn-close-sm ms-1"
+              [attr.aria-label]="'COMMON.REMOVE' | translate"
               style="font-size: 0.6rem"
               [disabled]="isSubmittingTransfer()"
               (click)="removeMetadataEntry('ALLOW-DNSUPDATE-FROM', ip)"
@@ -126,7 +151,9 @@
           </span>
         }
         @if (allowDnsupdateFrom().length === 0) {
-          <span class="text-muted small fst-italic">{{ "ZONE_DETAIL.NO_IP_RESTRICTION" | translate }}</span>
+          <span class="text-muted small fst-italic">{{
+            'ZONE_DETAIL.NO_IP_RESTRICTION' | translate
+          }}</span>
         }
       </div>
       <div class="input-group" style="max-width: 420px">
@@ -144,7 +171,7 @@
           [disabled]="isSubmittingTransfer() || !newAllowDnsupdateFrom().trim()"
           (click)="addAllowDnsupdateFromEntry()"
         >
-          <i class="bi bi-plus-lg"></i> {{ "COMMON.ADD" | translate }}
+          <i class="bi bi-plus-lg"></i> {{ 'COMMON.ADD' | translate }}
         </button>
       </div>
     </div>
@@ -152,11 +179,13 @@
     <!-- FORWARD-DNSUPDATE -->
     <div class="mb-4">
       <label class="form-label fw-medium">
-        {{ "ZONE_DETAIL.FORWARD_DNSUPDATE" | translate }}
-        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small">FORWARD-DNSUPDATE</span>
+        {{ 'ZONE_DETAIL.FORWARD_DNSUPDATE' | translate }}
+        <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
+          >FORWARD-DNSUPDATE</span
+        >
       </label>
       <div class="form-text mb-2">
-        {{ "ZONE_DETAIL.FORWARD_DNSUPDATE_HELP" | translate }}
+        {{ 'ZONE_DETAIL.FORWARD_DNSUPDATE_HELP' | translate }}
       </div>
       <div class="input-group" style="max-width: 420px">
         <input
@@ -175,7 +204,7 @@
           @if (isSubmittingTransfer()) {
             <span class="spinner-border spinner-border-sm me-1"></span>
           }
-          <i class="bi bi-floppy me-1"></i>{{ "COMMON.SAVE" | translate }}
+          <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
         </button>
       </div>
     </div>

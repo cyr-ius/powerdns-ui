@@ -1,3 +1,5 @@
+"""Authentication: passwords, session tokens, users and the OIDC flow."""
+
 import base64
 import hashlib
 import hmac
@@ -13,6 +15,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import settings
+from app.exceptions import OidcAccountConflictError, OidcError
 from app.models.user import User
 
 _oidc_discovery_cache: dict[str, Any] | None = None
@@ -27,16 +30,27 @@ OIDC_FLOW_TTL = timedelta(minutes=10)
 
 
 def clear_oidc_cache() -> None:
+    """Forget the cached discovery document and keys of the provider."""
     global _oidc_discovery_cache, _oidc_jwks_cache
     _oidc_discovery_cache = None
     _oidc_jwks_cache = None
 
 
+# bcrypt only hashes the first 72 bytes, and bcrypt >= 5 raises past them.
+BCRYPT_MAX_BYTES = 72
+
+
 def verify_password(plain: str, hashed: str) -> bool:
-    return bcrypt.checkpw(plain.encode(), hashed.encode())
+    """Check a password against its bcrypt hash."""
+    encoded = plain.encode()
+    if len(encoded) > BCRYPT_MAX_BYTES:
+        # No stored password can be that long (see password_meets_policy).
+        return False
+    return bcrypt.checkpw(encoded, hashed.encode())
 
 
 def hash_password(password: str) -> str:
+    """Return the bcrypt hash of a password."""
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
@@ -49,7 +63,7 @@ def create_session_token(user: User) -> str:
         "ver": user.token_version,
         "exp": expire,
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm)
 
 
 def revoke_sessions(user: User) -> None:
@@ -60,14 +74,28 @@ def revoke_sessions(user: User) -> None:
     user.token_version += 1
 
 
+async def revoke_user_sessions(db: AsyncSession, user: User) -> None:
+    """Invalidate every session of the user and save the change."""
+    revoke_sessions(user)
+    db.add(user)
+    await db.commit()
+
+
 async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
+    """Return the user with this name, if any."""
     result = await db.exec(select(User).where(User.username == username))
     return result.first()
 
 
-async def authenticate_user(
-    db: AsyncSession, username: str, password: str
-) -> User | None:
+async def set_theme(db: AsyncSession, user: User, theme: str) -> None:
+    """Remember the interface theme of the user."""
+    user.theme = theme
+    db.add(user)
+    await db.commit()
+
+
+async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
+    """Return the user if the name and password match a local account."""
     user = await get_user_by_username(db, username)
     if not user or not user.hashed_password:
         return None
@@ -83,22 +111,21 @@ async def create_user(
     email: str | None = None,
     is_oidc: bool = False,
     is_admin: bool = False,
+    must_change_password: bool = False,
 ) -> User:
+    """Create a user; an OIDC user has no password."""
     user = User(
         username=username,
         email=email,
         hashed_password=hash_password(password) if password else None,
         is_oidc=is_oidc,
         is_admin=is_admin,
+        must_change_password=must_change_password,
     )
     db.add(user)
     await db.commit()
     await db.refresh(user)
     return user
-
-
-class OidcAccountConflictError(Exception):
-    """Raised when an OIDC identity collides with an existing local account."""
 
 
 async def get_or_create_oidc_user(
@@ -148,14 +175,27 @@ async def get_or_create_oidc_user(
 
 
 def _oidc_cfg(override: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the OIDC settings given by the caller, or none."""
     return override or {}
 
 
+_DISCOVERY_PATH = "/.well-known/openid-configuration"
+
+
+def discovery_document_url(issuer_or_url: str) -> str:
+    """Return the discovery document URL of an issuer, or the URL itself when already one."""
+    url = issuer_or_url.strip()
+    if url.endswith(_DISCOVERY_PATH):
+        return url
+    return url.rstrip("/") + _DISCOVERY_PATH
+
+
 async def _get_oidc_discovery(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Return the discovery document of the provider, cached after the first call."""
     global _oidc_discovery_cache
     if _oidc_discovery_cache is None:
         async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-            resp = await client.get(cfg["discovery_url"])
+            resp = await client.get(discovery_document_url(cfg["discovery_url"]))
             resp.raise_for_status()
             _oidc_discovery_cache = resp.json()
     return _oidc_discovery_cache
@@ -190,7 +230,7 @@ async def start_oidc_flow(
             "cv": code_verifier,
             "exp": datetime.now(UTC) + OIDC_FLOW_TTL,
         },
-        settings.secret_key,
+        settings.secret_key.get_secret_value(),
         algorithm=settings.algorithm,
     )
     params = {
@@ -212,20 +252,20 @@ def validate_oidc_flow(flow_token: str | None, state: str) -> tuple[str, str]:
     Returns the expected nonce and the PKCE code verifier.
     """
     if not flow_token:
-        raise ValueError("Missing OIDC flow cookie")
+        raise OidcError("Missing OIDC flow cookie")
     try:
         payload = jwt.decode(
-            flow_token, settings.secret_key, algorithms=[settings.algorithm]
+            flow_token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm]
         )
     except jwt.PyJWTError as exc:
-        raise ValueError("Invalid or expired OIDC flow cookie") from exc
+        raise OidcError("Invalid or expired OIDC flow cookie") from exc
     expected = payload.get("state")
     if (
         payload.get("sub") != "oidc_flow"
         or not isinstance(expected, str)
         or not hmac.compare_digest(expected.encode(), state.encode())
     ):
-        raise ValueError("OIDC state mismatch")
+        raise OidcError("OIDC state mismatch")
     return payload["nonce"], payload["cv"]
 
 
@@ -245,7 +285,7 @@ async def _get_oidc_signing_key(discovery: dict[str, Any], kid: str | None) -> A
         for key in _oidc_jwks_cache.keys:
             if key.public_key_use != "enc" and (kid is None or key.key_id == kid):
                 return key
-    raise ValueError("Unknown OIDC signing key")
+    raise OidcError("Unknown OIDC signing key")
 
 
 async def verify_oidc_id_token(
@@ -266,15 +306,15 @@ async def verify_oidc_id_token(
             options={"require": ["iss", "sub", "aud", "exp", "iat"]},
         )
     except (jwt.PyJWTError, httpx.HTTPError) as exc:
-        raise ValueError("Invalid OIDC id_token") from exc
+        raise OidcError("Invalid OIDC id_token") from exc
     if isinstance(claims["aud"], list) and len(claims["aud"]) > 1:
         if claims.get("azp") != cfg["client_id"]:
-            raise ValueError("Invalid OIDC id_token authorized party")
+            raise OidcError("Invalid OIDC id_token authorized party")
     token_nonce = claims.get("nonce")
     if not isinstance(token_nonce, str) or not hmac.compare_digest(
         token_nonce.encode(), nonce.encode()
     ):
-        raise ValueError("OIDC nonce mismatch")
+        raise OidcError("OIDC nonce mismatch")
     return claims
 
 
@@ -306,6 +346,7 @@ async def build_oidc_logout_url(
 async def exchange_oidc_code(
     code: str, code_verifier: str, cfg_override: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    """Exchange the authorization code for the tokens (with the PKCE verifier)."""
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     token_endpoint = discovery["token_endpoint"]
@@ -327,6 +368,7 @@ async def exchange_oidc_code(
 async def get_oidc_userinfo(
     access_token: str, cfg_override: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    """Return the claims of the UserInfo endpoint for an access token."""
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     userinfo_endpoint = discovery["userinfo_endpoint"]

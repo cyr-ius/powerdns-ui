@@ -6,7 +6,6 @@ Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 import fcntl
 import logging
 import re
-import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
@@ -16,8 +15,9 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import DATA_DIR, settings
+from app.config import settings
 from app.database import async_session, init_db
+from app.exceptions import AppError, app_error_handler, unexpected_error_handler
 from app.routers import (
     acme,
     acme_keys,
@@ -41,10 +41,6 @@ from app.services.auth_service import create_user, get_user_by_username
 from app.utils import resolve_safe_path
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(
-    level=settings.log_level,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
 
 
 @contextmanager
@@ -55,10 +51,10 @@ def startup_lock() -> Iterator[None]:
     schema and the initial admin account on the first start.
     """
     try:
-        Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
-        lock_file = open(Path(DATA_DIR) / ".startup.lock", "a")
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        lock_file = open(settings.data_dir / ".startup.lock", "a")
     except OSError:
-        logger.warning("Cannot create the startup lock in %s", DATA_DIR)
+        logger.warning("Cannot create the startup lock in %s", settings.data_dir)
         yield
         return
     with lock_file:
@@ -71,6 +67,7 @@ def startup_lock() -> Iterator[None]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize the database and open the PowerDNS client, then close it at shutdown."""
     with startup_lock():
         await _initialize()
     await pdns_service.open_client()
@@ -86,30 +83,21 @@ async def _initialize() -> None:
     async with async_session() as db:
         admin_user = await get_user_by_username(db, settings.admin_username)
         if not admin_user:
-            # The admin password can no longer be supplied via configuration:
-            # always generate a one-time random secret and surface it in the
-            # logs so the operator can log in and change it after first login.
-            password = secrets.token_urlsafe(16)
-            banner = "=" * 72
-            logger.warning(
-                "\n%s\n"
-                " Powerdns UI — initial admin account created (first launch)\n"
-                "   username : %s\n"
-                "   password : %s\n"
-                " This password is shown only once. Store it now.\n"
-                "%s",
-                banner,
-                settings.admin_username,
-                password,
-                banner,
-            )
+            # Created without a password: never generated here, so that it never
+            # reaches the logs. The operator sets it with the CLI, then must
+            # change it at the first login.
             await create_user(
                 db,
                 username=settings.admin_username,
-                password=password,
                 is_admin=True,
+                must_change_password=True,
             )
-            logger.info("Administration account created : %s", settings.admin_username)
+            logger.warning(
+                "Initial admin account %s created without a password. Set one with: "
+                "python -m app.cli reset-password %s",
+                settings.admin_username,
+                settings.admin_username,
+            )
         elif not admin_user.is_admin:
             admin_user.is_admin = True
             db.add(admin_user)
@@ -129,6 +117,11 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
 )
+
+# ── Error handlers ───────────────────────────────────────────────────────────
+app.add_exception_handler(AppError, app_error_handler)
+# Never send a traceback or an exception message to the client.
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 # ── Middleware ───────────────────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)
@@ -167,6 +160,7 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
+    """Serve Swagger UI from the bundled files, when SWAGGER_ENABLED is set."""
     if not settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_swagger_ui_html(

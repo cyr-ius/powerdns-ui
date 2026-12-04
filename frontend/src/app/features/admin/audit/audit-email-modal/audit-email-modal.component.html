@@ -1,0 +1,154 @@
+<div class="modal-backdrop-overlay" aria-hidden="true" (click)="closed.emit()"></div>
+<div class="modal d-block" tabindex="-1" appModal (dismiss)="closed.emit()">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-envelope me-2 text-primary"></i>{{ 'AUDIT.EMAIL_TITLE' | translate }}
+        </h5>
+        <button
+          class="btn-close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="closed.emit()"
+        ></button>
+      </div>
+      <form (submit)="saveEmail(); $event.preventDefault()">
+        <div class="modal-body">
+          @if (emailError()) {
+            <div class="alert alert-danger py-2 small">{{ emailError() }}</div>
+          }
+
+          <div class="form-check form-switch mb-3">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="email_enabled"
+              [formField]="emailForm.enabled"
+            />
+            <label class="form-check-label fw-medium" for="email_enabled">{{
+              'AUDIT.EMAIL_ACTIVATE' | translate
+            }}</label>
+          </div>
+
+          <fieldset [disabled]="!emailModel().enabled" [class.opacity-50]="!emailModel().enabled">
+            <div class="mb-3">
+              <label class="form-label fw-medium">{{ 'AUDIT.EMAIL_RECIPIENT' | translate }}</label>
+              <input
+                type="email"
+                class="form-control"
+                [formField]="emailForm.recipient_email"
+                placeholder="admin@example.com"
+              />
+              @if (
+                emailForm.recipient_email().touched() && emailForm.recipient_email().errors().length
+              ) {
+                <div class="invalid-feedback d-block">
+                  {{ emailForm.recipient_email().errors()[0].message | translate }}
+                </div>
+              }
+            </div>
+
+            <hr class="my-3" />
+
+            <p class="form-label fw-medium mb-2">
+              {{ 'AUDIT.EMAIL_ALERT_FILTERS_TITLE' | translate }}
+            </p>
+            <p class="text-muted small mb-3">
+              {{ 'AUDIT.EMAIL_ALERT_FILTERS_HINT' | translate }}
+            </p>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">{{
+                'AUDIT.FILTER_ACTION' | translate
+              }}</label>
+              <div class="d-flex flex-wrap gap-2">
+                @for (a of alertActions; track a) {
+                  <div class="form-check form-check-inline">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [id]="'alert_action_' + a"
+                      [checked]="isChecked(emailModel().alert_actions, a)"
+                      (change)="toggleFilter('alert_actions', a)"
+                    />
+                    <label class="form-check-label small" [for]="'alert_action_' + a">
+                      {{ actionLabel(a) }}
+                    </label>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">{{
+                'AUDIT.FILTER_RESOURCE' | translate
+              }}</label>
+              <div class="d-flex flex-wrap gap-2">
+                @for (r of alertResources; track r) {
+                  <div class="form-check form-check-inline">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [id]="'alert_resource_' + r"
+                      [checked]="isChecked(emailModel().alert_resources, r)"
+                      (change)="toggleFilter('alert_resources', r)"
+                    />
+                    <label class="form-check-label small" [for]="'alert_resource_' + r">
+                      {{ resourceLabel(r) }}
+                    </label>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">{{
+                'AUDIT.FILTER_STATUS' | translate
+              }}</label>
+              <div class="d-flex flex-wrap gap-2">
+                @for (s of alertStatuses; track s) {
+                  <div class="form-check form-check-inline">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [id]="'alert_status_' + s"
+                      [checked]="isChecked(emailModel().alert_statuses, s)"
+                      (change)="toggleFilter('alert_statuses', s)"
+                    />
+                    <label class="form-check-label small" [for]="'alert_status_' + s">
+                      {{
+                        s === 'success'
+                          ? ('AUDIT.STATUS_SUCCESS' | translate)
+                          : ('AUDIT.STATUS_FAILURE' | translate)
+                      }}
+                    </label>
+                  </div>
+                }
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="alert alert-info py-2 small d-flex align-items-start gap-2 mb-0">
+            <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
+            <span [innerHTML]="'AUDIT.EMAIL_CONFIG_HINT' | translate"></span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="emailForm().pending() || emailForm().invalid()"
+          >
+            @if (emailForm().submitting()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

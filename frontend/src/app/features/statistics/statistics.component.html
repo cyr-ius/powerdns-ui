@@ -2,7 +2,7 @@
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
   <div>
     <h2 class="h4 mb-0 fw-bold">
-      <i class="bi bi-bar-chart-line me-2 text-primary"></i>{{ "STATISTICS.TITLE" | translate }}
+      <i class="bi bi-bar-chart-line me-2 text-primary"></i>{{ 'STATISTICS.TITLE' | translate }}
     </h2>
     @if (serverInfo()) {
       <p class="text-muted small mb-0">
@@ -14,7 +14,9 @@
   </div>
   <div class="d-flex align-items-center gap-2">
     @if (lastRefresh()) {
-      <span class="text-muted small"> <i class="bi bi-clock me-1"></i>{{ lastRefresh() | date: "HH:mm:ss" }} </span>
+      <span class="text-muted small">
+        <i class="bi bi-clock me-1"></i>{{ lastRefresh() | date: 'HH:mm:ss' }}
+      </span>
     }
     <button class="btn btn-sm btn-outline-primary" (click)="loadStats()" [disabled]="isLoading()">
       @if (isLoading()) {
@@ -22,7 +24,7 @@
       } @else {
         <i class="bi bi-arrow-clockwise me-1"></i>
       }
-      {{ "STATISTICS.REFRESH" | translate }}
+      {{ 'STATISTICS.REFRESH' | translate }}
     </button>
   </div>
 </div>
@@ -31,7 +33,7 @@
   <div class="alert alert-danger d-flex align-items-center gap-2">
     <i class="bi bi-exclamation-triangle-fill"></i>{{ error() }}
     <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadStats()">
-      {{ "COMMON.RETRY" | translate }}
+      {{ 'COMMON.RETRY' | translate }}
     </button>
   </div>
 }
@@ -60,7 +62,7 @@
           <div class="card-body p-3">
             <div class="d-flex align-items-center gap-2 mb-1">
               <i class="bi bi-percent text-success"></i>
-              <span class="small text-muted">{{ "STATISTICS.CACHE_HIT_RATE" | translate }}</span>
+              <span class="small text-muted">{{ 'STATISTICS.CACHE_HIT_RATE' | translate }}</span>
             </div>
             <div class="fw-bold fs-5">{{ cacheHitRate() }}%</div>
           </div>
@@ -74,7 +76,7 @@
 <div class="card shadow-sm mb-4">
   <div class="card-header py-3">
     <h6 class="mb-0 fw-bold">
-      <i class="bi bi-trash3 me-2 text-warning"></i>{{ "STATISTICS.FLUSH_TITLE" | translate }}
+      <i class="bi bi-trash3 me-2 text-warning"></i>{{ 'STATISTICS.FLUSH_TITLE' | translate }}
     </h6>
   </div>
   <div class="card-body">
@@ -82,7 +84,8 @@
       <div class="alert alert-success py-2 d-flex align-items-center gap-2 mb-3">
         <i class="bi bi-check-circle-fill"></i>
         <span>{{
-          "STATISTICS.FLUSH_RESULT" | translate: { result: flushResult()!.result, count: flushResult()!.count }
+          'STATISTICS.FLUSH_RESULT'
+            | translate: { result: flushResult()!.result, count: flushResult()!.count }
         }}</span>
       </div>
     }
@@ -91,15 +94,15 @@
     }
     <div class="row g-3 align-items-end">
       <div class="col-md-6">
-        <label class="form-label fw-medium">{{ "STATISTICS.ZONE_DNS" | translate }}</label>
+        <label class="form-label fw-medium">{{ 'STATISTICS.ZONE_DNS' | translate }}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-globe2"></i></span>
           <select class="form-select" [formField]="flushForm.zone">
             <option value="">
               @if (zonesLoading()) {
-                {{ "COMMON.LOADING" | translate }}
+                {{ 'COMMON.LOADING' | translate }}
               } @else {
-                {{ "STATISTICS.SELECT_ZONE" | translate }}
+                {{ 'STATISTICS.SELECT_ZONE' | translate }}
               }
             </option>
             @for (group of zonesByAccount(); track group.account) {
@@ -123,7 +126,7 @@
           } @else {
             <i class="bi bi-trash3 me-1"></i>
           }
-          {{ "STATISTICS.CLEAR_CACHE" | translate }}
+          {{ 'STATISTICS.CLEAR_CACHE' | translate }}
         </button>
       </div>
     </div>
@@ -134,7 +137,7 @@
 <div class="card shadow-sm">
   <div class="card-header d-flex align-items-center justify-content-between py-3">
     <h6 class="mb-0 fw-bold">
-      <i class="bi bi-table me-2"></i>{{ "STATISTICS.ALL_STATS" | translate }}
+      <i class="bi bi-table me-2"></i>{{ 'STATISTICS.ALL_STATS' | translate }}
       <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">
         {{ filteredStats().length }}
       </span>
@@ -155,15 +158,15 @@
   @if (isLoading()) {
     <div class="text-center py-5">
       <div class="spinner-border text-primary" role="status"></div>
-      <p class="text-muted mt-2">{{ "STATISTICS.LOADING" | translate }}</p>
+      <p class="text-muted mt-2">{{ 'STATISTICS.LOADING' | translate }}</p>
     </div>
   } @else {
     <div class="table-responsive">
       <table class="table table-hover table-sm align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th style="width: 50%">{{ "STATISTICS.COL_STATISTIC" | translate }}</th>
-            <th>{{ "STATISTICS.COL_VALUE" | translate }}</th>
+            <th style="width: 50%">{{ 'STATISTICS.COL_STATISTIC' | translate }}</th>
+            <th>{{ 'STATISTICS.COL_VALUE' | translate }}</th>
           </tr>
         </thead>
         <tbody>

@@ -24,11 +24,15 @@
     "PREVIOUS": "Previous",
     "NEXT": "Next",
     "CLOSE": "Close",
+    "REMOVE": "Remove",
     "BACK": "Back",
     "NO_EMAIL": "No email",
     "SEARCH": "Search",
     "SHOW": "Show",
-    "HIDE": "Hide"
+    "HIDE": "Hide",
+    "SECRET_STORED": "A secret is stored and never displayed. Leave empty to keep it.",
+    "PAGINATION": "Pagination",
+    "PAGE_RANGE": "{{ from }}–{{ to }} of {{ total }}"
   },
   "NAV": {
     "PERSONAL": "My Space",
@@ -534,6 +538,7 @@
     "APPEARANCE_TITLE": "Appearance",
     "APPEARANCE_HELP": "Choose the theme for the interface.",
     "CHANGE_PASSWORD_TITLE": "Change Password",
+    "MUST_CHANGE_PASSWORD": "You must choose your own password before using the application.",
     "PASSWORD_CHANGED": "Password changed successfully.",
     "CURRENT_PASSWORD": "Current Password",
     "NEW_PASSWORD": "New Password",
@@ -648,6 +653,8 @@
     "COL_PREFIX": "Prefix",
     "COL_CREATED": "Created",
     "COL_EXPIRES": "Expires",
+    "COL_LAST_USED": "Last used",
+    "NEVER_USED": "Never used",
     "COMMENT": "Comment",
     "COMMENT_OPTIONAL": "— optional",
     "COMMENT_PLACEHOLDER": "Short description of this token's purpose…",
@@ -740,6 +747,13 @@
     "NO_ACTIVITY": "No recorded activity.",
     "ACTIVITY_ADMIN_ONLY": "The audit journal is reserved for administrators."
   },
+  "BACKEND_UNAVAILABLE": {
+    "TITLE": "Backend unavailable",
+    "MESSAGE": "The PowerDNS UI server does not answer. It may be starting or restarting.",
+    "RETRY": "Retry now",
+    "RETRYING": "Connecting to the server…",
+    "NEXT_RETRY": "Next attempt in {{seconds}} s"
+  },
   "ABOUT": {
     "TITLE": "About",
     "SUBTITLE": "Version, service status and project resources",
@@ -765,10 +779,13 @@
     "REPOSITORY": "Repository",
     "OPEN_ISSUE": "Open an issue",
     "SWAGGER": "Swagger UI",
+    "DOCUMENTATION": "Documentation",
+    "UPDATE_CHECK_DISABLED": "Update check disabled",
     "SWAGGER_DISABLED": "Swagger is disabled on this instance"
   },
   "PASSWORD_POLICY": {
     "MIN_LENGTH": "At least {{ count }} characters",
+    "MAX_BYTES": "At most {{ count }} bytes (an accented letter or an emoji counts for several)",
     "LOWERCASE": "A lowercase letter",
     "UPPERCASE": "An uppercase letter",
     "DIGIT": "A digit",

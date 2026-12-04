@@ -1,3 +1,5 @@
+"""Tests of the zone routes."""
+
 import secrets
 
 import httpx
@@ -27,6 +29,7 @@ from tests.conftest import add_member
     ],
 )
 def test_check_zone_id(zone_id: str, valid: bool) -> None:
+    """Zone ids that would change the PowerDNS API path are refused."""
     if valid:
         check_zone_id(zone_id)
     else:
@@ -36,6 +39,7 @@ def test_check_zone_id(zone_id: str, valid: bool) -> None:
 
 
 def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A zone file over the size limit is refused before parsing."""
     calls: list[str] = []
 
     def pdns(request: httpx.Request) -> httpx.Response:
@@ -50,9 +54,7 @@ def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
             files = {"file": ("example.org.zone", b"x" * 17, "text/plain")}
             response = client.post("/api/zones/example.org./import", files=files)
@@ -101,6 +103,7 @@ def test_patch_rrsets_enforces_the_allowed_record_types(
     rrsets: list[dict[str, object]],
     status_code: int,
 ) -> None:
+    """Outside the allowed record types, only deletions are accepted."""
     account = f"rr-{secrets.token_hex(4)}"
     calls: list[str] = []
 
@@ -126,13 +129,9 @@ def test_patch_rrsets_enforces_the_allowed_record_types(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            response = client.patch(
-                "/api/zones/rr.test./rrsets", json={"rrsets": rrsets}
-            )
+            response = client.patch("/api/zones/rr.test./rrsets", json={"rrsets": rrsets})
     finally:
         app.dependency_overrides.clear()
 
@@ -156,15 +155,14 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
     parent_account: str | None,
     status_code: int,
 ) -> None:
+    """Only a super admin may create a zone above a zone of another account."""
     account = f"nest-{secrets.token_hex(4)}"
     created: list[str] = []
 
     def pdns(request: httpx.Request) -> httpx.Response:
         if request.method == "POST":
             created.append(request.url.path)
-            return httpx.Response(
-                201, json={"id": name, "name": name, "kind": "Native"}
-            )
+            return httpx.Response(201, json={"id": name, "name": name, "kind": "Native"})
         return httpx.Response(
             200,
             json=[
@@ -184,13 +182,9 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            response = client.post(
-                "/api/zones", json={"name": name, "account": account}
-            )
+            response = client.post("/api/zones", json={"name": name, "account": account})
     finally:
         app.dependency_overrides.clear()
 

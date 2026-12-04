@@ -1,3 +1,5 @@
+"""Audit log."""
+
 from datetime import UTC, datetime
 
 from sqlalchemy import Text
@@ -5,6 +7,8 @@ from sqlmodel import Field, SQLModel
 
 
 class AuditLog(SQLModel, table=True):
+    """One action recorded in the audit log."""
+
     __tablename__ = "auditlog"
 
     id: int | None = Field(default=None, primary_key=True)

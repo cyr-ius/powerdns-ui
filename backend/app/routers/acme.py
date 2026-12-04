@@ -18,7 +18,7 @@ certbot credentials file:
 """
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Security
@@ -27,11 +27,11 @@ from fastapi.security import APIKeyHeader
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.client_ip import get_client_ip
-from app.database import get_db
+from app.dependencies import SessionDep
 from app.models.acme_key import AcmeApiKey
 from app.services import acme_service, admin_service
 from app.services.audit_service import AuditLogger
-from app.services.pdns_service import pdns_request, pdns_request_root
+from app.services.pdns_service import pdns_error_detail, pdns_request, pdns_request_root
 
 router = APIRouter(prefix="/api/v1", tags=["acme-pdns-compat"])
 router_api = APIRouter(prefix="/api", tags=["acme-pdns-compat"])
@@ -47,9 +47,10 @@ _LOGGER.debug("ACME PDNS compatibility router initialized")
 
 
 async def _get_acme_key(
-    raw_key: str = Security(_API_KEY_HEADER),
-    db: AsyncSession = Depends(get_db),
+    raw_key: Annotated[str, Security(_API_KEY_HEADER)],
+    db: SessionDep,
 ) -> AcmeApiKey:
+    """Return the ACME key of the X-API-Key header, or 401."""
     key = await acme_service.verify_key(db, raw_key)
     if key is None or key.key_type != "acme":
         raise HTTPException(status_code=401, detail="Invalid ACME API key")
@@ -62,6 +63,7 @@ async def _check_zone_allowed(
     audit: AuditLogger,
     action: str,
 ) -> None:
+    """Refuse (403, audited) a zone that is not one of the key's zones."""
     allowed = acme_service._decode_zones(key)
     normalised = zone_id.rstrip(".") + "."
     if normalised not in [z.rstrip(".") + "." for z in allowed]:
@@ -100,6 +102,7 @@ def _normalize_acme_body(body: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _resolve_username(db: AsyncSession, key: AcmeApiKey) -> str:
+    """Return the name recorded in the audit log for an ACME key."""
     if key.user_id is None:
         return "acme-key"
     user = await admin_service.get_user_by_id(db, key.user_id)
@@ -108,13 +111,14 @@ async def _resolve_username(db: AsyncSession, key: AcmeApiKey) -> str:
 
 @router_api.get("")
 async def get_api_versions(
-    key: AcmeApiKey = Depends(_get_acme_key),
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Return the API versions, as PowerDNS does (ACME clients probe it)."""
     try:
         data = await pdns_request_root("/api")
     except httpx.HTTPStatusError as exc:
         raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
     return JSONResponse(content=data)
 
@@ -123,27 +127,24 @@ async def get_api_versions(
 async def list_zones(
     server_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """List the zones of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     allowed = acme_service._decode_zones(key)
     try:
-        zones: list[dict[str, Any]] = await pdns_request(
-            "GET", f"/servers/{server_id}/zones"
-        )
+        zones: list[dict[str, Any]] = await pdns_request("GET", f"/servers/{server_id}/zones")
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "list", "acme_zone", details={"acme_key": key.name, "detail": str(exc)}
+            "list", "acme_zone", details={"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
         raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
     normalised_allowed = {z.rstrip(".") + "." for z in allowed}
-    filtered = [
-        z for z in zones if z.get("name", "").rstrip(".") + "." in normalised_allowed
-    ]
+    filtered = [z for z in zones if z.get("name", "").rstrip(".") + "." in normalised_allowed]
     await audit.success("list", "acme_zone", details={"acme_key": key.name})
     return JSONResponse(content=filtered)
 
@@ -153,9 +154,10 @@ async def notify_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Send a NOTIFY for a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "notify")
@@ -163,10 +165,10 @@ async def notify_zone(
         data = await pdns_request("PUT", f"/servers/{server_id}/zones/{zone_id}/notify")
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "notify", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "notify", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
         raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
     await audit.success("notify", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
@@ -177,9 +179,10 @@ async def get_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> JSONResponse:
+    """Return a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "read")
@@ -187,10 +190,10 @@ async def get_zone(
         data = await pdns_request("GET", f"/servers/{server_id}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "read", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "read", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
         raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
     await audit.success("read", "acme_zone", zone_id, {"acme_key": key.name})
     return JSONResponse(content=data)
@@ -201,9 +204,10 @@ async def patch_zone(
     server_id: str,
     zone_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    key: AcmeApiKey = Depends(_get_acme_key),
+    db: SessionDep,
+    key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
 ) -> None:
+    """Change the TXT records of a zone of the ACME key."""
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "update")
@@ -216,9 +220,7 @@ async def patch_zone(
                 zone_id,
                 {
                     "acme_key": key.name,
-                    "detail": (
-                        "Only TXT record modifications are allowed via ACME endpoint"
-                    ),
+                    "detail": ("Only TXT record modifications are allowed via ACME endpoint"),
                 },
             )
             raise HTTPException(
@@ -232,9 +234,7 @@ async def patch_zone(
                 zone_id,
                 {
                     "acme_key": key.name,
-                    "detail": (
-                        "Only _acme-challenge records can be modified via ACME endpoint"
-                    ),
+                    "detail": ("Only _acme-challenge records can be modified via ACME endpoint"),
                 },
             )
             raise HTTPException(
@@ -249,17 +249,13 @@ async def patch_zone(
             server_id,
             clean_body,
         )
-        await pdns_request(
-            "PATCH", f"/servers/{server_id}/zones/{zone_id}", json=clean_body
-        )
+        await pdns_request("PATCH", f"/servers/{server_id}/zones/{zone_id}", json=clean_body)
     except httpx.HTTPStatusError as exc:
         await audit.failure(
-            "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": str(exc)}
+            "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": pdns_error_detail(exc)}
         )
         raise HTTPException(
-            status_code=exc.response.status_code, detail=str(exc)
+            status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
     records = [r.get("name") for r in body.get("rrsets", [])]
-    await audit.success(
-        "update", "acme_zone", zone_id, {"acme_key": key.name, "records": records}
-    )
+    await audit.success("update", "acme_zone", zone_id, {"acme_key": key.name, "records": records})

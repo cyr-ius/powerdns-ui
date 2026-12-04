@@ -1,16 +1,17 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { AdminService } from "../../../core/services/admin.service";
-import { PdnsService } from "../../../core/services/pdns.service";
-import { Account, AdminUser } from "../../../shared/models/admin.model";
-import { Zone } from "../../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { AdminService } from '../../../core/services/admin.service';
+import { PdnsService } from '../../../core/services/pdns.service';
+import { Account, AdminUser } from '../../../shared/models/admin.model';
+import { Zone } from '../../../shared/models/pdns.model';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ModalDirective } from '../../../shared/directives/modal.directive';
 
 @Component({
-  selector: "app-admin-accounts",
-  imports: [FormField, TranslatePipe],
-  templateUrl: "./accounts.component.html",
-  styleUrl: "./accounts.component.css",
+  selector: 'app-admin-accounts',
+  imports: [ModalDirective, FormField, TranslatePipe],
+  templateUrl: './accounts.component.html',
+  styleUrl: './accounts.component.css',
 })
 export class AdminAccountsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
@@ -25,9 +26,9 @@ export class AdminAccountsComponent implements OnInit {
   readonly showCreateModal = signal(false);
   readonly isCreating = signal(false);
   readonly createError = signal<string | null>(null);
-  readonly createModel = signal({ name: "", description: "" });
-  readonly createForm = form(this.createModel, (s) => {
-    required(s.name, { message: "Nom requis" });
+  readonly createModel = signal({ name: '', description: '' });
+  readonly createForm = form(this.createModel, s => {
+    required(s.name, { message: 'Nom requis' });
   });
 
   // Assign users modal
@@ -58,18 +59,21 @@ export class AdminAccountsComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
     try {
-      const [accounts, users] = await Promise.all([this.adminService.listAccounts(), this.adminService.listUsers()]);
+      const [accounts, users] = await Promise.all([
+        this.adminService.listAccounts(),
+        this.adminService.listUsers(),
+      ]);
       this.accounts.set(accounts);
       this.allUsers.set(users);
     } catch {
-      this.error.set("Unable to load data.");
+      this.error.set('Unable to load data.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
   openCreate(): void {
-    this.createModel.set({ name: "", description: "" });
+    this.createModel.set({ name: '', description: '' });
     this.createError.set(null);
     this.showCreateModal.set(true);
   }
@@ -85,7 +89,7 @@ export class AdminAccountsComponent implements OnInit {
         await this.load();
       } catch (err: unknown) {
         const detail = (err as { error?: { detail?: string } })?.error?.detail;
-        this.createError.set(detail ?? "Error occurred while creating the account");
+        this.createError.set(detail ?? 'Error occurred while creating the account');
       } finally {
         this.isCreating.set(false);
       }
@@ -97,15 +101,15 @@ export class AdminAccountsComponent implements OnInit {
     const accountName = account.name;
     const current = new Set(
       this.allUsers()
-        .filter((u) => u.accounts.includes(accountName))
-        .map((u) => u.id),
+        .filter(u => u.accounts.includes(accountName))
+        .map(u => u.id)
     );
     this.selectedUserIds.set(current);
     this.showAssignModal.set(true);
   }
 
   toggleUser(userId: number): void {
-    this.selectedUserIds.update((set) => {
+    this.selectedUserIds.update(set => {
       const next = new Set(set);
       next.has(userId) ? next.delete(userId) : next.add(userId);
       return next;
@@ -125,7 +129,7 @@ export class AdminAccountsComponent implements OnInit {
       this.showAssignModal.set(false);
       await this.load();
     } catch {
-      this.error.set("Error occurred while assigning users to the account.");
+      this.error.set('Error occurred while assigning users to the account.');
       this.showAssignModal.set(false);
     } finally {
       this.isSavingAssign.set(false);
@@ -140,20 +144,18 @@ export class AdminAccountsComponent implements OnInit {
     try {
       const zones = await this.pdns.getZones();
       this.allZones.set(zones);
-      const current = new Set(
-        zones.filter((z) => z.account === account.name).map((z) => z.name),
-      );
+      const current = new Set(zones.filter(z => z.account === account.name).map(z => z.name));
       this.originalZoneNames.set(current);
       this.selectedZoneNames.set(new Set(current));
     } catch {
-      this.zonesError.set("Unable to load zones.");
+      this.zonesError.set('Unable to load zones.');
     } finally {
       this.isLoadingZones.set(false);
     }
   }
 
   toggleZone(zoneName: string): void {
-    this.selectedZoneNames.update((set) => {
+    this.selectedZoneNames.update(set => {
       const next = new Set(set);
       next.has(zoneName) ? next.delete(zoneName) : next.add(zoneName);
       return next;
@@ -168,25 +170,25 @@ export class AdminAccountsComponent implements OnInit {
     try {
       const original = this.originalZoneNames();
       const selected = this.selectedZoneNames();
-      const toAdd = [...selected].filter((n) => !original.has(n));
-      const toRemove = [...original].filter((n) => !selected.has(n));
-      const zoneMap = new Map(this.allZones().map((z) => [z.name, z]));
+      const toAdd = [...selected].filter(n => !original.has(n));
+      const toRemove = [...original].filter(n => !selected.has(n));
+      const zoneMap = new Map(this.allZones().map(z => [z.name, z]));
       await Promise.all([
-        ...toAdd.map((name) => {
+        ...toAdd.map(name => {
           const z = zoneMap.get(name)!;
           return this.pdns.updateZone(name, { name: z.name, kind: z.kind, account: account.name });
         }),
-        ...toRemove.map((name) => {
+        ...toRemove.map(name => {
           const z = zoneMap.get(name)!;
           // Detach with an empty string, not null: the backend drops null
           // fields (exclude_none), so null would never reach PowerDNS.
-          return this.pdns.updateZone(name, { name: z.name, kind: z.kind, account: "" });
+          return this.pdns.updateZone(name, { name: z.name, kind: z.kind, account: '' });
         }),
       ]);
       this.showZonesModal.set(false);
       await this.load();
     } catch {
-      this.zonesError.set("Error occurred while saving zones.");
+      this.zonesError.set('Error occurred while saving zones.');
     } finally {
       this.isSavingZones.set(false);
     }
@@ -206,7 +208,7 @@ export class AdminAccountsComponent implements OnInit {
       await this.load();
     } catch (err: unknown) {
       const detail = (err as { error?: { detail?: string } })?.error?.detail;
-      this.error.set(detail ?? "Error occurred while deleting the account");
+      this.error.set(detail ?? 'Error occurred while deleting the account');
       this.deleteTarget.set(null);
     } finally {
       this.isDeleting.set(false);

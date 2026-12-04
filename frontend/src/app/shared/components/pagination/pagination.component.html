@@ -1,0 +1,36 @@
+@if (total() > pageSize()) {
+  <nav
+    class="d-flex flex-wrap align-items-center justify-content-between gap-2"
+    [attr.aria-label]="'COMMON.PAGINATION' | translate"
+  >
+    <span class="small text-body-secondary" aria-live="polite" data-testid="pagination-range">
+      {{ 'COMMON.PAGE_RANGE' | translate: { from: from(), to: to(), total: total() } }}
+    </span>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item" [class.disabled]="!hasPrevious()">
+        <button
+          type="button"
+          class="page-link"
+          [disabled]="!hasPrevious()"
+          (click)="previous()"
+          data-testid="pagination-previous"
+        >
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          {{ 'COMMON.PREVIOUS' | translate }}
+        </button>
+      </li>
+      <li class="page-item" [class.disabled]="!hasNext()">
+        <button
+          type="button"
+          class="page-link"
+          [disabled]="!hasNext()"
+          (click)="next()"
+          data-testid="pagination-next"
+        >
+          {{ 'COMMON.NEXT' | translate }}
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
+  </nav>
+}

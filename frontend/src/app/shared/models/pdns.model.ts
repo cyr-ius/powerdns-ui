@@ -1,4 +1,4 @@
-export type ZoneRole = "admin" | "manager" | "viewer";
+export type ZoneRole = 'admin' | 'manager' | 'viewer';
 
 export interface ZoneMember {
   user_id: number;
@@ -23,6 +23,19 @@ export interface RRset {
   ttl: number;
   records: DnsRecord[];
   comments: unknown[];
+}
+
+/** One page of a server-side list, and the number of matching items. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+/** Page asked to a paginated list: offset and limit, and a filter on the name. */
+export interface PageQuery {
+  offset: number;
+  limit: number;
+  q?: string;
 }
 
 export interface Zone {
@@ -59,7 +72,7 @@ export interface ZoneUpdate {
 }
 
 interface RRsetChange {
-  changetype: "REPLACE" | "DELETE" | "EXTEND" | "PRUNE";
+  changetype: 'REPLACE' | 'DELETE' | 'EXTEND' | 'PRUNE';
   name: string;
   type: string;
   ttl?: number;
@@ -124,7 +137,7 @@ export interface TsigKeyCreate {
 
 export interface SearchResult {
   name: string;
-  object_type: "zone" | "record" | "comment";
+  object_type: 'zone' | 'record' | 'comment';
   zone_id?: string;
   zone?: string;
   type?: string;
@@ -187,7 +200,53 @@ export interface Network {
 
 // ── Views ─────────────────────────────────────────────────────────────────────
 
-export interface ViewDetail {
+/** A view and the number of zones it serves. */
+export interface ViewSummary {
   name: string;
-  zones: string[];
+  zoneCount: number;
+}
+
+// ── Zone checks ──────────────────────────────────────────────────────────────
+
+interface SoaNsResult {
+  ns: string;
+  ip: string | null;
+  serial: number | null;
+  status: 'synced' | 'outdated' | 'ahead' | 'error';
+  error: string | null;
+}
+
+export interface SoaCheckResult {
+  zone: string;
+  authoritative_serial: number | null;
+  nameservers: SoaNsResult[];
+}
+
+type EmailCheckStatus = 'ok' | 'warning' | 'error' | 'missing' | 'revoked' | 'invalid';
+
+interface SpfResult {
+  status: EmailCheckStatus;
+  record: string | null;
+  details: string;
+}
+
+interface DmarcResult {
+  status: EmailCheckStatus;
+  record: string | null;
+  policy: 'none' | 'quarantine' | 'reject' | null;
+  details: string;
+}
+
+interface DkimSelectorResult {
+  selector: string;
+  status: EmailCheckStatus;
+  record: string;
+  details: string;
+}
+
+export interface EmailCheckResult {
+  zone: string;
+  spf: SpfResult;
+  dmarc: DmarcResult;
+  dkim: DkimSelectorResult[];
 }

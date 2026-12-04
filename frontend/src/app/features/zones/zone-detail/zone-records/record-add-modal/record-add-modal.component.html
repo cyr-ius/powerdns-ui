@@ -1,0 +1,113 @@
+<div class="modal-backdrop-overlay" aria-hidden="true" (click)="closed.emit()"></div>
+<div class="modal d-block" tabindex="-1" appModal (dismiss)="closed.emit()">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-plus-circle me-2 text-primary"></i
+          >{{ 'ZONE_DETAIL.ADD_RECORD_TITLE' | translate }}
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="closed.emit()"
+        ></button>
+      </div>
+      <form (submit)="$event.preventDefault(); onAddRecord()">
+        <button type="submit" class="d-none" aria-hidden="true"></button>
+        <div class="modal-body">
+          @if (recordError()) {
+            <div class="alert alert-danger py-2 small">
+              {{ recordError() }}
+            </div>
+          }
+          <div class="mb-3">
+            <label class="form-label fw-medium"
+              >{{ 'ZONE_DETAIL.NAME_FQDN' | translate }} <span class="text-danger">*</span></label
+            >
+            <input
+              #nameInput
+              type="text"
+              class="form-control font-monospace"
+              [class.is-invalid]="recordForm.name().touched() && recordForm.name().errors().length"
+              placeholder="www.example.com."
+              [formField]="recordForm.name"
+            />
+            @if (recordForm.name().touched() && recordForm.name().errors().length) {
+              <div class="invalid-feedback">
+                {{ recordForm.name().errors()[0].message }}
+              </div>
+            }
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-medium">{{ 'COMMON.TYPE' | translate }}</label>
+              <select class="form-select" [formField]="recordForm.type">
+                @for (t of dnsTypes(); track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-medium">{{ 'ZONE_DETAIL.TTL' | translate }}</label>
+              <input type="number" class="form-control" [formField]="recordForm.ttl" />
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-medium"
+              >{{ 'ZONE_DETAIL.CONTENT' | translate }} <span class="text-danger">*</span></label
+            >
+            <input
+              type="text"
+              class="form-control font-monospace"
+              [class.is-invalid]="
+                recordForm.content().touched() && recordForm.content().errors().length
+              "
+              placeholder="1.2.3.4"
+              [formField]="recordForm.content"
+            />
+            @if (recordForm.content().touched() && recordForm.content().errors().length) {
+              <div class="invalid-feedback">
+                {{ recordForm.content().errors()[0].message }}
+              </div>
+            }
+          </div>
+
+          @if (autoReverseEnabled() && reverseZoneForCurrentRecord()) {
+            <div class="alert alert-success py-2 small d-flex align-items-center gap-2 mt-3 mb-0">
+              <i class="bi bi-arrow-repeat"></i>
+              {{ 'ZONE_DETAIL.PTR_AUTO_CREATED' | translate }}
+              <code class="ms-1">{{ reverseZoneForCurrentRecord()!.name }}</code>
+            </div>
+          } @else if (
+            autoReverseEnabled() &&
+            (recordModel().type === 'A' || recordModel().type === 'AAAA') &&
+            recordModel().content.trim()
+          ) {
+            <div class="alert alert-warning py-2 small d-flex align-items-center gap-2 mt-3 mb-0">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ 'ZONE_DETAIL.NO_REVERSE_ZONE' | translate }}
+            </div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="onAddRecord()"
+            [disabled]="isSubmittingRecord() || recordForm().invalid()"
+          >
+            @if (isSubmittingRecord()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            {{ 'COMMON.ADD' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

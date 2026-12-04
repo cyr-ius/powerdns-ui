@@ -1,16 +1,20 @@
+"""Audit log, its forwarding to syslog and its e-mail alerts."""
+
 import json
 import logging
 import logging.handlers
 import smtplib
 import socket
-from datetime import datetime
+import time
+from datetime import UTC, datetime, timedelta
 from email.mime.text import MIMEText
 from typing import Any
 
-from sqlmodel import select
+from sqlmodel import delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.config import env_overrides
+from app.config import env_overrides, settings
+from app.exceptions import SecretRequiredError
 from app.models.audit_log import AuditLog
 from app.models.smtp_settings import SmtpSettings
 from app.models.syslog_settings import SyslogSettings
@@ -42,6 +46,51 @@ _FACILITIES = {
 }
 
 
+# The retention is applied at most once per interval and per process: a purge
+# on every entry would cost a scan of the table for each action.
+PURGE_INTERVAL_S = 3600.0
+_last_purge = 0.0
+
+
+async def purge_audit_log(db: AsyncSession, retention_days: int, max_events: int) -> int:
+    """Delete the entries older than ``retention_days`` and beyond the newest ``max_events``.
+
+    A limit of 0 is not applied. Returns the number of entries deleted.
+    """
+    deleted = 0
+    if retention_days:
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = await db.exec(delete(AuditLog).where(AuditLog.created_at < cutoff))  # type: ignore[arg-type]
+        deleted += result.rowcount
+    if max_events:
+        oldest_kept = await db.exec(
+            select(AuditLog.id)
+            .order_by(AuditLog.id.desc())  # type: ignore[union-attr]
+            .offset(max_events - 1)
+            .limit(1)
+        )
+        boundary = oldest_kept.first()
+        if boundary is not None:
+            result = await db.exec(delete(AuditLog).where(AuditLog.id < boundary))  # type: ignore[arg-type, operator]
+            deleted += result.rowcount
+    await db.commit()
+    return deleted
+
+
+async def _apply_retention(db: AsyncSession) -> None:
+    """Purge the audit log by AUDIT_RETENTION_DAYS and AUDIT_MAX_EVENTS, now and then."""
+    global _last_purge
+    if not (settings.audit_retention_days or settings.audit_max_events):
+        return
+    now = time.monotonic()
+    if _last_purge and now - _last_purge < PURGE_INTERVAL_S:
+        return
+    _last_purge = now
+    deleted = await purge_audit_log(db, settings.audit_retention_days, settings.audit_max_events)
+    if deleted:
+        logger.info("Audit log retention: %s entries deleted", deleted)
+
+
 async def log_action(
     db: AsyncSession,
     username: str,
@@ -53,6 +102,7 @@ async def log_action(
     ip_address: str | None = None,
     status: str = "success",
 ) -> None:
+    """Record an action, then forward it to syslog and by e-mail when configured."""
     entry = AuditLog(
         username=username,
         user_id=user_id,
@@ -65,6 +115,7 @@ async def log_action(
     )
     db.add(entry)
     await db.commit()
+    await _apply_retention(db)
 
     syslog_cfg = await get_syslog_settings(db)
     if syslog_cfg and syslog_cfg.enabled:
@@ -85,6 +136,7 @@ class AuditLogger:
         user_id: int | None = None,
         ip: str | None = None,
     ) -> None:
+        """Bind the logger to the user and the client address of a request."""
         self.db = db
         self.username = username
         self.user_id = user_id
@@ -98,6 +150,7 @@ class AuditLogger:
         details: dict[str, Any] | None = None,
         status: str = "success",
     ) -> None:
+        """Record an action of the bound user."""
         await log_action(
             self.db,
             username=self.username,
@@ -117,6 +170,7 @@ class AuditLogger:
         resource_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
+        """Record a successful action of the bound user."""
         await self.log(action, resource_type, resource_id, details, "success")
 
     async def failure(
@@ -126,10 +180,12 @@ class AuditLogger:
         resource_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
+        """Record a refused or failed action of the bound user."""
         await self.log(action, resource_type, resource_id, details, "failure")
 
 
 def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
+    """Forward an audit entry to the configured syslog server; errors are only logged."""
     facility = _FACILITIES.get(cfg.facility, 16)
     socktype = socket.SOCK_DGRAM if cfg.protocol == "udp" else socket.SOCK_STREAM
     try:
@@ -141,10 +197,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
         syslog_logger = logging.getLogger(cfg.app_name)
         syslog_logger.addHandler(handler)
         syslog_logger.setLevel(logging.INFO)
-        msg = (
-            f"user={entry.username} action={entry.action} "
-            f"resource={entry.resource_type}"
-        )
+        msg = f"user={entry.username} action={entry.action} resource={entry.resource_type}"
         if entry.resource_id:
             msg += f":{entry.resource_id}"
         if entry.ip_address:
@@ -160,6 +213,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
 
 
 def _parse_filter_list(raw: str) -> list[str]:
+    """Decode a stored JSON list of alert filters; anything else is no filter."""
     if not raw:
         return []
     try:
@@ -170,6 +224,7 @@ def _parse_filter_list(raw: str) -> list[str]:
 
 
 def _matches_alert_filters(cfg: SmtpSettings, entry: AuditLog) -> bool:
+    """Tell whether an audit entry passes the action, resource and status filters."""
     actions = _parse_filter_list(cfg.alert_actions)
     resources = _parse_filter_list(cfg.alert_resources)
     statuses = _parse_filter_list(cfg.alert_statuses)
@@ -191,6 +246,7 @@ def smtp_env_locked_fields() -> list[str]:
 
 
 def _normalize_smtp_override(field: str, value: object) -> object:
+    """Turn a comma-separated filter of the environment into the stored JSON list."""
     # The alert filters are stored as JSON arrays but are supplied as a
     # comma-separated list in the environment (SMTP_ALERT_ACTIONS="login,logout").
     if field in _SMTP_LIST_FIELDS and isinstance(value, str):
@@ -199,6 +255,7 @@ def _normalize_smtp_override(field: str, value: object) -> object:
 
 
 async def _load_smtp_row(db: AsyncSession) -> SmtpSettings | None:
+    """Return the stored SMTP settings row, without the environment."""
     result = await db.exec(select(SmtpSettings).where(SmtpSettings.id == 1))
     return result.first()
 
@@ -221,6 +278,11 @@ async def get_smtp_settings(db: AsyncSession) -> SmtpSettings | None:
 
 
 async def upsert_smtp_settings(db: AsyncSession, data: dict[str, Any]) -> SmtpSettings:
+    """Store the SMTP settings; an empty password keeps the stored one."""
+    # The password is never sent to the browser, so the form sends it back empty.
+    if not data.get("password"):
+        data = {k: v for k, v in data.items() if k != "password"}
+        await _stored_password_for(db, data)
     for key in _SMTP_LIST_FIELDS:
         if key in data and isinstance(data[key], list):
             data[key] = json.dumps(data[key])
@@ -254,6 +316,35 @@ def build_smtp_config(data: dict[str, Any]) -> SmtpSettings:
     for key, value in env_overrides("smtp_").items():
         values[key] = _normalize_smtp_override(key, value)
     return SmtpSettings(id=1, **values)
+
+
+# Where the password goes: changing one of them requires the password again.
+_SMTP_SECRET_SCOPE = ("host", "port", "username")
+
+
+async def _stored_password_for(db: AsyncSession, data: dict[str, Any]) -> str:
+    """Return the stored password, if it may be used with these settings.
+
+    It is kept only for the same relay and account: otherwise a changed host
+    would receive the stored password at login.
+    """
+    stored = await get_smtp_settings(db)
+    if stored is None or not stored.password:
+        return ""
+    effective = {**data, **env_overrides("smtp_")}
+    if any(
+        effective.get(field, getattr(stored, field)) != getattr(stored, field)
+        for field in _SMTP_SECRET_SCOPE
+    ):
+        raise SecretRequiredError("Type the password again: the server or the user name changed")
+    return stored.password
+
+
+async def build_smtp_test_config(db: AsyncSession, data: dict[str, Any]) -> SmtpSettings:
+    """Like build_smtp_config, with the stored password when none was typed."""
+    if not data.get("password"):
+        data = {**data, "password": await _stored_password_for(db, data)}
+    return build_smtp_config(data)
 
 
 def _send_email(cfg: SmtpSettings, subject: str, body: str) -> None:
@@ -294,6 +385,7 @@ def send_test_email(cfg: SmtpSettings) -> None:
 
 
 def _send_audit_email(cfg: SmtpSettings, entry: AuditLog) -> None:
+    """Send an e-mail alert for an audit entry; errors are only logged."""
     if not cfg.recipient_email or not cfg.host:
         return
     body_lines = [
@@ -330,6 +422,7 @@ async def list_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> list[AuditLog]:
+    """Return a page of the audit log, newest first, with the given filters."""
     q = select(AuditLog)
     if username:
         q = q.where(AuditLog.username.contains(username))  # type: ignore[attr-defined]
@@ -357,6 +450,7 @@ async def count_audit_logs(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> int:
+    """Return the number of audit entries matching the given filters."""
     from sqlalchemy import func
     from sqlmodel import select as sel
 
@@ -378,13 +472,13 @@ async def count_audit_logs(
 
 
 async def get_syslog_settings(db: AsyncSession) -> SyslogSettings | None:
+    """Return the syslog forwarding settings, if any."""
     result = await db.exec(select(SyslogSettings).where(SyslogSettings.id == 1))
     return result.first()
 
 
-async def upsert_syslog_settings(
-    db: AsyncSession, data: dict[str, Any]
-) -> SyslogSettings:
+async def upsert_syslog_settings(db: AsyncSession, data: dict[str, Any]) -> SyslogSettings:
+    """Store the syslog forwarding settings."""
     existing = await get_syslog_settings(db)
     if existing:
         for key, value in data.items():

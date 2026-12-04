@@ -1,0 +1,27 @@
+# Connecteurs OIDC et e-mail
+
+## Authentification unique OIDC
+
+L'authentification unique (Keycloak, Authentik, et tout fournisseur compatible OpenID Connect) se configure entièrement depuis l'interface web : **Administration → OIDC**. Aucune variable d'environnement n'est nécessaire : les réglages sont enregistrés en base, et peuvent être remplacés ou figés par les [variables d'environnement](environment-variables.md#oidc-mail-connectors) décrites plus haut.
+
+Champs configurables : activation, Client ID, Client Secret, URL de découverte, URL de retour, scopes, désactivation de la connexion locale, déconnexion initiée par l'application. La liste complète des variables qui peuvent les remplacer est dans [Variables d'environnement](environment-variables.md#oidc-mail-connectors).
+
+Le Client Secret et le mot de passe SMTP sont en écriture seule : une fois enregistrés, ils ne sont jamais renvoyés au navigateur. Laissez le champ vide pour garder la valeur enregistrée, ou saisissez-en une nouvelle pour la remplacer. La valeur enregistrée n'est conservée que pour la même destination : changer le Client ID ou l'URL de découverte (OIDC), ou l'hôte, le port ou l'utilisateur (SMTP), oblige à saisir de nouveau le secret, pour qu'il ne parte jamais vers un autre serveur.
+
+### Garanties de sécurité
+
+- **`OIDC_ONLY`** (ancien `OIDC_LOCAL_LOGIN_DISABLED`) n'est appliqué que s'il existe au moins un **administrateur OIDC actif** : l'application refuse tout changement qui empêcherait tout le monde d'accéder à l'interface.
+- Une identité OIDC ne peut **jamais prendre la place d'un compte local existant** : les comptes sont associés explicitement, jamais fusionnés en silence d'après l'e-mail ou le nom d'utilisateur.
+- **`OIDC_LOGOUT_ENABLED`** exige que le fournisseur annonce un `end_session_endpoint` dans son document de découverte. L'`id_token` reçu à la connexion est conservé dans un cookie HttpOnly et renvoyé comme `id_token_hint` à la déconnexion. `OIDC_POST_LOGOUT_REDIRECT_URI` doit être enregistrée chez le fournisseur comme URL de redirection autorisée après déconnexion.
+
+## Connecteur e-mail (SMTP) {#mail-smtp-connector}
+
+Il se configure dans **Administration → Mail** et sert à envoyer par e-mail des alertes d'audit (échecs de connexion, suppressions, etc., à filtrer avec `SMTP_ALERT_*`).
+
+L'écran des paramètres e-mail propose un bouton **Envoyer un e-mail de test**. Il essaie le relais avec les réglages affichés à l'écran, sans les enregistrer : pratique pour valider les identifiants et le mode TLS avant d'appliquer une modification.
+
+Choisissez une seule de ces options :
+
+- `SMTP_SECURITY=tls` (ou `SMTP_USE_TLS=true`) pour le TLS implicite (SMTPS, en général port 465) ;
+- `SMTP_SECURITY=starttls` (ou `SMTP_USE_STARTTLS=true`) pour passer en STARTTLS sur une connexion en clair (en général port 587, le défaut) ;
+- `SMTP_SECURITY=none` pour un relais en clair.

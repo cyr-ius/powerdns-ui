@@ -1,0 +1,166 @@
+@if (consumerError()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ consumerError() }}</span>
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadConsumers()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
+  </div>
+}
+
+<div class="alert alert-info d-flex align-items-start gap-2 mb-4">
+  <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
+  <span class="small">{{ 'CATALOGUES.CONSUMER_INFO' | translate }}</span>
+</div>
+
+<div class="row g-4">
+  <!-- Liste des consumers -->
+  <div class="col-12 col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header border-bottom py-3 fw-medium">
+        <i class="bi bi-reception-4 me-2 text-primary"></i>{{ 'CATALOGUES.CONSUMERS' | translate }}
+      </div>
+      <div class="card-body p-0">
+        @if (isLoadingConsumers()) {
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.LOADING' | translate }}</p>
+          </div>
+        } @else if (consumers().length === 0) {
+          <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 2rem"></i>
+            <p class="text-muted mt-2 mb-0 small">{{ 'CATALOGUES.NO_CONSUMERS' | translate }}</p>
+          </div>
+        } @else {
+          <ul class="list-group list-group-flush">
+            @for (consumer of consumers(); track consumer.id) {
+              <li
+                class="list-group-item list-group-item-action d-flex align-items-center justify-content-between px-3"
+                [class.active]="selectedConsumer()?.id === consumer.id"
+                (click)="selectConsumer(consumer)"
+                style="cursor: pointer"
+              >
+                <div class="text-truncate me-2">
+                  <span class="fw-medium">{{ consumer.name }}</span>
+                  @if (consumer.account) {
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis ms-2 small">{{
+                      consumer.account
+                    }}</span>
+                  }
+                  @if (consumer.masters && consumer.masters.length > 0) {
+                    <div class="text-muted small font-monospace mt-1">
+                      <i class="bi bi-hdd-network me-1"></i>{{ consumer.masters.join(', ') }}
+                    </div>
+                  }
+                </div>
+                <button
+                  class="btn btn-sm btn-outline-danger flex-shrink-0"
+                  (click)="$event.stopPropagation(); deleteConsumer(consumer)"
+                  [title]="'COMMON.DELETE' | translate"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      @if (consumersPage().total() > consumersPage().pageSize) {
+        <div class="card-footer py-2">
+          <app-pagination
+            [total]="consumersPage().total()"
+            [pageSize]="consumersPage().pageSize"
+            [page]="consumersPage().page()"
+            (pageChange)="consumersPage().page.set($event)"
+          />
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Zones reçues du consumer sélectionné (lecture seule) -->
+  <div class="col-12 col-lg-8">
+    @if (!selectedConsumer()) {
+      <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+          <i class="bi bi-arrow-left-circle text-muted" style="font-size: 2rem"></i>
+          <p class="text-muted mt-2 mb-0">{{ 'CATALOGUES.SELECT_CONSUMER' | translate }}</p>
+        </div>
+      </div>
+    } @else {
+      @if (consumerMembersError()) {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ consumerMembersError() }}</span>
+        </div>
+      }
+
+      <div class="card shadow-sm">
+        <div
+          class="card-header border-bottom py-3 d-flex align-items-center justify-content-between"
+        >
+          <span class="fw-medium">
+            <i class="bi bi-list-check me-2 text-success"></i>
+            {{ 'CATALOGUES.CONSUMER_MEMBERS_OF' | translate: { name: selectedConsumer()!.name } }}
+          </span>
+          <span class="badge bg-secondary-subtle text-secondary-emphasis small">
+            <i class="bi bi-lock me-1"></i>{{ 'CATALOGUES.READONLY' | translate }}
+          </span>
+        </div>
+        <div class="card-body p-0">
+          @if (isLoadingConsumerMembers()) {
+            <div class="text-center py-4">
+              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+              <span class="text-muted ms-2 small">{{ 'CATALOGUES.LOADING' | translate }}</span>
+            </div>
+          } @else if (consumerMembers().length === 0) {
+            <div class="text-center py-4">
+              <i class="bi bi-hourglass-split text-muted" style="font-size: 1.5rem"></i>
+              <p class="text-muted small mt-2 mb-0">
+                {{ 'CATALOGUES.CONSUMER_NO_MEMBERS' | translate }}
+              </p>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>{{ 'COMMON.NAME' | translate }}</th>
+                    <th>{{ 'COMMON.TYPE' | translate }}</th>
+                    <th>{{ 'CATALOGUES.MASTERS' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (zone of consumerMembers(); track zone.id) {
+                    <tr>
+                      <td class="fw-medium">{{ zone.name }}</td>
+                      <td>
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis">{{
+                          zone.kind
+                        }}</span>
+                      </td>
+                      <td class="text-muted small font-monospace">
+                        {{
+                          zone.masters && zone.masters.length > 0 ? zone.masters.join(', ') : '—'
+                        }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+        @if (consumerMembersPage.total() > consumerMembersPage.pageSize) {
+          <div class="card-footer py-2">
+            <app-pagination
+              [total]="consumerMembersPage.total()"
+              [pageSize]="consumerMembersPage.pageSize"
+              [(page)]="consumerMembersPage.page"
+            />
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -1,26 +1,46 @@
+"""Application settings, read from the environment and the ``.env`` file."""
+
 import logging
 import os
 import secrets
 import tempfile
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-DATA_DIR = os.getenv("DATA_DIR", "/var/lib/powerdns-ui")
-DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{DATA_DIR}/database.db"
 GITHUB_REPOSITORY = "cyr-ius/powerdns-ui"
-SECRET_KEY_FILE = Path(DATA_DIR) / ".secret_key"
+DOCUMENTATION_URL = "https://cyr-ius.github.io/powerdns-ui/"
+
+
+def _env(name: str, legacy: str) -> AliasChoices:
+    """Read a setting from its standard variable, or from its former name."""
+    return AliasChoices(name, legacy)
 
 
 class Settings(BaseSettings):
+    """Application settings; every field can be set by the environment variable of its name.
+
+    A few variables were renamed to follow the standard names; their former name
+    is still read (see ``_env``). The field names are kept: the ``oidc_`` and
+    ``smtp_`` fields are copied by name onto the database rows (``env_overrides``).
+    """
+
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+        validate_by_name=True,
     )
 
-    access_token_expire_minutes: int = 480
+    access_token_expire_minutes: int = Field(
+        default=480, validation_alias=_env("token_expire_minutes", "access_token_expire_minutes")
+    )
     admin_username: str = "admin"
     algorithm: str = "HS256"
     api_keys_enabled: bool = True
@@ -31,12 +51,28 @@ class Settings(BaseSettings):
     # Not named with the `oidc_` prefix: that namespace is reserved for the
     # connector fields mirrored onto the OidcSettings row (see env_overrides).
     id_token_cookie_name: str = "pdns_id_token"
-    database_url: str = DEFAULT_DATABASE_URL
+    # Data directory: SQLite database, generated signing key, startup lock.
+    data_dir: Path = Path("/var/lib/powerdns-ui")
+    # Empty: a SQLite database in data_dir.
+    database_url: str = ""
+    # Logs every SQL statement (debugging only: it is very verbose).
+    database_echo: bool = False
     log_level: str = "INFO"
-    pdns_auth_api_key: str = "change-this-api-key-in-production"  # noqa: S105
+    # Required: no default secret, the application refuses to start without it.
+    # Checked by a field validator rather than left without default: a missing
+    # field error would print every setting read, secrets included.
+    pdns_auth_api_key: SecretStr = Field(default=SecretStr(""), validate_default=True)
     pdns_auth_api_url: str = "http://pdns:8081"
-    secret_key: str = ""
+    # Empty: a random key is generated once and kept in data_dir (see get_settings).
+    secret_key: SecretStr = SecretStr("")
+    # Where the generated key is kept; empty: data_dir/.secret_key.
+    secret_key_file: Path | None = None
     swagger_enabled: bool = False
+    # Asks GitHub for the latest release (outgoing call, through HTTPS_PROXY).
+    update_check_enabled: bool = True
+    # Audit log retention; 0 keeps everything (default: nothing is ever purged).
+    audit_retention_days: int = Field(default=0, ge=0)
+    audit_max_events: int = Field(default=0, ge=0)
 
     # OIDC / SMTP connectors are configured from the settings screens and stored
     # in the database. Any field supplied here (environment or .env) overrides
@@ -44,11 +80,18 @@ class Settings(BaseSettings):
     # pin all or part of the configuration from the deployment manifest.
     oidc_enabled: bool = False
     oidc_client_id: str = ""
-    oidc_client_secret: str = ""
-    oidc_discovery_url: str = ""
+    oidc_client_secret: SecretStr = SecretStr("")
+    # The issuer, or the full URL of its discovery document (former OIDC_DISCOVERY_URL).
+    oidc_discovery_url: str = Field(
+        default="", validation_alias=_env("oidc_issuer", "oidc_discovery_url")
+    )
     oidc_redirect_uri: str = ""
-    oidc_scopes: str = "openid email profile"
-    oidc_local_login_disabled: bool = False
+    oidc_scopes: str = Field(
+        default="openid email profile", validation_alias=_env("oidc_scope", "oidc_scopes")
+    )
+    oidc_local_login_disabled: bool = Field(
+        default=False, validation_alias=_env("oidc_only", "oidc_local_login_disabled")
+    )
     # RP-initiated logout: when set, the browser is sent to the provider's
     # end_session_endpoint on logout so the SSO session is terminated too, not
     # just ours. Leave empty to only perform the local logout.
@@ -58,11 +101,17 @@ class Settings(BaseSettings):
     smtp_host: str = "localhost"
     smtp_port: int = 587
     smtp_username: str = ""
-    smtp_password: str = ""
-    smtp_from_email: str = ""
-    smtp_recipient_email: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from_email: str = Field(default="", validation_alias=_env("smtp_from", "smtp_from_email"))
+    smtp_recipient_email: str = Field(
+        default="", validation_alias=_env("smtp_recipients", "smtp_recipient_email")
+    )
     smtp_use_tls: bool = False
     smtp_use_starttls: bool = True
+    # SMTP_SECURITY sets both flags above. Not named smtp_*: it has no column of its own.
+    mail_security: Literal["none", "starttls", "tls"] | None = Field(
+        default=None, validation_alias="smtp_security"
+    )
     smtp_alert_actions: str = ""  # Comma-separated filters, e.g. "login,logout,delete".
     smtp_alert_resources: str = ""
     smtp_alert_statuses: str = ""
@@ -75,62 +124,105 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_max_requests: int = 300
     rate_limit_window_seconds: int = 60
-    rate_limit_login_max_attempts: int = 10
+    rate_limit_login_max_attempts: int = Field(
+        default=10,
+        validation_alias=_env("rate_limit_auth_max_requests", "rate_limit_login_max_attempts"),
+    )
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
 
+    @field_validator("pdns_auth_api_key")
+    @classmethod
+    def _api_key_not_blank(cls, value: SecretStr) -> SecretStr:
+        """Refuse an empty PowerDNS API key, as left by a copied .env.example."""
+        if not value.get_secret_value().strip():
+            raise ValueError("PDNS_AUTH_API_KEY must be set to the api-key of PowerDNS")
+        return value
 
-def _resolve_secret_key(value: str) -> str:
+    @model_validator(mode="after")
+    def _default_database_url(self) -> Settings:
+        """Store the database in data_dir when no URL is given."""
+        if not self.database_url:
+            self.database_url = f"sqlite+aiosqlite:///{self.data_dir}/database.db"
+        return self
+
+    @model_validator(mode="after")
+    def _apply_mail_security(self) -> Settings:
+        """Turn SMTP_SECURITY into the two SMTP flags; it wins over SMTP_USE_*."""
+        if self.mail_security is not None:
+            # An assignment marks the field as set: it is then pinned in the UI.
+            self.smtp_use_tls = self.mail_security == "tls"
+            self.smtp_use_starttls = self.mail_security == "starttls"
+        return self
+
+    @property
+    def key_file(self) -> Path:
+        """Return the file that keeps the generated signing key."""
+        return self.secret_key_file or self.data_dir / ".secret_key"
+
+
+def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
     """Return a strong JWT signing key.
 
     If ``SECRET_KEY`` was supplied (env/.env) we trust it. Otherwise we generate
-    a random key once and persist it under ``DATA_DIR`` so that already-issued
+    a random key once and persist it under ``data_dir`` so that already-issued
     tokens survive restarts.
     """
     if value:
         return value
     try:
-        if SECRET_KEY_FILE.is_file():
-            existing = SECRET_KEY_FILE.read_text(encoding="utf-8").strip()
+        if secret_key_file.is_file():
+            existing = secret_key_file.read_text(encoding="utf-8").strip()
             if existing:
                 return existing
     except OSError:
         pass
     generated = secrets.token_urlsafe(64)
     try:
-        SECRET_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        secret_key_file.parent.mkdir(parents=True, exist_ok=True)
         # Write the key to a private (0600) temporary file, then hard-link it into
         # place: the link is atomic and fails if another worker created the key
         # first, so every worker ends up signing with the same key.
-        fd, tmp_path = tempfile.mkstemp(dir=SECRET_KEY_FILE.parent)
+        fd, tmp_path = tempfile.mkstemp(dir=secret_key_file.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as tmp_file:
                 tmp_file.write(generated)
-            os.link(tmp_path, SECRET_KEY_FILE)
+            os.link(tmp_path, secret_key_file)
         finally:
             os.unlink(tmp_path)
         logger.warning(
             "SECRET_KEY not configured — generated a random signing key and "
             "persisted it to %s. Set SECRET_KEY explicitly for multi-instance "
             "deployments.",
-            SECRET_KEY_FILE,
+            secret_key_file,
         )
     except FileExistsError:
-        return SECRET_KEY_FILE.read_text(encoding="utf-8").strip() or generated
+        return secret_key_file.read_text(encoding="utf-8").strip() or generated
     except OSError:
         logger.warning(
             "SECRET_KEY not configured and a generated key could not be "
             "persisted to %s — using an ephemeral key (tokens will be "
             "invalidated on restart).",
-            SECRET_KEY_FILE,
+            secret_key_file,
         )
     return generated
 
 
+LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+
 @lru_cache
 def get_settings() -> Settings:
+    """Return the cached settings, with a resolved signing key.
+
+    Logging is configured here, before the first warning of the startup (the
+    generated signing key), so that every entry point gets the same format.
+    """
     s = Settings()
-    s.secret_key = _resolve_secret_key(s.secret_key)
+    logging.basicConfig(level=s.log_level, format=LOG_FORMAT)
+    # Alembic lists its plugins at INFO on every start
+    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)
+    s.secret_key = SecretStr(_resolve_secret_key(s.secret_key.get_secret_value(), s.key_file))
     return s
 
 
@@ -145,8 +237,12 @@ def env_overrides(prefix: str) -> dict[str, object]:
     its database-backed configuration. Keys are returned without the prefix, i.e.
     ready to be applied onto the matching ``OidcSettings``/``SmtpSettings`` row.
     """
-    return {
-        name[len(prefix) :]: getattr(settings, name)
-        for name in settings.model_fields_set
-        if name.startswith(prefix)
-    }
+    overrides: dict[str, object] = {}
+    for name in settings.model_fields_set:
+        if name.startswith(prefix):
+            value = getattr(settings, name)
+            # The database rows store the clear value of a secret.
+            if isinstance(value, SecretStr):
+                value = value.get_secret_value()
+            overrides[name[len(prefix) :]] = value
+    return overrides

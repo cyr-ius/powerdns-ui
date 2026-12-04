@@ -1,6 +1,6 @@
-import { inject, Injectable, signal } from "@angular/core";
-import { PdnsService } from "../../../core/services/pdns.service";
-import { ZoneDetailStore } from "./zone-detail.store";
+import { inject, Injectable, signal } from '@angular/core';
+import { PdnsService } from '../../../core/services/pdns.service';
+import { ZoneDetailStore } from './zone-detail.store';
 
 /**
  * Edition of list and single-value metadata, shared by the Transfer and
@@ -16,7 +16,7 @@ export class ZoneMetadataEntries {
   readonly success = signal<string | null>(null);
 
   values(kind: string): string[] {
-    return this.store.metadata().find((m) => m.kind === kind)?.metadata ?? [];
+    return this.store.metadata().find(m => m.kind === kind)?.metadata ?? [];
   }
 
   async add(kind: string, value: string): Promise<void> {
@@ -42,7 +42,7 @@ export class ZoneMetadataEntries {
     this.isSubmitting.set(true);
     this.error.set(null);
     try {
-      const updated = this.values(kind).filter((v) => v !== value);
+      const updated = this.values(kind).filter(v => v !== value);
       if (updated.length === 0) {
         await this.pdns.deleteMetadata(this.store.zoneId, kind);
       } else {
@@ -75,7 +75,7 @@ export class ZoneMetadataEntries {
   }
 
   private flashSuccess(): void {
-    this.success.set("Successfully updated.");
+    this.success.set('Successfully updated.');
     setTimeout(() => this.success.set(null), 3000);
   }
 }

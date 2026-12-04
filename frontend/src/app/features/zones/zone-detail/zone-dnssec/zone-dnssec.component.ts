@@ -1,19 +1,27 @@
-import { Component, inject, signal } from "@angular/core";
-import { form, FormField, submit } from "@angular/forms/signals";
-import { TranslatePipe } from "@ngx-translate/core";
-import { PdnsService } from "../../../../core/services/pdns.service";
-import { CryptoKey, CryptoKeyCreate } from "../../../../shared/models/pdns.model";
-import { ZoneDetailStore } from "../zone-detail.store";
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, submit } from '@angular/forms/signals';
+import { TranslatePipe } from '@ngx-translate/core';
+import { PdnsService } from '../../../../core/services/pdns.service';
+import { CryptoKey, CryptoKeyCreate } from '../../../../shared/models/pdns.model';
+import { ZoneDetailStore } from '../zone-detail.store';
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 
-const CRYPTO_ALGORITHMS = ["ECDSAP256SHA256", "ECDSAP384SHA384", "ED25519", "ED448", "RSASHA256", "RSASHA512"];
+const CRYPTO_ALGORITHMS = [
+  'ECDSAP256SHA256',
+  'ECDSAP384SHA384',
+  'ED25519',
+  'ED448',
+  'RSASHA256',
+  'RSASHA512',
+];
 
 /** DNSSEC tab: crypto keys of the zone and rectification. */
 @Component({
-  selector: "app-zone-dnssec",
-  imports: [FormField, TranslatePipe],
-  templateUrl: "./zone-dnssec.component.html",
-  styleUrl: "./zone-dnssec.component.css",
-  host: { class: "d-block" },
+  selector: 'app-zone-dnssec',
+  imports: [ModalDirective, FormField, TranslatePipe],
+  templateUrl: './zone-dnssec.component.html',
+  styleUrl: './zone-dnssec.component.css',
+  host: { class: 'd-block' },
 })
 export class ZoneDnssecComponent {
   private readonly pdns = inject(PdnsService);
@@ -32,16 +40,16 @@ export class ZoneDnssecComponent {
 
   // bits: 0 = use the algorithm's default
   readonly keyModel = signal({
-    keytype: "ksk",
-    algorithm: "ECDSAP256SHA256",
+    keytype: 'ksk',
+    algorithm: 'ECDSAP256SHA256',
     bits: 0,
   });
   readonly keyForm = form(this.keyModel);
 
   openKeyModal(): void {
     this.keyModel.set({
-      keytype: "ksk",
-      algorithm: "ECDSAP256SHA256",
+      keytype: 'ksk',
+      algorithm: 'ECDSAP256SHA256',
       bits: 0,
     });
     this.showKeyModal.set(true);
@@ -68,7 +76,7 @@ export class ZoneDnssecComponent {
         await this.store.loadCryptoKeys();
         await this.store.loadZone();
       } catch {
-        this.keyError.set("Error occurred while creating the key.");
+        this.keyError.set('Error occurred while creating the key.');
       } finally {
         this.isSubmittingKey.set(false);
       }
@@ -81,13 +89,13 @@ export class ZoneDnssecComponent {
     try {
       await this.pdns.rectifyZone(this.store.zoneId);
       this.store.actionMessage.set({
-        type: "success",
-        text: "Zone rectified successfully.",
+        type: 'success',
+        text: 'Zone rectified successfully.',
       });
     } catch {
       this.store.actionMessage.set({
-        type: "error",
-        text: "Error occurred while rectifying the zone.",
+        type: 'error',
+        text: 'Error occurred while rectifying the zone.',
       });
     } finally {
       this.isRectifying.set(false);
@@ -112,7 +120,7 @@ export class ZoneDnssecComponent {
       });
       await this.store.loadCryptoKeys();
     } catch {
-      this.keyError.set("Unable to modify the key state.");
+      this.keyError.set('Unable to modify the key state.');
     }
   }
 
@@ -123,7 +131,7 @@ export class ZoneDnssecComponent {
       });
       await this.store.loadCryptoKeys();
     } catch {
-      this.keyError.set("Unable to modify the publication state of the key.");
+      this.keyError.set('Unable to modify the publication state of the key.');
     }
   }
 
@@ -134,7 +142,7 @@ export class ZoneDnssecComponent {
       await this.store.loadCryptoKeys();
       await this.store.loadZone();
     } catch {
-      this.keyError.set("Unable to delete the key.");
+      this.keyError.set('Unable to delete the key.');
     }
   }
 

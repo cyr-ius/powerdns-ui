@@ -1,10 +1,12 @@
 <div class="d-flex align-items-center mb-4">
   <a routerLink="/" class="btn btn-sm btn-outline-secondary me-3">
-    <i class="bi bi-arrow-left me-1"></i>{{ "COMMON.BACK" | translate }}
+    <i class="bi bi-arrow-left me-1"></i>{{ 'COMMON.BACK' | translate }}
   </a>
   <div>
-    <h2 class="h4 mb-0 fw-bold"><i class="bi bi-info-circle me-2 text-primary"></i>{{ "ABOUT.TITLE" | translate }}</h2>
-    <p class="text-muted small mb-0">{{ "ABOUT.SUBTITLE" | translate }}</p>
+    <h2 class="h4 mb-0 fw-bold">
+      <i class="bi bi-info-circle me-2 text-primary"></i>{{ 'ABOUT.TITLE' | translate }}
+    </h2>
+    <p class="text-muted small mb-0">{{ 'ABOUT.SUBTITLE' | translate }}</p>
   </div>
 </div>
 
@@ -14,39 +16,46 @@
     <div class="card shadow-sm h-100">
       <div class="card-header py-3">
         <h5 class="mb-0 fw-semibold">
-          <i class="bi bi-box-seam me-2 text-primary"></i>{{ "ABOUT.VERSION_TITLE" | translate }}
+          <i class="bi bi-box-seam me-2 text-primary"></i>{{ 'ABOUT.VERSION_TITLE' | translate }}
         </h5>
       </div>
       <div class="card-body">
         <dl class="row mb-0">
           <dt class="col-5 text-muted fw-normal">
-            {{ "ABOUT.APPLICATION" | translate }}
+            {{ 'ABOUT.APPLICATION' | translate }}
           </dt>
           <dd class="col-7 fw-semibold">PowerDNS UI</dd>
 
           <dt class="col-5 text-muted fw-normal">
-            {{ "ABOUT.VERSION" | translate }}
+            {{ 'ABOUT.VERSION' | translate }}
           </dt>
           <dd class="col-7">
             @if (appInfoSvc.appInfo(); as info) {
-              <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace">v{{ info.version }}</span>
+              <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace"
+                >v{{ info.version }}</span
+              >
             } @else {
               <span class="text-muted small">—</span>
             }
           </dd>
 
           <dt class="col-5 text-muted fw-normal">
-            {{ "ABOUT.UPDATE" | translate }}
+            {{ 'ABOUT.UPDATE' | translate }}
           </dt>
           <dd class="col-7 mb-0">
             @if (!appInfoSvc.releaseCheckDone()) {
               <span class="text-muted small">
                 <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                {{ "ABOUT.CHECKING" | translate }}
+                {{ 'ABOUT.CHECKING' | translate }}
+              </span>
+            } @else if (!appInfoSvc.updateCheckEnabled()) {
+              <span class="text-muted small">
+                <i class="bi bi-slash-circle me-1"></i
+                >{{ 'ABOUT.UPDATE_CHECK_DISABLED' | translate }}
               </span>
             } @else if (!appInfoSvc.latestRelease()) {
               <span class="text-muted small">
-                <i class="bi bi-dash me-1"></i>{{ "ABOUT.NOT_AVAILABLE" | translate }}
+                <i class="bi bi-dash me-1"></i>{{ 'ABOUT.NOT_AVAILABLE' | translate }}
               </span>
             } @else if (appInfoSvc.updateAvailable()) {
               <a
@@ -56,11 +65,14 @@
                 class="badge bg-warning-subtle text-warning-emphasis text-decoration-none"
               >
                 <i class="bi bi-arrow-up-circle-fill me-1"></i>
-                {{ "ABOUT.UPDATE_AVAILABLE" | translate: { version: appInfoSvc.latestRelease()!.tag_name } }}
+                {{
+                  'ABOUT.UPDATE_AVAILABLE'
+                    | translate: { version: appInfoSvc.latestRelease()!.tag_name }
+                }}
               </a>
             } @else {
               <span class="badge bg-success-subtle text-success-emphasis">
-                <i class="bi bi-check-circle-fill me-1"></i>{{ "ABOUT.UP_TO_DATE" | translate }}
+                <i class="bi bi-check-circle-fill me-1"></i>{{ 'ABOUT.UP_TO_DATE' | translate }}
               </span>
             }
           </dd>
@@ -74,7 +86,7 @@
     <div class="card shadow-sm h-100">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
         <h5 class="mb-0 fw-semibold">
-          <i class="bi bi-activity me-2 text-primary"></i>{{ "ABOUT.HEALTH_TITLE" | translate }}
+          <i class="bi bi-activity me-2 text-primary"></i>{{ 'ABOUT.HEALTH_TITLE' | translate }}
         </h5>
         <button
           class="btn btn-sm btn-outline-secondary"
@@ -89,48 +101,53 @@
         @if (appInfoSvc.healthChecking()) {
           <div class="d-flex align-items-center gap-2 mb-3">
             <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-            <span class="text-muted small">{{ "ABOUT.CHECKING" | translate }}</span>
+            <span class="text-muted small">{{ 'ABOUT.CHECKING' | translate }}</span>
           </div>
         } @else {
           <dl class="row mb-3">
-            <dt class="col-5 text-muted fw-normal">{{ "ABOUT.BACKEND_STATUS" | translate }}</dt>
+            <dt class="col-5 text-muted fw-normal">{{ 'ABOUT.BACKEND_STATUS' | translate }}</dt>
             <dd class="col-7">
               @if (appInfoSvc.healthy()) {
                 <span class="badge bg-success-subtle text-success-emphasis">
-                  <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ "ABOUT.HEALTH_OK" | translate }}
+                  <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i
+                  >{{ 'ABOUT.HEALTH_OK' | translate }}
                 </span>
               } @else {
                 <span class="badge bg-danger-subtle text-danger-emphasis">
                   <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i
-                  >{{ "ABOUT.HEALTH_KO" | translate }}
+                  >{{ 'ABOUT.HEALTH_KO' | translate }}
                 </span>
               }
             </dd>
 
-            <dt class="col-5 text-muted fw-normal">{{ "ABOUT.PDNS_STATUS" | translate }}</dt>
+            <dt class="col-5 text-muted fw-normal">{{ 'ABOUT.PDNS_STATUS' | translate }}</dt>
             <dd class="col-7">
               @if (appInfoSvc.pdnsStatus()?.connected) {
                 <span class="badge bg-success-subtle text-success-emphasis">
-                  <i class="bi bi-plug-fill me-1" aria-hidden="true"></i>{{ "ABOUT.PDNS_CONNECTED" | translate }}
+                  <i class="bi bi-plug-fill me-1" aria-hidden="true"></i
+                  >{{ 'ABOUT.PDNS_CONNECTED' | translate }}
                 </span>
               } @else {
                 <span class="badge bg-danger-subtle text-danger-emphasis">
-                  <i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i>{{ "ABOUT.PDNS_DISCONNECTED" | translate }}
+                  <i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i
+                  >{{ 'ABOUT.PDNS_DISCONNECTED' | translate }}
                 </span>
               }
             </dd>
 
-            <dt class="col-5 text-muted fw-normal">{{ "ABOUT.PDNS_VERSION" | translate }}</dt>
+            <dt class="col-5 text-muted fw-normal">{{ 'ABOUT.PDNS_VERSION' | translate }}</dt>
             <dd class="col-7">
               @if (appInfoSvc.pdnsStatus()?.version; as version) {
-                <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace">{{ version }}</span>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace">{{
+                  version
+                }}</span>
               } @else {
                 <span class="text-muted small">—</span>
               }
             </dd>
 
             @if (appInfoSvc.pdnsStatus()?.url; as url) {
-              <dt class="col-5 text-muted fw-normal">{{ "ABOUT.PDNS_URL" | translate }}</dt>
+              <dt class="col-5 text-muted fw-normal">{{ 'ABOUT.PDNS_URL' | translate }}</dt>
               <dd class="col-7 mb-0 font-monospace small text-break">{{ url }}</dd>
             }
           </dl>
@@ -141,7 +158,7 @@
           rel="noopener"
           class="btn btn-sm btn-outline-primary"
         >
-          <i class="bi bi-box-arrow-up-right me-1"></i>{{ "ABOUT.HEALTH_OPEN" | translate }}
+          <i class="bi bi-box-arrow-up-right me-1"></i>{{ 'ABOUT.HEALTH_OPEN' | translate }}
         </a>
       </div>
     </div>
@@ -152,24 +169,51 @@
     <div class="card shadow-sm">
       <div class="card-header py-3">
         <h5 class="mb-0 fw-semibold">
-          <i class="bi bi-link-45deg me-2 text-primary"></i>{{ "ABOUT.LINKS_TITLE" | translate }}
+          <i class="bi bi-link-45deg me-2 text-primary"></i>{{ 'ABOUT.LINKS_TITLE' | translate }}
         </h5>
       </div>
       <div class="card-body d-flex flex-wrap gap-2">
         @if (appInfoSvc.appInfo(); as info) {
-          <a [href]="info.github" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-github me-1"></i>{{ "ABOUT.REPOSITORY" | translate }}
+          <a
+            [href]="info.documentation_url"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            <i class="bi bi-book me-1" aria-hidden="true"></i
+            >{{ 'ABOUT.DOCUMENTATION' | translate }}
           </a>
-          <a [href]="info.issues_url" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-bug me-1"></i>{{ "ABOUT.OPEN_ISSUE" | translate }}
+          <a
+            [href]="info.github"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            <i class="bi bi-github me-1"></i>{{ 'ABOUT.REPOSITORY' | translate }}
+          </a>
+          <a
+            [href]="info.issues_url"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            <i class="bi bi-bug me-1"></i>{{ 'ABOUT.OPEN_ISSUE' | translate }}
           </a>
           @if (info.swagger_enabled && info.docs_url) {
-            <a [href]="info.docs_url" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-file-earmark-code me-1"></i>{{ "ABOUT.SWAGGER" | translate }}
+            <a
+              [href]="info.docs_url"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-outline-secondary btn-sm"
+            >
+              <i class="bi bi-file-earmark-code me-1"></i>{{ 'ABOUT.SWAGGER' | translate }}
             </a>
           } @else {
-            <span class="btn btn-outline-secondary btn-sm disabled" [title]="'ABOUT.SWAGGER_DISABLED' | translate">
-              <i class="bi bi-file-earmark-code me-1"></i>{{ "ABOUT.SWAGGER" | translate }}
+            <span
+              class="btn btn-outline-secondary btn-sm disabled"
+              [title]="'ABOUT.SWAGGER_DISABLED' | translate"
+            >
+              <i class="bi bi-file-earmark-code me-1"></i>{{ 'ABOUT.SWAGGER' | translate }}
               <i class="bi bi-slash-circle ms-1"></i>
             </span>
           }

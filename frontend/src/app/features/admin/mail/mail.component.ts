@@ -1,13 +1,13 @@
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { disabled, form, FormField, required, submit } from "@angular/forms/signals";
-import { AuditService } from "../../../core/services/audit.service";
-import { SmtpSettings } from "../../../shared/models/audit.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { disabled, form, FormField, required, submit } from '@angular/forms/signals';
+import { AuditService } from '../../../core/services/audit.service';
+import { SmtpSettings } from '../../../shared/models/audit.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-admin-mail",
+  selector: 'app-admin-mail',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./mail.component.html",
+  templateUrl: './mail.component.html',
 })
 export class AdminMailComponent implements OnInit {
   private readonly auditService = inject(AuditService);
@@ -27,12 +27,13 @@ export class AdminMailComponent implements OnInit {
 
   readonly smtpModel = signal<SmtpSettings>({
     enabled: false,
-    host: "localhost",
+    host: 'localhost',
     port: 587,
-    username: "",
-    password: "",
-    from_email: "",
-    recipient_email: "",
+    username: '',
+    password: '',
+    password_set: false,
+    from_email: '',
+    recipient_email: '',
     use_tls: false,
     use_starttls: true,
     alert_actions: [],
@@ -40,10 +41,10 @@ export class AdminMailComponent implements OnInit {
     alert_statuses: [],
   });
 
-  readonly smtpForm = form(this.smtpModel, (p) => {
-    required(p.host, { message: "MAIL.HOST_REQUIRED" });
-    required(p.port, { message: "MAIL.PORT_REQUIRED" });
-    required(p.recipient_email, { message: "MAIL.RECIPIENT_EMAIL_REQUIRED" });
+  readonly smtpForm = form(this.smtpModel, p => {
+    required(p.host, { message: 'MAIL.HOST_REQUIRED' });
+    required(p.port, { message: 'MAIL.PORT_REQUIRED' });
+    required(p.recipient_email, { message: 'MAIL.RECIPIENT_EMAIL_REQUIRED' });
     disabled(p.host, ({ valueOf }) => valueOf(p.enabled) !== true);
     disabled(p.port, ({ valueOf }) => valueOf(p.enabled) !== true);
     disabled(p.recipient_email, ({ valueOf }) => valueOf(p.enabled) !== true);
@@ -53,7 +54,7 @@ export class AdminMailComponent implements OnInit {
     try {
       this.smtpModel.set(await this.auditService.getSmtpSettings());
     } catch {
-      this.error.set("MAIL.LOAD_ERROR");
+      this.error.set('MAIL.LOAD_ERROR');
     } finally {
       this.isLoading.set(false);
     }
@@ -67,8 +68,10 @@ export class AdminMailComponent implements OnInit {
         const updated = await this.auditService.updateSmtpSettings(this.smtpModel());
         this.smtpModel.set(updated);
         this.success.set(true);
-      } catch {
-        this.error.set("MAIL.SAVE_ERROR");
+      } catch (err: unknown) {
+        // A text detail explains the refusal (e.g. the password must be typed again).
+        const detail = (err as { error?: { detail?: unknown } }).error?.detail;
+        this.error.set(typeof detail === 'string' ? detail : 'MAIL.SAVE_ERROR');
       }
     });
   }
@@ -83,14 +86,14 @@ export class AdminMailComponent implements OnInit {
       this.testSuccess.set(result.recipient);
     } catch (err) {
       const detail = (err as { error?: { detail?: string } }).error?.detail;
-      this.testError.set(detail ?? "MAIL.TEST_ERROR");
+      this.testError.set(detail ?? 'MAIL.TEST_ERROR');
     } finally {
       this.isTesting.set(false);
     }
   }
 
   onTlsChange(): void {
-    this.smtpModel.update((v) => {
+    this.smtpModel.update(v => {
       if (v.use_tls) {
         return {
           ...v,
@@ -103,7 +106,7 @@ export class AdminMailComponent implements OnInit {
   }
 
   onStarttlsChange(): void {
-    this.smtpModel.update((v) => {
+    this.smtpModel.update(v => {
       if (v.use_starttls) {
         return { ...v, use_tls: false, port: v.port === 465 ? 587 : v.port };
       }

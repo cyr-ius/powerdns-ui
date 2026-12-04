@@ -1,65 +1,65 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { PdnsService } from "../../core/services/pdns.service";
-import { Network } from "../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { ViewsService } from '../../core/services/views.service';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { Network } from '../../shared/models/pdns.model';
+import { ServerPage } from '../../shared/utils/server-page';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ModalDirective } from '../../shared/directives/modal.directive';
 
 @Component({
-  selector: "app-networks",
-  imports: [FormField, TranslatePipe],
-  templateUrl: "./networks.component.html",
+  selector: 'app-networks',
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  templateUrl: './networks.component.html',
 })
 export class NetworksComponent implements OnInit {
-  private readonly pdns = inject(PdnsService);
+  private readonly viewsApi = inject(ViewsService);
 
-  readonly networks = signal<Network[]>([]);
-  readonly views = signal<string[]>([]);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly networksPage = new ServerPage<Network>(query => this.viewsApi.getNetworksPage(query), {
+    onError: () => this.error.set('Impossible to load networks.'),
+  });
+  /** The networks of the current page. */
+  readonly networks = this.networksPage.items;
+  readonly views = signal<string[]>([]);
+  readonly isLoading = this.networksPage.isLoading;
 
   readonly showAddModal = signal(false);
   readonly isSubmitting = signal(false);
   readonly addError = signal<string | null>(null);
 
   readonly editingNetwork = signal<Network | null>(null);
-  readonly editView = signal("");
+  readonly editView = signal('');
 
-  readonly addModel = signal({ network: "", view: "" });
-  readonly addForm = form(this.addModel, (s) => {
+  readonly addModel = signal({ network: '', view: '' });
+  readonly addForm = form(this.addModel, s => {
     required(s.network, {
-      message: "The CIDR network is required (e.g., 192.0.2.0/24)",
+      message: 'The CIDR network is required (e.g., 192.0.2.0/24)',
     });
-    required(s.view, { message: "The view is required" });
+    required(s.view, { message: 'The view is required' });
   });
 
   readonly availableViews = computed(() => this.views());
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadNetworks(), this.loadViews()]);
+    await this.loadViews();
   }
 
   async loadNetworks(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      this.networks.set(await this.pdns.getNetworks());
-    } catch {
-      this.error.set("Impossible to load networks.");
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.networksPage.reload();
   }
 
   async loadViews(): Promise<void> {
     try {
-      this.views.set(await this.pdns.getViews());
+      this.views.set(await this.viewsApi.getViews());
     } catch {
       // Views not critical for network display
     }
   }
 
   openAddModal(): void {
-    this.addModel.set({ network: "", view: this.views()[0] ?? "" });
+    this.addModel.set({ network: '', view: this.views()[0] ?? '' });
     this.addError.set(null);
     this.showAddModal.set(true);
   }
@@ -74,18 +74,18 @@ export class NetworksComponent implements OnInit {
       this.addError.set(null);
       try {
         const { network, view } = this.addModel();
-        const [ip, prefixlenStr] = network.split("/");
+        const [ip, prefixlenStr] = network.split('/');
         const prefixlen = parseInt(prefixlenStr, 10);
         if (!ip || isNaN(prefixlen)) {
-          this.addError.set("Invalid CIDR format. Example: 192.0.2.0/24");
+          this.addError.set('Invalid CIDR format. Example: 192.0.2.0/24');
           return;
         }
-        await this.pdns.assignNetworkView(ip, prefixlen, view);
+        await this.viewsApi.assignNetworkView(ip, prefixlen, view);
         this.showAddModal.set(false);
         await this.loadNetworks();
       } catch (err: unknown) {
         const httpErr = err as { error?: { detail?: string } };
-        this.addError.set(httpErr?.error?.detail ?? "Error occurred while adding the network.");
+        this.addError.set(httpErr?.error?.detail ?? 'Error occurred while adding the network.');
       } finally {
         this.isSubmitting.set(false);
       }
@@ -104,11 +104,13 @@ export class NetworksComponent implements OnInit {
   async saveEdit(net: Network): Promise<void> {
     const newView = this.editView();
     if (!newView) return;
-    const [ip, prefixlenStr] = net.network.split("/");
+    const [ip, prefixlenStr] = net.network.split('/');
     const prefixlen = parseInt(prefixlenStr, 10);
     try {
-      await this.pdns.assignNetworkView(ip, prefixlen, newView);
-      this.networks.update((list) => list.map((n) => (n.network === net.network ? { ...n, view: newView } : n)));
+      await this.viewsApi.assignNetworkView(ip, prefixlen, newView);
+      this.networks.update(list =>
+        list.map(n => (n.network === net.network ? { ...n, view: newView } : n))
+      );
       this.editingNetwork.set(null);
     } catch {
       this.error.set(`Impossible to modify the view for "${net.network}".`);
@@ -117,11 +119,11 @@ export class NetworksComponent implements OnInit {
 
   async deleteNetwork(net: Network): Promise<void> {
     if (!confirm(`Delete the network association "${net.network}" → view "${net.view}" ?`)) return;
-    const [ip, prefixlenStr] = net.network.split("/");
+    const [ip, prefixlenStr] = net.network.split('/');
     const prefixlen = parseInt(prefixlenStr, 10);
     try {
-      await this.pdns.deleteNetwork(ip, prefixlen);
-      this.networks.update((list) => list.filter((n) => n.network !== net.network));
+      await this.viewsApi.deleteNetwork(ip, prefixlen);
+      await this.networksPage.reload();
     } catch {
       this.error.set(`Impossible to delete the network "${net.network}".`);
     }

@@ -1,3 +1,5 @@
+"""Personal access tokens: creation, verification and revocation."""
+
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -11,10 +13,19 @@ from app.models.token import PersonalAccessToken
 from app.models.user import User
 
 TOKEN_PREFIX = "pat_"  # noqa: S105
+# The last use is recorded at most once per interval: one write per API call
+# would serialize every request made with a token on the database.
+LAST_USED_RESOLUTION = timedelta(minutes=1)
 
 
 def _hash(raw_token: str) -> str:
+    """Return the SHA-256 digest stored for a token."""
     return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def _aware(value: datetime) -> datetime:
+    """Return a UTC datetime with its time zone (SQLite drops it)."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
 def is_expired(token: PersonalAccessToken) -> bool:
@@ -41,11 +52,10 @@ async def create_token(
     comment: str | None = None,
     duration_days: int | None = None,
 ) -> tuple[PersonalAccessToken, str]:
+    """Create a token, generated when none is given; return it with its secret."""
     if not raw:
         raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
-    expires_at = (
-        datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
-    )
+    expires_at = datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
     token = PersonalAccessToken(
         user_id=user_id,
         name=name,
@@ -61,6 +71,7 @@ async def create_token(
 
 
 async def list_tokens(db: AsyncSession, user_id: int) -> list[PersonalAccessToken]:
+    """Return the tokens of a user, oldest first."""
     result = await db.exec(
         select(PersonalAccessToken)
         .where(PersonalAccessToken.user_id == user_id)
@@ -81,9 +92,8 @@ async def list_all_tokens(
     return [(token, username, uid) for token, username, uid in rows.all()]
 
 
-async def get_token(
-    db: AsyncSession, token_id: int, user_id: int
-) -> PersonalAccessToken | None:
+async def get_token(db: AsyncSession, token_id: int, user_id: int) -> PersonalAccessToken | None:
+    """Return a token of the user, if any."""
     result = await db.exec(
         select(PersonalAccessToken).where(
             PersonalAccessToken.id == token_id,
@@ -96,6 +106,7 @@ async def get_token(
 async def update_token(
     db: AsyncSession, token_id: int, user_id: int, comment: str | None
 ) -> PersonalAccessToken | None:
+    """Change the comment of a token of the user."""
     token = await get_token(db, token_id, user_id)
     if token is None:
         return None
@@ -107,6 +118,7 @@ async def update_token(
 
 
 async def delete_token(db: AsyncSession, token_id: int, user_id: int) -> bool:
+    """Revoke a token of the user; return whether it existed."""
     token = await get_token(db, token_id, user_id)
     if token is None:
         return False
@@ -117,9 +129,7 @@ async def delete_token(db: AsyncSession, token_id: int, user_id: int) -> bool:
 
 async def delete_token_any(db: AsyncSession, token_id: int) -> bool:
     """Delete any token by ID (admin use)."""
-    result = await db.exec(
-        select(PersonalAccessToken).where(PersonalAccessToken.id == token_id)
-    )
+    result = await db.exec(select(PersonalAccessToken).where(PersonalAccessToken.id == token_id))
     token = result.first()
     if token is None:
         return False
@@ -138,19 +148,24 @@ async def delete_user_tokens(db: AsyncSession, user_id: int) -> None:
 
 
 async def verify_token(db: AsyncSession, raw_token: str) -> PersonalAccessToken | None:
-    """Look up a token by its SHA-256 hash and reject expired tokens."""
+    """Look up a token by its SHA-256 hash, reject an expired one and record its use."""
     result = await db.exec(
-        select(PersonalAccessToken).where(
-            PersonalAccessToken.token_hash == _hash(raw_token)
-        )
+        select(PersonalAccessToken).where(PersonalAccessToken.token_hash == _hash(raw_token))
     )
     token = result.first()
     if token is None or is_expired(token):
         return None
+    now = datetime.now(UTC)
+    if token.last_used_at is None or now - _aware(token.last_used_at) >= LAST_USED_RESOLUTION:
+        token.last_used_at = now
+        db.add(token)
+        await db.commit()
+        await db.refresh(token)
     return token
 
 
 def token_to_response(token: PersonalAccessToken) -> dict[str, Any]:
+    """Return a token as an API response, without its secret."""
     return {
         "id": token.id,
         "name": token.name,
@@ -158,5 +173,6 @@ def token_to_response(token: PersonalAccessToken) -> dict[str, Any]:
         "comment": token.comment,
         "created_at": token.created_at,
         "expires_at": token.expires_at,
+        "last_used_at": token.last_used_at,
         "is_expired": is_expired(token),
     }

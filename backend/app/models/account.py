@@ -1,3 +1,5 @@
+"""Accounts and the roles of their members."""
+
 from datetime import UTC, datetime
 from enum import StrEnum
 
@@ -6,12 +8,16 @@ from sqlmodel import Field, SQLModel
 
 
 class ZoneRole(StrEnum):
+    """Role of a member on the zones of an account."""
+
     admin = "admin"
     manager = "manager"
     viewer = "viewer"
 
 
 class Account(SQLModel, table=True):
+    """An account: the owner of zones, shared by its members."""
+
     __tablename__ = "account"  # pyright: ignore[reportAssignmentType]
 
     id: int | None = Field(default=None, primary_key=True)
@@ -21,6 +27,8 @@ class Account(SQLModel, table=True):
 
 
 class UserAccount(SQLModel, table=True):
+    """Membership of a user in an account, with their role."""
+
     __tablename__ = "useraccount"  # pyright: ignore[reportAssignmentType]
 
     user_id: int = Field(foreign_key="user.id", primary_key=True)

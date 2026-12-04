@@ -1,3 +1,5 @@
+"""ACME API keys: creation, zones, verification and the TXT changes they allow."""
+
 import hashlib
 import json
 import secrets
@@ -13,10 +15,12 @@ from app.models.user import User
 
 
 def _hash(raw_key: str) -> str:
+    """Return the SHA-256 digest stored for an ACME key."""
     return hashlib.sha256(raw_key.encode()).hexdigest()
 
 
 def _decode_zones(key: AcmeApiKey) -> list[str]:
+    """Return the zones of a key: its own zone, or the JSON list of the legacy keys."""
     # ACME keys belonging to a zone have zone_name as their authorized zone
     if key.zone_name:
         return [key.zone_name]
@@ -67,9 +71,7 @@ async def list_zone_keys(db: AsyncSession, zone_name: str) -> list[AcmeApiKey]:
     return list(result.all())
 
 
-async def get_zone_key(
-    db: AsyncSession, key_id: int, zone_name: str
-) -> AcmeApiKey | None:
+async def get_zone_key(db: AsyncSession, key_id: int, zone_name: str) -> AcmeApiKey | None:
     """Get an ACME key by ID and zone."""
     normalized = zone_name.rstrip(".") + "."
     result = await db.exec(
@@ -122,9 +124,7 @@ async def list_all_keys(db: AsyncSession) -> list[tuple[AcmeApiKey, str, int]]:
     return [(key, username, uid) for key, username, uid in rows.all()]
 
 
-async def reassign_key_owner(
-    db: AsyncSession, key_id: int, user_id: int
-) -> AcmeApiKey | None:
+async def reassign_key_owner(db: AsyncSession, key_id: int, user_id: int) -> AcmeApiKey | None:
     """Reassign the owner of a key to another user (admin use)."""
     result = await db.exec(select(AcmeApiKey).where(AcmeApiKey.id == key_id))
     key = result.first()
@@ -150,9 +150,7 @@ async def delete_key_any(db: AsyncSession, key_id: int) -> bool:
 
 async def verify_key(db: AsyncSession, raw_key: str) -> AcmeApiKey | None:
     """Look up a key by its SHA-256 hash and record its last use."""
-    result = await db.exec(
-        select(AcmeApiKey).where(AcmeApiKey.key_hash == _hash(raw_key))
-    )
+    result = await db.exec(select(AcmeApiKey).where(AcmeApiKey.key_hash == _hash(raw_key)))
     key = result.first()
     if key is not None:
         key.last_used_at = datetime.now(UTC)
@@ -163,6 +161,7 @@ async def verify_key(db: AsyncSession, raw_key: str) -> AcmeApiKey | None:
 
 
 def key_to_response(key: AcmeApiKey) -> dict[str, Any]:
+    """Return a key as an API response, without its secret."""
     return {
         "id": key.id,
         "name": key.name,

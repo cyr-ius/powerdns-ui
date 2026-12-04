@@ -2,7 +2,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item">
       <a routerLink="/zones" class="text-decoration-none">
-        <i class="bi bi-globe2 me-1"></i>{{ "NAV.DNS_ZONES" | translate }}
+        <i class="bi bi-globe2 me-1"></i>{{ 'NAV.DNS_ZONES' | translate }}
       </a>
     </li>
     <li class="breadcrumb-item active">{{ zone()?.name ?? zoneId }}</li>
@@ -12,13 +12,15 @@
 @if (isLoading() && !zone()) {
   <div class="text-center py-5">
     <div class="spinner-border text-primary" role="status"></div>
-    <p class="text-muted mt-2">{{ "COMMON.LOADING" | translate }}</p>
+    <p class="text-muted mt-2">{{ 'COMMON.LOADING' | translate }}</p>
   </div>
 } @else if (error() && !zone()) {
   <div class="alert alert-danger d-flex align-items-center gap-2">
     <i class="bi bi-exclamation-triangle-fill"></i>
     <span>{{ error() }}</span>
-    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadZone()">{{ "COMMON.RETRY" | translate }}</button>
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadZone()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
   </div>
 } @else if (zone()) {
   <!-- Zone header -->
@@ -26,7 +28,7 @@
     <div class="col-12 col-md-4">
       <div class="card border-0 bg-primary bg-opacity-10 h-100">
         <div class="card-body p-2 p-md-3">
-          <div class="small text-muted mb-1">{{ "ZONE_DETAIL.ZONE" | translate }}</div>
+          <div class="small text-muted mb-1">{{ 'ZONE_DETAIL.ZONE' | translate }}</div>
           <div class="fw-bold fs-5 text-break">{{ zone()!.name }}</div>
         </div>
       </div>
@@ -34,7 +36,7 @@
     <div class="col-6 col-md-2">
       <div class="card border-0 bg-body-secondary h-100">
         <div class="card-body p-2 p-md-3">
-          <div class="small text-muted mb-1">{{ "COMMON.TYPE" | translate }}</div>
+          <div class="small text-muted mb-1">{{ 'COMMON.TYPE' | translate }}</div>
           <div class="fw-medium">{{ zone()!.kind }}</div>
         </div>
       </div>
@@ -42,8 +44,8 @@
     <div class="col-6 col-md-2">
       <div class="card border-0 bg-body-secondary h-100">
         <div class="card-body p-2 p-md-3">
-          <div class="small text-muted mb-1">{{ "ZONE_DETAIL.ACCOUNT" | translate }}</div>
-          <div class="fw-medium">{{ zone()!.account || "—" }}</div>
+          <div class="small text-muted mb-1">{{ 'ZONE_DETAIL.ACCOUNT' | translate }}</div>
+          <div class="fw-medium">{{ zone()!.account || '—' }}</div>
         </div>
       </div>
     </div>
@@ -53,10 +55,11 @@
           <div class="small text-muted mb-1">DNSSEC</div>
           @if (zone()!.dnssec) {
             <span class="badge bg-success"
-              ><i class="bi bi-shield-check me-1"></i>{{ "ZONE_DETAIL.DNSSEC_ACTIVE" | translate }}</span
+              ><i class="bi bi-shield-check me-1"></i
+              >{{ 'ZONE_DETAIL.DNSSEC_ACTIVE' | translate }}</span
             >
           } @else {
-            <span class="text-muted small">{{ "ZONE_DETAIL.DNSSEC_INACTIVE" | translate }}</span>
+            <span class="text-muted small">{{ 'ZONE_DETAIL.DNSSEC_INACTIVE' | translate }}</span>
           }
         </div>
       </div>
@@ -64,9 +67,9 @@
     <div class="col-6 col-md-2">
       <div class="card border-0 bg-body-secondary h-100">
         <div class="card-body p-2 p-md-3">
-          <div class="small text-muted mb-1">{{ "ZONE_DETAIL.SERIAL" | translate }}</div>
+          <div class="small text-muted mb-1">{{ 'ZONE_DETAIL.SERIAL' | translate }}</div>
           <div class="fw-medium font-monospace small">
-            {{ zone()!.serial ?? "—" }}
+            {{ zone()!.serial ?? '—' }}
           </div>
         </div>
       </div>
@@ -86,11 +89,16 @@
         [class.bi-exclamation-triangle-fill]="actionMessage()!.type === 'error'"
       ></i>
       <span>{{ actionMessage()!.text }}</span>
-      <button type="button" class="btn-close btn-sm ms-auto" (click)="actionMessage.set(null)"></button>
+      <button
+        type="button"
+        class="btn-close btn-sm ms-auto"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+        (click)="actionMessage.set(null)"
+      ></button>
     </div>
   }
   <div class="d-flex gap-2 mb-3 flex-wrap">
-    @if (zone()!.kind === "Master" || zone()!.kind === "Primary") {
+    @if (zone()!.kind === 'Master' || zone()!.kind === 'Primary') {
       <button
         class="btn btn-sm btn-outline-primary"
         (click)="notifySlaves()"
@@ -100,7 +108,7 @@
         @if (isNotifying()) {
           <span class="spinner-border spinner-border-sm me-1"></span>
         }
-        <i class="bi bi-broadcast me-1"></i>{{ "ZONE_DETAIL.NOTIFY_SLAVES" | translate }}
+        <i class="bi bi-broadcast me-1"></i>{{ 'ZONE_DETAIL.NOTIFY_SLAVES' | translate }}
       </button>
 
       <button
@@ -114,10 +122,10 @@
         } @else {
           <i class="bi bi-arrow-repeat me-1"></i>
         }
-        {{ "ZONE_DETAIL.SOA_CHECK_TITLE" | translate }}
+        {{ 'ZONE_DETAIL.SOA_CHECK_TITLE' | translate }}
       </button>
     }
-    @if (zone()!.kind === "Slave" || zone()!.kind === "Secondary") {
+    @if (zone()!.kind === 'Slave' || zone()!.kind === 'Secondary') {
       <button
         class="btn btn-sm btn-outline-primary"
         (click)="axfrRetrieve()"
@@ -127,7 +135,7 @@
         @if (isRetrieving()) {
           <span class="spinner-border spinner-border-sm me-1"></span>
         }
-        <i class="bi bi-cloud-download me-1"></i>{{ "ZONE_DETAIL.RETRIEVE_MASTER" | translate }}
+        <i class="bi bi-cloud-download me-1"></i>{{ 'ZONE_DETAIL.RETRIEVE_MASTER' | translate }}
       </button>
     }
     <button
@@ -139,10 +147,16 @@
       @if (isExporting()) {
         <span class="spinner-border spinner-border-sm me-1"></span>
       }
-      <i class="bi bi-download me-1"></i>{{ "ZONE_DETAIL.EXPORT" | translate }}
+      <i class="bi bi-download me-1"></i>{{ 'ZONE_DETAIL.EXPORT' | translate }}
     </button>
     @if (isZoneAdmin()) {
-      <input #fileInput type="file" accept=".zone,.txt" class="d-none" (change)="onFileSelected($event)" />
+      <input
+        #fileInput
+        type="file"
+        accept=".zone,.txt"
+        class="d-none"
+        (change)="onFileSelected($event)"
+      />
       <button
         class="btn btn-sm btn-outline-secondary"
         (click)="triggerImport()"
@@ -152,7 +166,7 @@
         @if (isImporting()) {
           <span class="spinner-border spinner-border-sm me-1"></span>
         }
-        <i class="bi bi-upload me-1"></i>{{ "ZONE_DETAIL.IMPORT" | translate }}
+        <i class="bi bi-upload me-1"></i>{{ 'ZONE_DETAIL.IMPORT' | translate }}
       </button>
     }
     @if (!isReverseZone()) {
@@ -167,7 +181,7 @@
         } @else {
           <i class="bi bi-envelope-check me-1"></i>
         }
-        {{ "ZONE_DETAIL.EMAIL_CHECK_TITLE" | translate }}
+        {{ 'ZONE_DETAIL.EMAIL_CHECK_TITLE' | translate }}
       </button>
     }
   </div>
@@ -177,17 +191,18 @@
   <!-- Role badge -->
   @if (currentRole()) {
     <div class="mb-2">
-      @if (currentRole() === "admin") {
+      @if (currentRole() === 'admin') {
         <span class="badge bg-danger-subtle text-danger-emphasis"
-          ><i class="bi bi-shield-fill-check me-1"></i>{{ "ZONE_DETAIL.ROLE_ADMIN" | translate }}</span
+          ><i class="bi bi-shield-fill-check me-1"></i
+          >{{ 'ZONE_DETAIL.ROLE_ADMIN' | translate }}</span
         >
-      } @else if (currentRole() === "manager") {
+      } @else if (currentRole() === 'manager') {
         <span class="badge bg-warning-subtle text-warning-emphasis"
-          ><i class="bi bi-pencil-fill me-1"></i>{{ "ZONE_DETAIL.ROLE_MANAGER" | translate }}</span
+          ><i class="bi bi-pencil-fill me-1"></i>{{ 'ZONE_DETAIL.ROLE_MANAGER' | translate }}</span
         >
       } @else {
         <span class="badge bg-secondary-subtle text-secondary-emphasis"
-          ><i class="bi bi-eye-fill me-1"></i>{{ "ZONE_DETAIL.ROLE_USER" | translate }}</span
+          ><i class="bi bi-eye-fill me-1"></i>{{ 'ZONE_DETAIL.ROLE_USER' | translate }}</span
         >
       }
     </div>
@@ -196,8 +211,12 @@
   <!-- Tabs -->
   <ul class="nav nav-tabs mb-0" role="tablist">
     <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab() === 'records'" (click)="setTab('records')">
-        <i class="bi bi-list-ul me-1"></i>{{ "ZONE_DETAIL.TAB_RECORDS" | translate }}
+      <button
+        class="nav-link"
+        [class.active]="activeTab() === 'records'"
+        (click)="setTab('records')"
+      >
+        <i class="bi bi-list-ul me-1"></i>{{ 'ZONE_DETAIL.TAB_RECORDS' | translate }}
         <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">
           {{ zone()!.rrsets.length }}
         </span>
@@ -205,53 +224,85 @@
     </li>
     @if (isZoneAdmin()) {
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'metadata'" (click)="setTab('metadata')">
-          <i class="bi bi-tags me-1"></i>{{ "ZONE_DETAIL.TAB_METADATA" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'metadata'"
+          (click)="setTab('metadata')"
+        >
+          <i class="bi bi-tags me-1"></i>{{ 'ZONE_DETAIL.TAB_METADATA' | translate }}
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'dnssec'" (click)="setTab('dnssec')">
-          <i class="bi bi-shield-lock me-1"></i>{{ "ZONE_DETAIL.TAB_DNSSEC" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'dnssec'"
+          (click)="setTab('dnssec')"
+        >
+          <i class="bi bi-shield-lock me-1"></i>{{ 'ZONE_DETAIL.TAB_DNSSEC' | translate }}
           @if (zone()!.dnssec) {
             <span class="badge bg-success ms-1" style="font-size: 0.65rem">{{
-              "ZONE_DETAIL.KEY_ACTIVE" | translate
+              'ZONE_DETAIL.KEY_ACTIVE' | translate
             }}</span>
           }
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'transfer'" (click)="setTab('transfer')">
-          <i class="bi bi-arrow-left-right me-1"></i>{{ "ZONE_DETAIL.TAB_TRANSFER" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'transfer'"
+          (click)="setTab('transfer')"
+        >
+          <i class="bi bi-arrow-left-right me-1"></i>{{ 'ZONE_DETAIL.TAB_TRANSFER' | translate }}
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'dnsupdate'" (click)="setTab('dnsupdate')">
-          <i class="bi bi-pencil-square me-1"></i>{{ "ZONE_DETAIL.TAB_DNSUPDATE" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'dnsupdate'"
+          (click)="setTab('dnsupdate')"
+        >
+          <i class="bi bi-pencil-square me-1"></i>{{ 'ZONE_DETAIL.TAB_DNSUPDATE' | translate }}
           @if (tsigAllowDnsupdate().length > 0 || allowDnsupdateFrom().length > 0) {
             <span class="badge bg-info ms-1" style="font-size: 0.65rem">{{
-              "ZONE_DETAIL.KEY_ACTIVE" | translate
+              'ZONE_DETAIL.KEY_ACTIVE' | translate
             }}</span>
           }
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'settings'" (click)="setTab('settings')">
-          <i class="bi bi-gear me-1"></i>{{ "ZONE_DETAIL.TAB_SETTINGS" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'settings'"
+          (click)="setTab('settings')"
+        >
+          <i class="bi bi-gear me-1"></i>{{ 'ZONE_DETAIL.TAB_SETTINGS' | translate }}
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'members'" (click)="setTab('members')">
-          <i class="bi bi-people me-1"></i>{{ "ZONE_DETAIL.TAB_MEMBERS" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'members'"
+          (click)="setTab('members')"
+        >
+          <i class="bi bi-people me-1"></i>{{ 'ZONE_DETAIL.TAB_MEMBERS' | translate }}
           @if (members().length > 0) {
-            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ members().length }}</span>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{
+              members().length
+            }}</span>
           }
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab() === 'acmekeys'" (click)="setTab('acmekeys')">
-          <i class="bi bi-shield-check me-1"></i>{{ "ZONE_DETAIL.TAB_ACME_KEYS" | translate }}
+        <button
+          class="nav-link"
+          [class.active]="activeTab() === 'acmekeys'"
+          (click)="setTab('acmekeys')"
+        >
+          <i class="bi bi-shield-check me-1"></i>{{ 'ZONE_DETAIL.TAB_ACME_KEYS' | translate }}
           @if (zoneAcmeKeys().length > 0) {
-            <span class="badge bg-primary-subtle text-primary-emphasis ms-1">{{ zoneAcmeKeys().length }}</span>
+            <span class="badge bg-primary-subtle text-primary-emphasis ms-1">{{
+              zoneAcmeKeys().length
+            }}</span>
           }
         </button>
       </li>
@@ -260,28 +311,28 @@
 
   <div class="card shadow-sm border-top-0 rounded-top-0">
     @switch (activeTab()) {
-      @case ("records") {
+      @case ('records') {
         <app-zone-records />
       }
-      @case ("metadata") {
+      @case ('metadata') {
         <app-zone-metadata />
       }
-      @case ("dnssec") {
+      @case ('dnssec') {
         <app-zone-dnssec />
       }
-      @case ("transfer") {
+      @case ('transfer') {
         <app-zone-transfer />
       }
-      @case ("dnsupdate") {
+      @case ('dnsupdate') {
         <app-zone-dnsupdate />
       }
-      @case ("settings") {
+      @case ('settings') {
         <app-zone-settings />
       }
-      @case ("members") {
+      @case ('members') {
         <app-zone-members />
       }
-      @case ("acmekeys") {
+      @case ('acmekeys') {
         <app-zone-acme-keys />
       }
     }

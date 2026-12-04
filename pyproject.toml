@@ -54,13 +54,25 @@ file_template = "%%(year)d%%(month).2d%%(day).2d_%%(rev)s_%%(slug)s"
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["backend"]
+addopts = "-n auto"
 
 [tool.ruff]
-line-length = 88
+line-length = 100
 target-version = "py314"
 
+[tool.ruff.format]
+# A published Alembic revision is never modified, not even its layout.
+exclude = ["backend/app/migrations/versions/*"]
+
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "D1"]
+ignore = ["E501"]  # line length is handled by the formatter
+
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
+
+[tool.codespell]
+skip = "./.git,*.json,*.csv,*.lock,*.ambr,package-lock.json,.devcontainer,.vscode,.agents,*/swagger/*,CHANGELOG.md,*.fr.md"
+ignore-words-list = "te,pdns,powerdns,tsigkeys,autoprimaries,redoc"
+quiet-level = 2

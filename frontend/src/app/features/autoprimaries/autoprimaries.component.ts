@@ -1,48 +1,47 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { PdnsService } from "../../core/services/pdns.service";
-import { Autoprimary } from "../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { AutoprimariesService } from '../../core/services/autoprimaries.service';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { Autoprimary } from '../../shared/models/pdns.model';
+import { ServerPage } from '../../shared/utils/server-page';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ModalDirective } from '../../shared/directives/modal.directive';
 
 @Component({
-  selector: "app-autoprimaries",
-  imports: [FormField, TranslatePipe],
-  templateUrl: "./autoprimaries.component.html",
+  selector: 'app-autoprimaries',
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  templateUrl: './autoprimaries.component.html',
 })
-export class AutoprimariesComponent implements OnInit {
-  private readonly pdns = inject(PdnsService);
+export class AutoprimariesComponent {
+  private readonly autoprimariesApi = inject(AutoprimariesService);
 
-  readonly autoprimaries = signal<Autoprimary[]>([]);
-  readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly autoprimariesPage = new ServerPage<Autoprimary>(
+    query => this.autoprimariesApi.getAutoprimariesPage(query),
+    {
+      onError: () => this.error.set('Impossible to load autoprimaries.'),
+    }
+  );
+  /** The autoprimaries of the current page. */
+  readonly autoprimaries = this.autoprimariesPage.items;
+  readonly isLoading = this.autoprimariesPage.isLoading;
   readonly showCreateModal = signal(false);
   readonly isCreating = signal(false);
   readonly createError = signal<string | null>(null);
 
-  readonly createModel = signal({ ip: "", nameserver: "", account: "" });
-  readonly createForm = form(this.createModel, (s) => {
-    required(s.ip, { message: "The IP address is required" });
-    required(s.nameserver, { message: "The nameserver name is required" });
+  readonly createModel = signal({ ip: '', nameserver: '', account: '' });
+  readonly createForm = form(this.createModel, s => {
+    required(s.ip, { message: 'The IP address is required' });
+    required(s.nameserver, { message: 'The nameserver name is required' });
   });
 
-  async ngOnInit(): Promise<void> {
-    await this.load();
-  }
-
   async load(): Promise<void> {
-    this.isLoading.set(true);
     this.error.set(null);
-    try {
-      this.autoprimaries.set(await this.pdns.getAutoprimaries());
-    } catch {
-      this.error.set("Impossible to load autoprimaries.");
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.autoprimariesPage.reload();
   }
 
   openCreateModal(): void {
-    this.createModel.set({ ip: "", nameserver: "", account: "" });
+    this.createModel.set({ ip: '', nameserver: '', account: '' });
     this.createError.set(null);
     this.showCreateModal.set(true);
   }
@@ -57,12 +56,14 @@ export class AutoprimariesComponent implements OnInit {
       this.createError.set(null);
       try {
         const { ip, nameserver, account } = this.createModel();
-        await this.pdns.createAutoprimary({ ip, nameserver, account: account || null });
+        await this.autoprimariesApi.createAutoprimary({ ip, nameserver, account: account || null });
         this.showCreateModal.set(false);
         await this.load();
       } catch (err: unknown) {
         const httpErr = err as { error?: { detail?: string } };
-        this.createError.set(httpErr?.error?.detail ?? "Error occurred while creating the autoprimaire.");
+        this.createError.set(
+          httpErr?.error?.detail ?? 'Error occurred while creating the autoprimaire.'
+        );
       } finally {
         this.isCreating.set(false);
       }
@@ -72,8 +73,8 @@ export class AutoprimariesComponent implements OnInit {
   async delete(ap: Autoprimary): Promise<void> {
     if (!confirm(`Delete the autoprimaire "${ap.ip} / ${ap.nameserver}" ?`)) return;
     try {
-      await this.pdns.deleteAutoprimary(ap.ip, ap.nameserver);
-      this.autoprimaries.update((list) => list.filter((a) => !(a.ip === ap.ip && a.nameserver === ap.nameserver)));
+      await this.autoprimariesApi.deleteAutoprimary(ap.ip, ap.nameserver);
+      await this.autoprimariesPage.reload();
     } catch {
       this.error.set(`Impossible to delete the autoprimaire "${ap.ip}".`);
     }

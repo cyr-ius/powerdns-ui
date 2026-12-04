@@ -1,15 +1,17 @@
+"""Audit routes (super admins only): audit log, PowerDNS logs, syslog and SMTP."""
+
 import json
+import logging
 import re
+import smtplib
 from datetime import datetime
 from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.concurrency import run_in_threadpool
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger, get_current_admin
+from app.dependencies import AuditLoggerDep, SessionDep, get_current_admin
 from app.models.smtp_settings import SmtpSettings
 from app.schemas.audit import (
     AuditLogResponse,
@@ -21,8 +23,9 @@ from app.schemas.audit import (
     SyslogSettingsUpdate,
 )
 from app.services import audit_service
-from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/audit", dependencies=[Depends(get_current_admin)])
 
@@ -36,6 +39,7 @@ _LOG_KV_RE = re.compile(r'(?P<key>\w+)="(?P<qval>[^"]*)"|(?P<key2>\w+)=(?P<val>\
 
 
 def _parse_pdns_log_line(raw: str) -> dict[str, Any]:
+    """Split a PowerDNS log line into its timestamp, fields and message."""
     timestamp = None
     rest = raw
     if m := _LOG_TS_RE.match(raw):
@@ -69,16 +73,17 @@ def _parse_pdns_log_line(raw: str) -> dict[str, Any]:
 
 @router.get("", response_model=list[AuditLogResponse])
 async def list_audit_logs(
+    db: SessionDep,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    username: str | None = None,
-    action: str | None = None,
-    resource_type: str | None = None,
-    status: str | None = None,
+    username: Annotated[str | None, Query(max_length=50)] = None,
+    action: Annotated[str | None, Query(max_length=64)] = None,
+    resource_type: Annotated[str | None, Query(max_length=64)] = None,
+    status: Annotated[str | None, Query(max_length=16)] = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-    db: AsyncSession = Depends(get_db),
 ) -> list[Any]:
+    """Return a page of the audit log, newest first."""
     return await audit_service.list_audit_logs(
         db,
         skip=skip,
@@ -94,14 +99,15 @@ async def list_audit_logs(
 
 @router.get("/count")
 async def count_audit_logs(
-    username: str | None = None,
-    action: str | None = None,
-    resource_type: str | None = None,
-    status: str | None = None,
+    db: SessionDep,
+    username: Annotated[str | None, Query(max_length=50)] = None,
+    action: Annotated[str | None, Query(max_length=64)] = None,
+    resource_type: Annotated[str | None, Query(max_length=64)] = None,
+    status: Annotated[str | None, Query(max_length=16)] = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    """Return the number of audit entries matching the filters."""
     count = await audit_service.count_audit_logs(
         db,
         username=username,
@@ -116,18 +122,14 @@ async def count_audit_logs(
 
 @router.get("/pdns-logs", response_model=list[PdnsLogEntry])
 async def get_pdns_logs() -> list[Any]:
+    """Return the recent PowerDNS log messages, parsed."""
     try:
-        stats = await pdns_request(
-            "GET", f"{_SERVER}/statistics", params={"includerings": "true"}
-        )
+        stats = await pdns_request("GET", f"{_SERVER}/statistics", params={"includerings": "true"})
     except httpx.HTTPStatusError:
         return []
 
     for item in stats:
-        if (
-            item.get("name") == "logmessages"
-            and item.get("type") == "RingStatisticItem"
-        ):
+        if item.get("name") == "logmessages" and item.get("type") == "RingStatisticItem":
             entries = []
             for e in item.get("value", []):
                 raw = e.get("name", "")
@@ -135,17 +137,16 @@ async def get_pdns_logs() -> list[Any]:
                     count = int(e.get("value", "0"))
                 except ValueError:
                     count = 0
-                entries.append(
-                    {"raw": raw, "count": count, **_parse_pdns_log_line(raw)}
-                )
+                entries.append({"raw": raw, "count": count, **_parse_pdns_log_line(raw)})
             return entries
     return []
 
 
 @router.get("/syslog", response_model=SyslogSettingsResponse)
 async def get_syslog_settings(
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SyslogSettingsResponse:
+    """Return the syslog forwarding settings."""
     cfg = await audit_service.get_syslog_settings(db)
     if cfg:
         return SyslogSettingsResponse(
@@ -169,8 +170,9 @@ async def get_syslog_settings(
 @router.put("/syslog", response_model=SyslogSettingsResponse)
 async def update_syslog_settings(
     payload: SyslogSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SyslogSettingsResponse:
+    """Store the syslog forwarding settings."""
     cfg = await audit_service.upsert_syslog_settings(db, payload.model_dump())
     return SyslogSettingsResponse(
         enabled=cfg.enabled,
@@ -183,6 +185,7 @@ async def update_syslog_settings(
 
 
 def _parse_filter_list(raw: str) -> list[str]:
+    """Decode a stored JSON list of alert filters."""
     if not raw:
         return []
     try:
@@ -193,12 +196,13 @@ def _parse_filter_list(raw: str) -> list[str]:
 
 
 def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
+    """Return the SMTP settings without the password."""
     return SmtpSettingsResponse(
         enabled=cfg.enabled,
         host=cfg.host,
         port=cfg.port,
         username=cfg.username,
-        password=cfg.password,
+        password_set=bool(cfg.password),
         from_email=cfg.from_email,
         recipient_email=cfg.recipient_email,
         use_tls=cfg.use_tls,
@@ -212,8 +216,9 @@ def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
 
 @router.get("/smtp", response_model=SmtpSettingsResponse)
 async def get_smtp_settings(
-    db: AsyncSession = Depends(get_db),
+    db: SessionDep,
 ) -> SmtpSettingsResponse:
+    """Return the SMTP connector settings, the environment applied."""
     cfg = await audit_service.get_smtp_settings(db)
     return _smtp_response(cfg or SmtpSettings(id=1))
 
@@ -221,9 +226,10 @@ async def get_smtp_settings(
 @router.put("/smtp", response_model=SmtpSettingsResponse)
 async def update_smtp_settings(
     payload: SmtpSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SmtpSettingsResponse:
+    """Store the SMTP connector settings."""
     cfg = await audit_service.upsert_smtp_settings(db, payload.model_dump())
     await audit.success("update", "smtp_settings")
     return _smtp_response(cfg)
@@ -232,22 +238,28 @@ async def update_smtp_settings(
 @router.post("/smtp/test", response_model=SmtpTestResult)
 async def test_smtp_settings(
     payload: SmtpSettingsUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
+    db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SmtpTestResult:
     """Send a probe e-mail using the submitted settings.
 
     The form is tested as displayed — the settings need not be saved first —
     except for fields pinned by the environment, which always win.
     """
-    cfg = audit_service.build_smtp_config(payload.model_dump())
+    cfg = await audit_service.build_smtp_test_config(db, payload.model_dump())
     try:
         await run_in_threadpool(audit_service.send_test_email, cfg)
-    except Exception as exc:
+    except ValueError as exc:  # incomplete settings: our own message
+        await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except (smtplib.SMTPException, OSError) as exc:
+        # The reason (server answer, network or TLS error) goes to the audit log
+        # and the server log only, never to the response.
+        logger.warning("SMTP test to %s:%s failed: %r", cfg.host, cfg.port, exc)
         await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"SMTP test failed: {exc}",
+            detail="SMTP test failed: see the audit log for the reason",
         ) from exc
 
     await audit.success("test", "smtp_settings", cfg.recipient_email)

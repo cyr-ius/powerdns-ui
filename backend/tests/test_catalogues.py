@@ -1,3 +1,5 @@
+"""Tests of the catalog zone routes."""
+
 import secrets
 
 import httpx
@@ -32,9 +34,7 @@ def _call(
             return httpx.Response(204)
         name = request.url.path.rsplit("/", 1)[-1]
         kind, owner = zones[name]
-        return httpx.Response(
-            200, json={"id": name, "name": name, "kind": kind, "account": owner}
-        )
+        return httpx.Response(200, json={"id": name, "name": name, "kind": kind, "account": owner})
 
     try:
         with TestClient(app) as client:
@@ -43,9 +43,7 @@ def _call(
             monkeypatch.setattr(
                 pdns_service,
                 "_client",
-                httpx.AsyncClient(
-                    base_url="http://pdns.test", transport=httpx.MockTransport(pdns)
-                ),
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
             response = client.request(method, path)
     finally:
@@ -84,6 +82,7 @@ def test_catalog_writes_need_the_account_admin_role(
     path: str,
     status_code: int,
 ) -> None:
+    """Creating or deleting a catalog, or changing its members, needs the account admin role."""
     status, writes = _call(monkeypatch, role, catalog_account, method, path)
     assert status == status_code
     assert bool(writes) == (status_code == 204)

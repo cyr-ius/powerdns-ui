@@ -34,14 +34,13 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 _PDNS_GITHUB_BASE = (
-    "https://raw.githubusercontent.com/PowerDNS/pdns/refs/heads/master"
-    "/modules/gmysqlbackend/"
+    "https://raw.githubusercontent.com/PowerDNS/pdns/refs/heads/master/modules/gmysqlbackend/"
 )
 
 # Default local candidates when --schema is not provided.
 _DEFAULT_SCHEMA_CANDIDATES = [
     Path("/var/lib/powerdns/schema.sql"),
-    Path(__file__).resolve().parents[3] / "docker" / "pdns_schema.sql",
+    Path(__file__).resolve().parents[2] / "docker" / "pdns_schema.sql",
 ]
 
 
@@ -52,9 +51,7 @@ def _parse_sql_statements(sql: str) -> list[str]:
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Initialize the PowerDNS MariaDB schema."
-    )
+    parser = argparse.ArgumentParser(description="Initialize the PowerDNS MariaDB schema.")
     parser.add_argument(
         "--host",
         default=os.getenv("MARIADB_HOST", None),
@@ -139,7 +136,7 @@ async def _fetch_schema(source: str | None) -> str:
 
 
 async def run(args: argparse.Namespace) -> None:
-
+    """Create the PowerDNS schema in the database when the domains table is missing."""
     logger.info(
         "Connecting to MariaDB %s@%s:%d/%s ...",
         args.user,

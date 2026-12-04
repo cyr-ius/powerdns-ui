@@ -24,11 +24,15 @@
     "PREVIOUS": "Anterior",
     "NEXT": "Siguiente",
     "CLOSE": "Cerrar",
+    "REMOVE": "Quitar",
     "BACK": "Volver",
     "NO_EMAIL": "Sin email",
     "SEARCH": "Buscar",
     "SHOW": "Mostrar",
-    "HIDE": "Ocultar"
+    "HIDE": "Ocultar",
+    "SECRET_STORED": "Hay un secreto guardado que nunca se muestra. Déjelo vacío para conservarlo.",
+    "PAGINATION": "Paginación",
+    "PAGE_RANGE": "{{ from }}–{{ to }} de {{ total }}"
   },
   "NAV": {
     "PERSONAL": "Mi espacio",
@@ -534,6 +538,7 @@
     "APPEARANCE_TITLE": "Apariencia",
     "APPEARANCE_HELP": "Elija el tema de la interfaz.",
     "CHANGE_PASSWORD_TITLE": "Cambiar contraseña",
+    "MUST_CHANGE_PASSWORD": "Debe elegir su propia contraseña antes de usar la aplicación.",
     "PASSWORD_CHANGED": "Contraseña cambiada correctamente.",
     "CURRENT_PASSWORD": "Contraseña actual",
     "NEW_PASSWORD": "Nueva contraseña",
@@ -648,6 +653,8 @@
     "COL_PREFIX": "Prefijo",
     "COL_CREATED": "Creado",
     "COL_EXPIRES": "Caduca",
+    "COL_LAST_USED": "Último uso",
+    "NEVER_USED": "Nunca usado",
     "COMMENT": "Comentario",
     "COMMENT_OPTIONAL": "— opcional",
     "COMMENT_PLACEHOLDER": "Breve descripción del uso de este token…",
@@ -740,6 +747,13 @@
     "NO_ACTIVITY": "No hay actividad registrada.",
     "ACTIVITY_ADMIN_ONLY": "El registro de auditoría está reservado a los administradores."
   },
+  "BACKEND_UNAVAILABLE": {
+    "TITLE": "Backend no disponible",
+    "MESSAGE": "El servidor de PowerDNS UI no responde. Puede que se esté iniciando o reiniciando.",
+    "RETRY": "Reintentar ahora",
+    "RETRYING": "Conectando con el servidor…",
+    "NEXT_RETRY": "Próximo intento en {{seconds}} s"
+  },
   "ABOUT": {
     "TITLE": "Acerca de",
     "SUBTITLE": "Versión, estado del servicio y recursos del proyecto",
@@ -765,10 +779,13 @@
     "REPOSITORY": "Repositorio",
     "OPEN_ISSUE": "Abrir una incidencia",
     "SWAGGER": "Swagger UI",
+    "DOCUMENTATION": "Documentación",
+    "UPDATE_CHECK_DISABLED": "Búsqueda de actualizaciones desactivada",
     "SWAGGER_DISABLED": "Swagger está desactivado en esta instancia"
   },
   "PASSWORD_POLICY": {
     "MIN_LENGTH": "Al menos {{ count }} caracteres",
+    "MAX_BYTES": "Como máximo {{ count }} bytes (una letra acentuada o un emoji cuenta por varios)",
     "LOWERCASE": "Una letra minúscula",
     "UPPERCASE": "Una letra mayúscula",
     "DIGIT": "Un dígito",

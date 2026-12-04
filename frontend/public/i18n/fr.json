@@ -24,11 +24,15 @@
     "PREVIOUS": "Précédent",
     "NEXT": "Suivant",
     "CLOSE": "Fermer",
+    "REMOVE": "Retirer",
     "BACK": "Retour",
     "NO_EMAIL": "Pas d'email",
     "SEARCH": "Rechercher",
     "SHOW": "Afficher",
-    "HIDE": "Masquer"
+    "HIDE": "Masquer",
+    "SECRET_STORED": "Un secret est enregistré et n'est jamais affiché. Laissez vide pour le conserver.",
+    "PAGINATION": "Pagination",
+    "PAGE_RANGE": "{{ from }}–{{ to }} sur {{ total }}"
   },
   "NAV": {
     "PERSONAL": "Mon espace",
@@ -534,6 +538,7 @@
     "APPEARANCE_TITLE": "Apparence",
     "APPEARANCE_HELP": "Choisissez le thème de l'interface.",
     "CHANGE_PASSWORD_TITLE": "Changer le mot de passe",
+    "MUST_CHANGE_PASSWORD": "Vous devez choisir votre propre mot de passe avant d'utiliser l'application.",
     "PASSWORD_CHANGED": "Mot de passe modifié avec succès.",
     "CURRENT_PASSWORD": "Mot de passe actuel",
     "NEW_PASSWORD": "Nouveau mot de passe",
@@ -648,6 +653,8 @@
     "COL_PREFIX": "Préfixe",
     "COL_CREATED": "Créé le",
     "COL_EXPIRES": "Expire le",
+    "COL_LAST_USED": "Dernière utilisation",
+    "NEVER_USED": "Jamais utilisé",
     "COMMENT": "Commentaire",
     "COMMENT_OPTIONAL": "— optionnel",
     "COMMENT_PLACEHOLDER": "Brève description de l'utilisation de ce jeton…",
@@ -740,6 +747,13 @@
     "NO_ACTIVITY": "Aucune activité enregistrée.",
     "ACTIVITY_ADMIN_ONLY": "Le journal d'audit est réservé aux administrateurs."
   },
+  "BACKEND_UNAVAILABLE": {
+    "TITLE": "Backend indisponible",
+    "MESSAGE": "Le serveur PowerDNS UI ne répond pas. Il est peut-être en cours de démarrage ou de redémarrage.",
+    "RETRY": "Réessayer maintenant",
+    "RETRYING": "Connexion au serveur…",
+    "NEXT_RETRY": "Prochaine tentative dans {{seconds}} s"
+  },
   "ABOUT": {
     "TITLE": "À propos",
     "SUBTITLE": "Version, état du service et ressources du projet",
@@ -765,10 +779,13 @@
     "REPOSITORY": "Dépôt",
     "OPEN_ISSUE": "Ouvrir une issue",
     "SWAGGER": "Swagger UI",
+    "DOCUMENTATION": "Documentation",
+    "UPDATE_CHECK_DISABLED": "Recherche de mise à jour désactivée",
     "SWAGGER_DISABLED": "Swagger est désactivé sur cette instance"
   },
   "PASSWORD_POLICY": {
     "MIN_LENGTH": "Au moins {{ count }} caractères",
+    "MAX_BYTES": "Au plus {{ count }} octets (une lettre accentuée ou un emoji en compte plusieurs)",
     "LOWERCASE": "Une lettre minuscule",
     "UPPERCASE": "Une lettre majuscule",
     "DIGIT": "Un chiffre",

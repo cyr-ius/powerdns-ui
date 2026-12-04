@@ -1,7 +1,11 @@
+"""Syslog forwarding settings."""
+
 from sqlmodel import Field, SQLModel
 
 
 class SyslogSettings(SQLModel, table=True):
+    """The syslog forwarding settings of the audit log (a single row)."""
+
     __tablename__ = "syslogsettings"
 
     id: int | None = Field(default=None, primary_key=True)

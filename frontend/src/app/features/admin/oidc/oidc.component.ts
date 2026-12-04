@@ -1,13 +1,13 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { disabled, form, FormField, required, submit } from "@angular/forms/signals";
-import { AdminService } from "../../../core/services/admin.service";
-import { OidcSettings } from "../../../shared/models/admin.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { disabled, form, FormField, required, submit } from '@angular/forms/signals';
+import { AdminService } from '../../../core/services/admin.service';
+import { OidcSettings } from '../../../shared/models/admin.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: "app-admin-oidc",
+  selector: 'app-admin-oidc',
   imports: [FormField, TranslatePipe],
-  templateUrl: "./oidc.component.html",
+  templateUrl: './oidc.component.html',
 })
 export class AdminOidcComponent implements OnInit {
   private readonly adminService = inject(AdminService);
@@ -18,13 +18,14 @@ export class AdminOidcComponent implements OnInit {
 
   private readonly defaultCfg: OidcSettings = {
     enabled: false,
-    client_id: "",
-    client_secret: "",
-    discovery_url: "",
-    redirect_uri: "",
-    scopes: "openid email profile",
+    client_id: '',
+    client_secret: '',
+    client_secret_set: false,
+    discovery_url: '',
+    redirect_uri: '',
+    scopes: 'openid email profile',
     local_login_disabled: false,
-    post_logout_redirect_uri: "",
+    post_logout_redirect_uri: '',
   };
 
   readonly oidcConfig = signal(this.defaultCfg);
@@ -32,11 +33,15 @@ export class AdminOidcComponent implements OnInit {
   /** Fields pinned by environment variables; the backend ignores changes to them. */
   readonly envLocked = computed(() => this.oidcConfig().env_locked ?? []);
 
-  readonly oidcForm = form(this.oidcConfig, (p) => {
-    required(p.client_id, { message: "The client_id is required" });
-    required(p.client_secret, { message: "The client_secret is required" });
-    required(p.discovery_url, { message: "The discovery URL is required" });
-    required(p.redirect_uri, { message: "The redirect URI is required" });
+  readonly oidcForm = form(this.oidcConfig, p => {
+    required(p.client_id, { message: 'The client_id is required' });
+    // A stored secret is never sent back: an empty field keeps it.
+    required(p.client_secret, {
+      message: 'The client_secret is required',
+      when: ({ valueOf }) => valueOf(p.client_secret_set) !== true,
+    });
+    required(p.discovery_url, { message: 'The discovery URL is required' });
+    required(p.redirect_uri, { message: 'The redirect URI is required' });
     disabled(p.local_login_disabled, ({ valueOf }) => valueOf(p.enabled) !== true);
   });
 
@@ -44,7 +49,7 @@ export class AdminOidcComponent implements OnInit {
     try {
       this.oidcConfig.set(await this.adminService.getOidcSettings());
     } catch {
-      this.error.set("Impossible to load OIDC configuration.");
+      this.error.set('Impossible to load OIDC configuration.');
     } finally {
       this.isLoading.set(false);
     }
@@ -59,7 +64,7 @@ export class AdminOidcComponent implements OnInit {
         this.success.set(true);
       } catch (err: unknown) {
         const detail = (err as { error?: { detail?: string } })?.error?.detail;
-        this.error.set(detail ?? "Error occurred while saving");
+        this.error.set(detail ?? 'Error occurred while saving');
       }
     });
   }

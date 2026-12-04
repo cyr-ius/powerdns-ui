@@ -1,7 +1,9 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h2 class="h4 mb-0 fw-bold"><i class="bi bi-key me-2 text-primary"></i>{{ "APIKEYS.ADMIN_TITLE" | translate }}</h2>
-    <p class="text-muted small mb-0">{{ "APIKEYS.ADMIN_SUBTITLE" | translate }}</p>
+    <h2 class="h4 mb-0 fw-bold">
+      <i class="bi bi-key me-2 text-primary"></i>{{ 'APIKEYS.ADMIN_TITLE' | translate }}
+    </h2>
+    <p class="text-muted small mb-0">{{ 'APIKEYS.ADMIN_SUBTITLE' | translate }}</p>
   </div>
 </div>
 
@@ -9,7 +11,9 @@
   <div class="alert alert-danger d-flex align-items-center gap-2">
     <i class="bi bi-exclamation-triangle-fill"></i>
     <span>{{ error() | translate }}</span>
-    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadKeys()">{{ "COMMON.RETRY" | translate }}</button>
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadKeys()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
   </div>
 }
 
@@ -18,25 +22,25 @@
     @if (isLoading()) {
       <div class="text-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
-        <p class="text-muted mt-2 mb-0">{{ "APIKEYS.LOADING" | translate }}</p>
+        <p class="text-muted mt-2 mb-0">{{ 'APIKEYS.LOADING' | translate }}</p>
       </div>
     } @else if (keys().length === 0) {
       <div class="text-center py-5">
         <i class="bi bi-key text-muted" style="font-size: 2.5rem"></i>
-        <p class="text-muted mt-2 mb-0">{{ "APIKEYS.NO_KEYS" | translate }}</p>
+        <p class="text-muted mt-2 mb-0">{{ 'APIKEYS.NO_KEYS' | translate }}</p>
       </div>
     } @else {
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ "APIKEYS.COL_OWNER" | translate }}</th>
-            <th>{{ "COMMON.NAME" | translate }}</th>
-            <th>{{ "APIKEYS.COL_PREFIX" | translate }}</th>
-            <th>{{ "APIKEYS.COL_ZONES" | translate }}</th>
-            <th>{{ "APIKEYS.COMMENT" | translate }}</th>
-            <th>{{ "APIKEYS.COL_CREATED" | translate }}</th>
-            <th>{{ "APIKEYS.COL_LAST_USED" | translate }}</th>
-            <th class="text-end">{{ "COMMON.ACTIONS" | translate }}</th>
+            <th>{{ 'APIKEYS.COL_OWNER' | translate }}</th>
+            <th>{{ 'COMMON.NAME' | translate }}</th>
+            <th>{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
+            <th>{{ 'APIKEYS.COL_ZONES' | translate }}</th>
+            <th>{{ 'APIKEYS.COMMENT' | translate }}</th>
+            <th>{{ 'APIKEYS.COL_CREATED' | translate }}</th>
+            <th>{{ 'APIKEYS.COL_LAST_USED' | translate }}</th>
+            <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
@@ -47,7 +51,7 @@
                   <span class="text-muted">{{ key.username }}</span>
                 } @else {
                   <span class="badge bg-warning-subtle text-warning-emphasis">
-                    <i class="bi bi-person-x me-1"></i>{{ "APIKEYS.ORPHAN_BADGE" | translate }}
+                    <i class="bi bi-person-x me-1"></i>{{ 'APIKEYS.ORPHAN_BADGE' | translate }}
                   </span>
                 }
               </td>
@@ -55,11 +59,16 @@
               <td class="font-monospace small text-muted">{{ key.key_prefix }}…</td>
               <td>
                 @if (key.zones.length === 0) {
-                  <span class="text-muted small fst-italic">{{ "APIKEYS.NO_ZONES" | translate }}</span>
+                  <span class="text-muted small fst-italic">{{
+                    'APIKEYS.NO_ZONES' | translate
+                  }}</span>
                 } @else {
                   <div class="d-flex flex-wrap gap-1">
                     @for (z of key.zones; track z) {
-                      <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace">{{ z }}</span>
+                      <span
+                        class="badge bg-secondary-subtle text-secondary-emphasis font-monospace"
+                        >{{ z }}</span
+                      >
                     }
                   </div>
                 }
@@ -71,12 +80,12 @@
                   <span class="fst-italic">—</span>
                 }
               </td>
-              <td class="small text-muted">{{ key.created_at | date: "dd/MM/yyyy HH:mm" }}</td>
+              <td class="small text-muted">{{ key.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td class="small text-muted">
                 @if (key.last_used_at) {
-                  {{ key.last_used_at | date: "dd/MM/yyyy HH:mm" }}
+                  {{ key.last_used_at | date: 'dd/MM/yyyy HH:mm' }}
                 } @else {
-                  <span class="fst-italic">{{ "APIKEYS.NEVER_USED" | translate }}</span>
+                  <span class="fst-italic">{{ 'APIKEYS.NEVER_USED' | translate }}</span>
                 }
               </td>
               <td class="text-end">
@@ -106,31 +115,41 @@
 </div>
 
 @if (reassignTarget(); as target) {
-  <div class="modal-backdrop-overlay" (click)="closeReassign()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeReassign()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeReassign()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-person-gear me-2 text-primary"></i
-            >{{ "APIKEYS.REASSIGN_TITLE" | translate: { name: target.name } }}
+            >{{ 'APIKEYS.REASSIGN_TITLE' | translate: { name: target.name } }}
           </h5>
-          <button class="btn-close" (click)="closeReassign()"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeReassign()"
+          ></button>
         </div>
         <div class="modal-body">
           @if (reassignError()) {
             <div class="alert alert-danger py-2 small">{{ reassignError() | translate }}</div>
           }
-          <p class="text-muted small mb-3">{{ "APIKEYS.REASSIGN_HELP" | translate }}</p>
-          <select class="form-select" [ngModel]="reassignUserId()" (ngModelChange)="reassignUserId.set($event)">
-            <option [ngValue]="null" disabled>{{ "APIKEYS.SELECT_OWNER" | translate }}</option>
+          <p class="text-muted small mb-3">{{ 'APIKEYS.REASSIGN_HELP' | translate }}</p>
+          <select
+            class="form-select"
+            [formField]="reassignForm.userId"
+            [attr.aria-label]="'APIKEYS.SELECT_OWNER' | translate"
+          >
+            <option value="" disabled>{{ 'APIKEYS.SELECT_OWNER' | translate }}</option>
             @for (user of allUsers(); track user.id) {
-              <option [ngValue]="user.id">{{ user.username }}</option>
+              <option [value]="user.id">{{ user.username }}</option>
             }
           </select>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" (click)="closeReassign()">{{ "COMMON.CANCEL" | translate }}</button>
+          <button class="btn btn-secondary" (click)="closeReassign()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
           <button
             class="btn btn-primary"
             [disabled]="isReassigning() || reassignUserId() === null"
@@ -139,7 +158,7 @@
             @if (isReassigning()) {
               <span class="spinner-border spinner-border-sm me-1"></span>
             }
-            {{ "COMMON.SAVE" | translate }}
+            {{ 'COMMON.SAVE' | translate }}
           </button>
         </div>
       </div>
@@ -152,8 +171,8 @@
     <i class="bi bi-info-circle mt-1"></i>
     <span>
       <span class="badge bg-warning-subtle text-warning-emphasis me-1">
-        <i class="bi bi-person-x me-1"></i>{{ "APIKEYS.ORPHAN_BADGE" | translate }}</span
-      >{{ "APIKEYS.ORPHAN_NOTE" | translate }}
+        <i class="bi bi-person-x me-1"></i>{{ 'APIKEYS.ORPHAN_BADGE' | translate }}</span
+      >{{ 'APIKEYS.ORPHAN_NOTE' | translate }}
     </span>
   </p>
 }

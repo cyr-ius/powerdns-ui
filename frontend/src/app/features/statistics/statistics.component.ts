@@ -1,31 +1,37 @@
-import { DatePipe } from "@angular/common";
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, required, submit } from "@angular/forms/signals";
-import { PdnsService } from "../../core/services/pdns.service";
-import { CacheFlushResult, ServerInfo, SimpleStatisticItem, StatisticItem, Zone } from "../../shared/models/pdns.model";
-import { TranslatePipe } from "@ngx-translate/core";
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { PdnsService } from '../../core/services/pdns.service';
+import {
+  CacheFlushResult,
+  ServerInfo,
+  SimpleStatisticItem,
+  StatisticItem,
+  Zone,
+} from '../../shared/models/pdns.model';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const KEY_STATS = [
-  "uptime",
-  "queries",
-  "udp-queries",
-  "tcp-queries",
-  "latency",
-  "cache-hits",
-  "cache-misses",
-  "packetcache-hit",
-  "packetcache-miss",
-  "backend-queries",
-  "servfail-packets",
-  "corrupt-packets",
-  "signatures",
+  'uptime',
+  'queries',
+  'udp-queries',
+  'tcp-queries',
+  'latency',
+  'cache-hits',
+  'cache-misses',
+  'packetcache-hit',
+  'packetcache-miss',
+  'backend-queries',
+  'servfail-packets',
+  'corrupt-packets',
+  'signatures',
 ];
 
 @Component({
-  selector: "app-statistics",
+  selector: 'app-statistics',
   imports: [FormField, DatePipe, TranslatePipe],
-  templateUrl: "./statistics.component.html",
-  styleUrl: "./statistics.component.css",
+  templateUrl: './statistics.component.html',
+  styleUrl: './statistics.component.css',
 })
 export class StatisticsComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
@@ -36,15 +42,15 @@ export class StatisticsComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly lastRefresh = signal<Date | null>(null);
 
-  readonly filterModel = signal({ filter: "" });
+  readonly filterModel = signal({ filter: '' });
   readonly filterForm = form(this.filterModel);
 
   readonly zones = signal<Zone[]>([]);
   readonly zonesLoading = signal(false);
 
-  readonly flushModel = signal({ zone: "" });
-  readonly flushForm = form(this.flushModel, (s) => {
-    required(s.zone, { message: "La zone est requise" });
+  readonly flushModel = signal({ zone: '' });
+  readonly flushForm = form(this.flushModel, s => {
+    required(s.zone, { message: 'La zone est requise' });
   });
 
   readonly isFlushing = signal(false);
@@ -54,31 +60,33 @@ export class StatisticsComponent implements OnInit {
   readonly zonesByAccount = computed(() => {
     const groups = new Map<string, Zone[]>();
     for (const z of this.zones()) {
-      const key = z.account ?? "";
+      const key = z.account ?? '';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(z);
     }
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([account, zones]) => ({ account, zones }));
+    return [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([account, zones]) => ({ account, zones }));
   });
 
   readonly keyStats = computed(() => {
     const stats = this.statistics();
-    return KEY_STATS.map((name) => ({
+    return KEY_STATS.map(name => ({
       name,
-      item: stats.find((s) => s.name === name),
-    })).filter((s) => s.item !== undefined);
+      item: stats.find(s => s.name === name),
+    })).filter(s => s.item !== undefined);
   });
 
   readonly filteredStats = computed(() => {
     const q = this.filterModel().filter.toLowerCase();
     return this.statistics().filter(
-      (s) => s.type === "StatisticItem" && (!q || (s.name ?? "").toLowerCase().includes(q)),
+      s => s.type === 'StatisticItem' && (!q || (s.name ?? '').toLowerCase().includes(q))
     );
   });
 
   readonly cacheHitRate = computed(() => {
-    const hits = this._statValue("cache-hits");
-    const misses = this._statValue("cache-misses");
+    const hits = this._statValue('cache-hits');
+    const misses = this._statValue('cache-misses');
     if (hits === null || misses === null || hits + misses === 0) return null;
     return ((hits / (hits + misses)) * 100).toFixed(1);
   });
@@ -113,7 +121,7 @@ export class StatisticsComponent implements OnInit {
       this.statistics.set(await this.pdns.getStatistics(false));
       this.lastRefresh.set(new Date());
     } catch {
-      this.error.set("Impossible de charger les statistiques du serveur.");
+      this.error.set('Impossible de charger les statistiques du serveur.');
     } finally {
       this.isLoading.set(false);
     }
@@ -128,7 +136,7 @@ export class StatisticsComponent implements OnInit {
       try {
         const res = await this.pdns.flushCache(zone);
         this.flushResult.set(res);
-        this.flushModel.set({ zone: "" });
+        this.flushModel.set({ zone: '' });
       } catch {
         this.flushError.set(`Impossible de vider le cache pour "${zone}".`);
       } finally {
@@ -138,50 +146,50 @@ export class StatisticsComponent implements OnInit {
   }
 
   statValue(name: string): string {
-    const s = this.statistics().find((st) => st.name === name);
-    if (!s || typeof s.value !== "string") return "—";
+    const s = this.statistics().find(st => st.name === name);
+    if (!s || typeof s.value !== 'string') return '—';
     return s.value;
   }
 
   statLabel(name: string): string {
     const labels: Record<string, string> = {
-      uptime: "Uptime (s)",
-      queries: "Total queries",
-      "udp-queries": "UDP requests",
-      "tcp-queries": "TCP requests",
-      latency: "Latency (µs)",
-      "cache-hits": "Cache hits",
-      "cache-misses": "Cache misses",
-      "packetcache-hit": "Packet cache hits",
-      "packetcache-miss": "Packet cache misses",
-      "backend-queries": "Backend requests",
-      "servfail-packets": "SERVFAIL",
-      "corrupt-packets": "Corrupt packets",
-      signatures: "DNSSEC signatures",
+      uptime: 'Uptime (s)',
+      queries: 'Total queries',
+      'udp-queries': 'UDP requests',
+      'tcp-queries': 'TCP requests',
+      latency: 'Latency (µs)',
+      'cache-hits': 'Cache hits',
+      'cache-misses': 'Cache misses',
+      'packetcache-hit': 'Packet cache hits',
+      'packetcache-miss': 'Packet cache misses',
+      'backend-queries': 'Backend requests',
+      'servfail-packets': 'SERVFAIL',
+      'corrupt-packets': 'Corrupt packets',
+      signatures: 'DNSSEC signatures',
     };
     return labels[name] ?? name;
   }
 
   statIcon(name: string): string {
-    if (name === "uptime") return "bi-clock-history";
-    if (name.includes("queries") || name.includes("query")) return "bi-activity";
-    if (name.includes("cache")) return "bi-lightning-charge";
-    if (name.includes("latency")) return "bi-stopwatch";
-    if (name.includes("fail") || name.includes("corrupt")) return "bi-exclamation-triangle";
-    if (name.includes("signature")) return "bi-shield-check";
-    return "bi-bar-chart";
+    if (name === 'uptime') return 'bi-clock-history';
+    if (name.includes('queries') || name.includes('query')) return 'bi-activity';
+    if (name.includes('cache')) return 'bi-lightning-charge';
+    if (name.includes('latency')) return 'bi-stopwatch';
+    if (name.includes('fail') || name.includes('corrupt')) return 'bi-exclamation-triangle';
+    if (name.includes('signature')) return 'bi-shield-check';
+    return 'bi-bar-chart';
   }
 
   statColorClass(name: string): string {
-    if (name.includes("fail") || name.includes("corrupt")) return "text-danger";
-    if (name.includes("miss")) return "text-warning";
-    if (name.includes("hit")) return "text-success";
-    if (name === "uptime") return "text-info";
-    return "text-primary";
+    if (name.includes('fail') || name.includes('corrupt')) return 'text-danger';
+    if (name.includes('miss')) return 'text-warning';
+    if (name.includes('hit')) return 'text-success';
+    if (name === 'uptime') return 'text-info';
+    return 'text-primary';
   }
 
   isRingOrMap(stat: StatisticItem): boolean {
-    return stat.type === "RingStatisticItem" || stat.type === "MapStatisticItem";
+    return stat.type === 'RingStatisticItem' || stat.type === 'MapStatisticItem';
   }
 
   asItems(value: unknown): SimpleStatisticItem[] {
@@ -189,12 +197,12 @@ export class StatisticsComponent implements OnInit {
   }
 
   trackByStat(_: number, s: StatisticItem): string {
-    return s.name ?? "";
+    return s.name ?? '';
   }
 
   private _statValue(name: string): number | null {
-    const s = this.statistics().find((st) => st.name === name);
-    if (!s || typeof s.value !== "string") return null;
+    const s = this.statistics().find(st => st.name === name);
+    if (!s || typeof s.value !== 'string') return null;
     const n = Number(s.value);
     return isNaN(n) ? null : n;
   }

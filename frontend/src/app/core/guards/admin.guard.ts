@@ -1,6 +1,6 @@
-import { inject } from "@angular/core";
-import { CanActivateFn, Router } from "@angular/router";
-import { AuthService } from "../services/auth.service";
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 export const adminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -8,5 +8,5 @@ export const adminGuard: CanActivateFn = () => {
   if (auth.isAdmin()) {
     return true;
   }
-  return router.createUrlTree(["/zones"]);
+  return router.createUrlTree(['/zones']);
 };

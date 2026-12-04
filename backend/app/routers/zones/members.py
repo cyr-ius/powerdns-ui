@@ -1,30 +1,29 @@
 """Members of the account a zone belongs to, and the caller's role."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database import get_db
-from app.dependencies import get_audit_logger
+from app.dependencies import AuditLoggerDep, SessionDep
 from app.routers.zones.access import ZoneAccess, zone_access
 from app.schemas.admin import ZoneMemberAdd, ZoneMemberResponse, ZoneMemberUpdate
 from app.services import admin_service
-from app.services.audit_service import AuditLogger
 
 router = APIRouter()
 
 
 @router.get("/{zone_id}/role")
-async def get_zone_role(access: ZoneAccess = Depends(zone_access())) -> dict[str, Any]:
+async def get_zone_role(access: Annotated[ZoneAccess, Depends(zone_access())]) -> dict[str, Any]:
+    """Return the role of the current user on a zone."""
     return {"role": access.role}
 
 
 @router.get("/{zone_id}/members", response_model=list[ZoneMemberResponse])
 async def list_zone_members(
-    db: AsyncSession = Depends(get_db),
-    access: ZoneAccess = Depends(zone_access("admin")),
+    db: SessionDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> list[Any]:
+    """List the members of the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         return []
@@ -35,10 +34,11 @@ async def list_zone_members(
 async def add_zone_member(
     zone_id: str,
     payload: ZoneMemberAdd,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "add_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "add_member"))],
 ) -> dict[str, Any]:
+    """Add a user to the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(
@@ -47,9 +47,7 @@ async def add_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     target_user = await admin_service.get_user_by_id(db, payload.user_id)
     if not target_user:
         await audit.failure(
@@ -59,9 +57,7 @@ async def add_zone_member(
             {"detail": "User not found", "user_id": payload.user_id},
         )
         raise HTTPException(status_code=404, detail="User not found")
-    await admin_service.upsert_account_member(
-        db, account, payload.user_id, payload.role
-    )
+    await admin_service.upsert_account_member(db, account, payload.user_id, payload.role)
     await audit.success(
         "add_member",
         "zone",
@@ -81,10 +77,11 @@ async def update_zone_member(
     zone_id: str,
     user_id: int,
     payload: ZoneMemberUpdate,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "update_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "update_member"))],
 ) -> dict[str, Any]:
+    """Change the role of a member of the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(
@@ -93,9 +90,7 @@ async def update_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     target_user = await admin_service.get_user_by_id(db, user_id)
     if not target_user:
         await audit.failure(
@@ -124,10 +119,11 @@ async def update_zone_member(
 async def remove_zone_member(
     zone_id: str,
     user_id: int,
-    db: AsyncSession = Depends(get_db),
-    audit: AuditLogger = Depends(get_audit_logger),
-    access: ZoneAccess = Depends(zone_access("admin", "remove_member")),
+    db: SessionDep,
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "remove_member"))],
 ) -> None:
+    """Remove a member from the account of a zone."""
     account = access.zone.get("account") or ""
     if not account:
         await audit.failure(
@@ -136,9 +132,7 @@ async def remove_zone_member(
             zone_id,
             {"detail": "This zone is not associated with any account"},
         )
-        raise HTTPException(
-            status_code=400, detail="This zone is not associated with any account"
-        )
+        raise HTTPException(status_code=400, detail="This zone is not associated with any account")
     removed = await admin_service.remove_account_member(db, account, user_id)
     if not removed:
         await audit.failure(

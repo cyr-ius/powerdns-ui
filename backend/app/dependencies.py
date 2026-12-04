@@ -1,3 +1,8 @@
+"""FastAPI dependencies: database session, current user, audit logger, password policy."""
+
+from datetime import UTC, datetime
+from typing import Annotated
+
 import jwt
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -9,6 +14,9 @@ from app.database import get_db
 from app.models.user import User
 from app.services import token_service
 from app.services.audit_service import AuditLogger
+from app.services.auth_service import BCRYPT_MAX_BYTES
+
+SessionDep = Annotated[AsyncSession, Depends(get_db)]
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
@@ -17,12 +25,23 @@ bearer_scheme = HTTPBearer(
 )
 
 
+def _naive_utc(value: datetime) -> datetime:
+    """Return a UTC datetime without its time zone (SQLite drops it)."""
+    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
+
+
 async def _user_from_pat(db: AsyncSession, raw_token: str) -> User | None:
+    """Return the active owner of a personal access token, if the token is valid."""
     token = await token_service.verify_token(db, raw_token)
     if token is None:
         return None
     user = await db.get(User, token.user_id)
-    return user if user is not None and user.is_active else None
+    if user is None or not user.is_active:
+        return None
+    # A token older than its user belonged to a deleted user whose id was reused.
+    if _naive_utc(token.created_at) < _naive_utc(user.created_at):
+        return None
+    return user
 
 
 def require_tokens_enabled() -> None:
@@ -46,7 +65,7 @@ async def user_from_session_cookie(db: AsyncSession, request: Request) -> User |
     try:
         payload = jwt.decode(
             token,
-            settings.secret_key,
+            settings.secret_key.get_secret_value(),
             algorithms=[settings.algorithm],
         )
     except jwt.PyJWTError:
@@ -69,9 +88,10 @@ async def user_from_session_cookie(db: AsyncSession, request: Request) -> User |
 
 async def get_current_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
-    db: AsyncSession = Depends(get_db),
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer_scheme)],
+    db: SessionDep,
 ) -> User:
+    """Return the user of the session cookie, or of a personal access token; else 401."""
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token",
@@ -90,7 +110,27 @@ async def get_current_user(
     raise exc
 
 
-async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+# The only routes open to a user who must change their password.
+PASSWORD_CHANGE_PATHS = frozenset({"/api/auth/me", "/api/auth/change-password"})
+
+
+async def get_authorized_user(
+    request: Request, user: Annotated[User, Depends(get_current_user)]
+) -> User:
+    """Return the current user; 403 while they must change their password."""
+    if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change required",
+        )
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_authorized_user)]
+
+
+async def get_current_admin(current_user: CurrentUser) -> User:
+    """Return the current user if they are a super admin; else 403."""
     if not current_user.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -101,7 +141,8 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_POLICY = (
-    f"The password must contain at least {PASSWORD_MIN_LENGTH} characters, "
+    f"The password must contain at least {PASSWORD_MIN_LENGTH} characters "
+    f"(at most {BCRYPT_MAX_BYTES} bytes), "
     "a lowercase letter, an uppercase letter, a digit and a symbol."
 )
 
@@ -110,6 +151,7 @@ def password_meets_policy(password: str) -> bool:
     """Tell whether a password follows the password policy."""
     return (
         len(password) >= PASSWORD_MIN_LENGTH
+        and len(password.encode()) <= BCRYPT_MAX_BYTES
         and any(c.islower() for c in password)
         and any(c.isupper() for c in password)
         and any(c.isdigit() for c in password)
@@ -128,16 +170,17 @@ async def ensure_password_policy(
     if password_meets_policy(password):
         return
     await audit.failure(action, "user", username, {"detail": PASSWORD_POLICY})
-    raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=PASSWORD_POLICY
-    )
+    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=PASSWORD_POLICY)
 
 
 def get_audit_logger(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: SessionDep,
+    current_user: CurrentUser,
 ) -> AuditLogger:
-    return AuditLogger(
-        db, current_user.username, current_user.id, get_client_ip(request)
-    )
+    """Return an audit logger bound to the current user and client address."""
+    return AuditLogger(db, current_user.username, current_user.id, get_client_ip(request))
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+AuditLoggerDep = Annotated[AuditLogger, Depends(get_audit_logger)]
