@@ -11,7 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
-from app.pagination import Page, paginate
+from app.pagination import Page, paginate, text_of
 from app.schemas.pdns import Network, NetworkAssign
 from app.services.pdns_service import pdns_error_detail, pdns_request
 
@@ -33,7 +33,13 @@ async def list_networks(page: Page, response: Response) -> list[Any]:
     try:
         result: Any = await pdns_request("GET", f"{_SERVER}/networks")
         networks: list[Any] = result.get("networks", result) if isinstance(result, dict) else result
-        return paginate(networks, page, response, lambda n: str(n.get("network") or ""))
+        return paginate(
+            networks,
+            page,
+            response,
+            lambda n: str(n.get("network") or ""),
+            {"network": text_of("network"), "view": text_of("view")},
+        )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 

@@ -18,6 +18,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -33,18 +36,20 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'APIKEYS.COL_OWNER' | translate }}</th>
-            <th>{{ 'COMMON.NAME' | translate }}</th>
-            <th>{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
-            <th>{{ 'APIKEYS.COL_ZONES' | translate }}</th>
-            <th>{{ 'APIKEYS.COMMENT' | translate }}</th>
-            <th>{{ 'APIKEYS.COL_CREATED' | translate }}</th>
-            <th>{{ 'APIKEYS.COL_LAST_USED' | translate }}</th>
+            <th appSortHeader="owner" [sort]="sort">{{ 'APIKEYS.COL_OWNER' | translate }}</th>
+            <th appSortHeader="name" [sort]="sort">{{ 'COMMON.NAME' | translate }}</th>
+            <th appSortHeader="prefix" [sort]="sort">{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
+            <th appSortHeader="zones" [sort]="sort">{{ 'APIKEYS.COL_ZONES' | translate }}</th>
+            <th appSortHeader="comment" [sort]="sort">{{ 'APIKEYS.COMMENT' | translate }}</th>
+            <th appSortHeader="created" [sort]="sort">{{ 'APIKEYS.COL_CREATED' | translate }}</th>
+            <th appSortHeader="last_used" [sort]="sort">
+              {{ 'APIKEYS.COL_LAST_USED' | translate }}
+            </th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (key of keys(); track trackById($index, key)) {
+          @for (key of visibleKeys(); track trackById($index, key)) {
             <tr>
               <td class="small">
                 @if (key.username) {

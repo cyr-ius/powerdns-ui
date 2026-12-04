@@ -13,6 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.dependencies import AuditLoggerDep, SessionDep, get_current_admin
 from app.models.smtp_settings import SmtpSettings
+from app.pagination import SortOrder
 from app.schemas.audit import (
     AuditLogResponse,
     PdnsLogEntry,
@@ -82,8 +83,10 @@ async def list_audit_logs(
     status: Annotated[str | None, Query(max_length=16)] = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
+    sort: Annotated[audit_service.AuditSortColumn, Query()] = "created_at",
+    order: Annotated[SortOrder, Query()] = "desc",
 ) -> list[Any]:
-    """Return a page of the audit log, newest first."""
+    """Return a page of the audit log, newest first unless sort and order say otherwise."""
     return await audit_service.list_audit_logs(
         db,
         skip=skip,
@@ -94,6 +97,8 @@ async def list_audit_logs(
         status=status,
         date_from=date_from,
         date_to=date_to,
+        sort=sort,
+        order=order,
     )
 
 

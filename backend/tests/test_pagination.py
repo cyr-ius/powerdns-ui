@@ -2,6 +2,7 @@
 
 import secrets
 from collections.abc import Iterator
+from typing import Literal
 
 import httpx
 import pytest
@@ -12,7 +13,7 @@ from app.dependencies import get_current_user
 from app.main import app
 from app.models.account import ZoneRole
 from app.models.user import User
-from app.pagination import TOTAL_COUNT_HEADER, PageParams, by_name, paginate
+from app.pagination import TOTAL_COUNT_HEADER, PageParams, by_name, number_of, paginate
 from app.services import pdns_service
 from tests.conftest import add_member
 
@@ -35,6 +36,25 @@ def test_offset_and_limit_select_a_page() -> None:
     """The page is taken after sorting; the total counts every item."""
     assert _page(offset=1, limit=2) == (["bravo.test.", "charlie.test."], "4")
     assert _page(offset=10, limit=2) == ([], "4")
+
+
+@pytest.mark.parametrize(
+    ("sort", "order", "expected"),
+    [
+        (None, "desc", ["delta.test.", "charlie.test.", "bravo.test.", "Alpha.test."]),
+        ("rank", "asc", ["bravo.test.", "delta.test.", "Alpha.test.", "charlie.test."]),
+        ("rank", "desc", ["Alpha.test.", "charlie.test.", "bravo.test.", "delta.test."]),
+    ],
+)
+def test_sort_and_order_apply_before_paging(
+    sort: str | None, order: Literal["asc", "desc"], expected: list[str]
+) -> None:
+    """A column sorts every item, not just the page; equal values stay in name order."""
+    items = [{**item, "rank": rank} for item, rank in zip(_ITEMS, (1, 2, 2, 1), strict=True)]
+    response = Response()
+    page = PageParams(0, None, None, sort, order)
+    result = paginate(items, page, response, by_name, {"rank": number_of("rank")})
+    assert [i["name"] for i in result] == expected
 
 
 def test_q_filters_before_paging_and_counting() -> None:
@@ -97,15 +117,25 @@ def test_zone_list_without_limit_is_unchanged_for_clients(
     assert len(response.json()) == 5
     filtered = client.get("/api/zones", params={"q": "OTHER"})
     assert [z["name"] for z in filtered.json()] == ["other0.test.", "other1.test."]
+    by_kind = client.get("/api/zones", params={"sort": "name", "order": "desc", "limit": 2})
+    assert [z["name"] for z in by_kind.json()] == ["z2.test.", "z1.test."]
 
 
 @pytest.mark.parametrize(
-    "params", [{"limit": 0}, {"limit": 1001}, {"offset": -1}, {"q": "x" * 256}]
+    "params",
+    [
+        {"limit": 0},
+        {"limit": 1001},
+        {"offset": -1},
+        {"q": "x" * 256},
+        {"sort": "account"},
+        {"sort": "name", "order": "up"},
+    ],
 )
 def test_pagination_parameters_are_bounded(
     zones_client: tuple[TestClient, str], params: dict[str, object]
 ) -> None:
-    """A page size over 1000, a negative offset or a long filter is refused."""
+    """A page size over 1000, a negative offset, a long filter or an unknown sort is refused."""
     client, _ = zones_client
     app.dependency_overrides[get_current_user] = lambda: User(id=1, username="root", is_admin=True)
     assert client.get("/api/zones", params=params).status_code == 422

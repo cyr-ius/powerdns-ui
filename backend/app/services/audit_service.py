@@ -8,7 +8,7 @@ import socket
 import time
 from datetime import UTC, datetime, timedelta
 from email.mime.text import MIMEText
-from typing import Any
+from typing import Any, Literal
 
 from sqlmodel import delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -18,6 +18,11 @@ from app.exceptions import SecretRequiredError
 from app.models.audit_log import AuditLog
 from app.models.smtp_settings import SmtpSettings
 from app.models.syslog_settings import SyslogSettings
+
+# Columns the audit log can be sorted by (each one is a column of AuditLog).
+AuditSortColumn = Literal[
+    "created_at", "username", "action", "resource_type", "resource_id", "ip_address", "status"
+]
 
 logger = logging.getLogger(__name__)
 
@@ -421,8 +426,10 @@ async def list_audit_logs(
     status: str | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
+    sort: AuditSortColumn = "created_at",
+    order: Literal["asc", "desc"] = "desc",
 ) -> list[AuditLog]:
-    """Return a page of the audit log, newest first, with the given filters."""
+    """Return a page of the audit log with the given filters, newest first by default."""
     q = select(AuditLog)
     if username:
         q = q.where(AuditLog.username.contains(username))  # type: ignore[attr-defined]
@@ -436,7 +443,13 @@ async def list_audit_logs(
         q = q.where(AuditLog.created_at >= date_from)
     if date_to:
         q = q.where(AuditLog.created_at <= date_to)
-    q = q.order_by(AuditLog.created_at.desc()).offset(skip).limit(limit)  # type: ignore[attr-defined]
+    column = getattr(AuditLog, sort)
+    # The id breaks the ties, in the same direction: the order of a page is stable.
+    if order == "desc":
+        q = q.order_by(column.desc(), AuditLog.id.desc())  # type: ignore[union-attr]
+    else:
+        q = q.order_by(column.asc(), AuditLog.id.asc())  # type: ignore[union-attr]
+    q = q.offset(skip).limit(limit)
     result = await db.exec(q)
     return list(result.all())
 

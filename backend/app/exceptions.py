@@ -47,6 +47,12 @@ class SecretRequiredError(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class InvalidSortError(AppError):
+    """A list was asked sorted by a column it does not offer."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class OidcError(AppError):
     """An OIDC login flow is invalid (state, nonce, signature, claims)."""
 

@@ -1,19 +1,34 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { AdminService } from '../../../core/services/admin.service';
 import { RecordType } from '../../../shared/models/admin.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-admin-record-types',
-  imports: [ModalDirective, FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './record-types.component.html',
 })
 export class AdminRecordTypesComponent implements OnInit {
   private readonly adminService = inject(AdminService);
 
   readonly recordTypes = signal<RecordType[]>([]);
+  readonly sort = new TableSort('record-types', ['type', 'applicable', 'enabled'], {
+    column: 'type',
+    direction: 'asc',
+  });
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleRecordTypes = computed(() =>
+    this.sort.sortRows(
+      this.recordTypes().filter(rt => matchesSearch(this.search(), [rt.name, rt.applicable_to])),
+      { type: rt => rt.name, applicable: rt => rt.applicable_to, enabled: rt => rt.enabled }
+    )
+  );
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
 

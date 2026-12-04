@@ -6,6 +6,9 @@ import { TsigKey } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from '../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../shared/components/table-search/table-search.component';
+import { TableSort } from '../../shared/utils/table-sort';
 
 const TSIG_ALGORITHMS = [
   'hmac-sha256',
@@ -18,7 +21,14 @@ const TSIG_ALGORITHMS = [
 
 @Component({
   selector: 'app-tsigkeys',
-  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  imports: [
+    ModalDirective,
+    FormField,
+    TranslatePipe,
+    PaginationComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './tsigkeys.component.html',
   styleUrl: './tsigkeys.component.css',
 })
@@ -26,7 +36,12 @@ export class TsigKeysComponent {
   private readonly tsigKeysApi = inject(TsigKeysService);
 
   readonly error = signal<string | null>(null);
+  readonly sort = new TableSort('tsigkeys', ['name', 'algorithm', 'id'], {
+    column: 'name',
+    direction: 'asc',
+  });
   readonly keysPage = new ServerPage<TsigKey>(query => this.tsigKeysApi.getTsigKeysPage(query), {
+    sort: this.sort,
     onError: () => this.error.set('Impossible de charger les clés TSIG.'),
   });
   /** The keys of the current page. */

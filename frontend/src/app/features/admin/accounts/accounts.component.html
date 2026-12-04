@@ -21,6 +21,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -37,14 +40,16 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'ACCOUNTS.COL_NAME' | translate }}</th>
-            <th>{{ 'ACCOUNTS.COL_DESCRIPTION' | translate }}</th>
-            <th>{{ 'ACCOUNTS.COL_USERS' | translate }}</th>
+            <th appSortHeader="name" [sort]="sort">{{ 'ACCOUNTS.COL_NAME' | translate }}</th>
+            <th appSortHeader="description" [sort]="sort">
+              {{ 'ACCOUNTS.COL_DESCRIPTION' | translate }}
+            </th>
+            <th appSortHeader="users" [sort]="sort">{{ 'ACCOUNTS.COL_USERS' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (account of accounts(); track account.id) {
+          @for (account of visibleAccounts(); track account.id) {
             <tr>
               <td class="fw-semibold font-monospace">{{ account.name }}</td>
               <td class="text-muted small">{{ account.description ?? '—' }}</td>

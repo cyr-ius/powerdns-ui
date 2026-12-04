@@ -137,9 +137,17 @@
 
         <!-- Membres actuels -->
         <div class="card shadow-sm mb-4">
-          <div class="card-header border-bottom py-3 fw-medium">
-            <i class="bi bi-list-check me-2 text-success"></i
-            >{{ 'CATALOGUES.MEMBERS_OF' | translate: { name: selectedCatalogue()!.name } }}
+          <div
+            class="card-header border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+          >
+            <span class="fw-medium"
+              ><i class="bi bi-list-check me-2 text-success"></i
+              >{{ 'CATALOGUES.MEMBERS_OF' | translate: { name: selectedCatalogue()!.name } }}</span
+            >
+            <app-table-search
+              [(value)]="membersPage.search"
+              [label]="'COMMON.SEARCH' | translate"
+            />
           </div>
           <div class="card-body p-0">
             @if (isLoadingMembers()) {
@@ -156,8 +164,12 @@
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th>{{ 'COMMON.NAME' | translate }}</th>
-                      <th>{{ 'COMMON.TYPE' | translate }}</th>
+                      <th appSortHeader="name" [sort]="membersSort">
+                        {{ 'COMMON.NAME' | translate }}
+                      </th>
+                      <th appSortHeader="kind" [sort]="membersSort">
+                        {{ 'COMMON.TYPE' | translate }}
+                      </th>
                       <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
                     </tr>
                   </thead>
@@ -199,9 +211,14 @@
 
         <!-- Zones disponibles à ajouter -->
         <div class="card shadow-sm">
-          <div class="card-header border-bottom py-3 fw-medium">
-            <i class="bi bi-plus-circle me-2 text-primary"></i
-            >{{ 'CATALOGUES.AVAILABLE_ZONES' | translate }}
+          <div
+            class="card-header border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+          >
+            <span class="fw-medium"
+              ><i class="bi bi-plus-circle me-2 text-primary"></i
+              >{{ 'CATALOGUES.AVAILABLE_ZONES' | translate }}</span
+            >
+            <app-table-search [(value)]="nonMembersSearch" [label]="'COMMON.SEARCH' | translate" />
           </div>
           <div class="card-body p-0">
             @if (isLoadingMembers()) {
@@ -219,8 +236,12 @@
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
                     <tr>
-                      <th>{{ 'COMMON.NAME' | translate }}</th>
-                      <th>{{ 'COMMON.TYPE' | translate }}</th>
+                      <th appSortHeader="name" [sort]="nonMembersSort">
+                        {{ 'COMMON.NAME' | translate }}
+                      </th>
+                      <th appSortHeader="kind" [sort]="nonMembersSort">
+                        {{ 'COMMON.TYPE' | translate }}
+                      </th>
                       <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
                     </tr>
                   </thead>

@@ -39,54 +39,9 @@
   <table class="table table-hover align-middle mb-0 w-100">
     <thead class="table-light">
       <tr>
-        <th class="col-name" [attr.aria-sort]="ariaSort('name')">
-          <button
-            type="button"
-            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
-            (click)="sortBy('name')"
-          >
-            {{ 'COMMON.NAME' | translate }}
-            <i
-              aria-hidden="true"
-              class="bi small ms-1"
-              [class.bi-sort-alpha-down]="sortColumn() === 'name' && sortDirection() === 'asc'"
-              [class.bi-sort-alpha-up-alt]="sortColumn() === 'name' && sortDirection() === 'desc'"
-              [class.bi-arrow-down-up]="sortColumn() !== 'name'"
-            ></i>
-          </button>
-        </th>
-        <th class="col-type" [attr.aria-sort]="ariaSort('type')">
-          <button
-            type="button"
-            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
-            (click)="sortBy('type')"
-          >
-            {{ 'COMMON.TYPE' | translate }}
-            <i
-              aria-hidden="true"
-              class="bi small ms-1"
-              [class.bi-sort-alpha-down]="sortColumn() === 'type' && sortDirection() === 'asc'"
-              [class.bi-sort-alpha-up-alt]="sortColumn() === 'type' && sortDirection() === 'desc'"
-              [class.bi-arrow-down-up]="sortColumn() !== 'type'"
-            ></i>
-          </button>
-        </th>
-        <th class="col-ttl" [attr.aria-sort]="ariaSort('ttl')">
-          <button
-            type="button"
-            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
-            (click)="sortBy('ttl')"
-          >
-            TTL
-            <i
-              aria-hidden="true"
-              class="bi small ms-1"
-              [class.bi-sort-numeric-down]="sortColumn() === 'ttl' && sortDirection() === 'asc'"
-              [class.bi-sort-numeric-up-alt]="sortColumn() === 'ttl' && sortDirection() === 'desc'"
-              [class.bi-arrow-down-up]="sortColumn() !== 'ttl'"
-            ></i>
-          </button>
-        </th>
+        <th class="col-name" appSortHeader="name" [sort]="sort">{{ 'COMMON.NAME' | translate }}</th>
+        <th class="col-type" appSortHeader="type" [sort]="sort">{{ 'COMMON.TYPE' | translate }}</th>
+        <th class="col-ttl" appSortHeader="ttl" [sort]="sort">TTL</th>
         <th>{{ 'ZONE_DETAIL.CONTENT' | translate }}</th>
         <th class="text-end col-actions">{{ 'COMMON.ACTIONS' | translate }}</th>
       </tr>

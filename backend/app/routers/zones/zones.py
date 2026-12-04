@@ -11,7 +11,7 @@ from app.dependencies import (
     CurrentUser,
     SessionDep,
 )
-from app.pagination import Page, by_name, paginate
+from app.pagination import Page, by_name, number_of, paginate, text_of
 from app.routers.zones.access import (
     ROLE_LEVELS,
     SERVER,
@@ -30,6 +30,14 @@ from app.services import admin_service, record_type_service
 from app.services.pdns_service import pdns_request
 
 router = APIRouter()
+
+# Columns the zone list can be sorted by.
+_ZONE_SORT_KEYS = {
+    "name": text_of("name"),
+    "kind": text_of("kind"),
+    "serial": number_of("serial"),
+    "dnssec": number_of("dnssec"),
+}
 
 
 # ── Users (basic, for zone member management) ─────────────────────────────────
@@ -60,7 +68,7 @@ async def list_zones(
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         zones = [z for z in zones if (z.get("account") or "") in user_accounts]
-    return paginate(zones, page, response, by_name)
+    return paginate(zones, page, response, by_name, _ZONE_SORT_KEYS)
 
 
 @router.post("", response_model=ZoneDetail, status_code=201)

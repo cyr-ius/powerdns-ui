@@ -6,10 +6,20 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from '../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../shared/components/table-search/table-search.component';
+import { TableSort } from '../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-views',
-  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  imports: [
+    ModalDirective,
+    FormField,
+    TranslatePipe,
+    PaginationComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './views.component.html',
 })
 export class ViewsComponent {
@@ -38,10 +48,12 @@ export class ViewsComponent {
   /** Name of the selected view; it stays selected on another page of views. */
   readonly selectedName = signal<string | null>(null);
   /** A page of the zones of the selected view. */
+  readonly zonesSort = new TableSort('view-zones', ['name'], { column: 'name', direction: 'asc' });
   readonly zonesPage = new ServerPage<string, string>(
     (query, view) => this.viewsApi.getViewZonesPage(view, query),
     {
       source: () => this.selectedName(),
+      sort: this.zonesSort,
       onError: () => this.error.set('Impossible de charger les zones de la vue.'),
     }
   );

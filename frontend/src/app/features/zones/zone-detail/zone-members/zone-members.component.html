@@ -3,6 +3,7 @@
     ><i class="bi bi-people me-2 text-primary"></i
     >{{ 'ZONE_DETAIL.MEMBERS_TITLE' | translate }}</span
   >
+  <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
 </div>
 
 @if (!zone()?.account) {
@@ -81,16 +82,16 @@
       </div>
     } @else {
       <h6 class="fw-semibold mb-2">{{ 'ZONE_DETAIL.CURRENT_MEMBERS' | translate }}</h6>
-      <table class="table table-hover align-middle mb-0" style="max-width: 640px">
+      <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'ZONE_DETAIL.USER' | translate }}</th>
-            <th>{{ 'ZONE_DETAIL.ROLE' | translate }}</th>
+            <th appSortHeader="user" [sort]="sort">{{ 'ZONE_DETAIL.USER' | translate }}</th>
+            <th appSortHeader="role" [sort]="sort">{{ 'ZONE_DETAIL.ROLE' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (m of members(); track m.user_id) {
+          @for (m of visibleMembers(); track m.user_id) {
             <tr>
               <td>
                 <span class="fw-medium">{{ m.username }}</span>

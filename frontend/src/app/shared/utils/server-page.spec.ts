@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Page, PageQuery } from '../models/pdns.model';
 import { ServerPage } from './server-page';
+import { TableSort } from './table-sort';
 
 /** Let the page-change emission (timer 0) and the fetch settle. */
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -126,5 +127,33 @@ describe('ServerPage', () => {
     release!();
     await settle();
     expect(page.items()).toEqual(['fresh']);
+  });
+
+  it('asks the server for the sorted column, and starts over from the first page', async () => {
+    localStorage.clear();
+    const server = fakeServer(() => list(120));
+    const sort = new TableSort('server-page-spec', ['name', 'kind'], {
+      column: 'name',
+      direction: 'asc',
+    });
+    const page = TestBed.runInInjectionContext(
+      () => new ServerPage<string>(server.fetch, { sort })
+    );
+    TestBed.tick();
+    await settle();
+    page.page.set(1);
+    TestBed.tick();
+    await settle();
+
+    sort.toggle('kind');
+    TestBed.tick();
+    await settle();
+    expect(page.page()).toBe(0);
+    expect(server.calls.at(-1)!.query).toEqual({
+      offset: 0,
+      limit: 50,
+      sort: 'kind',
+      order: 'asc',
+    });
   });
 });

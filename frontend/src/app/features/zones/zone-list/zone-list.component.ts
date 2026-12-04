@@ -18,10 +18,19 @@ import { ServerPage } from '../../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSort } from '../../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-zone-list',
-  imports: [ModalDirective, RouterLink, FormField, TranslatePipe, PaginationComponent],
+  imports: [
+    ModalDirective,
+    RouterLink,
+    FormField,
+    TranslatePipe,
+    PaginationComponent,
+    SortHeaderComponent,
+  ],
   templateUrl: './zone-list.component.html',
   styleUrl: './zone-list.component.css',
 })
@@ -29,8 +38,13 @@ export class ZoneListComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
   private readonly catalogsApi = inject(CataloguesService);
 
+  readonly sort = new TableSort('zones', ['name', 'kind', 'serial', 'dnssec'], {
+    column: 'name',
+    direction: 'asc',
+  });
   readonly zonesPage = new ServerPage<Zone>(query => this.pdns.getZonesPage(query), {
     search: () => this.searchModel().search,
+    sort: this.sort,
     onError: () => this.error.set('Unable to load DNS zones.'),
   });
   readonly pageSize = this.zonesPage.pageSize;

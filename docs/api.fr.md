@@ -24,17 +24,23 @@ L'interface Swagger et le schéma OpenAPI ne sont exposés que si [`SWAGGER_ENAB
 
 ## Pagination
 
-Les listes relayées depuis PowerDNS acceptent trois paramètres de requête facultatifs :
+Les listes relayées depuis PowerDNS acceptent ces paramètres de requête facultatifs :
 
 | Paramètre | Défaut     | Description                                                             |
 | --------- | ---------- | ----------------------------------------------------------------------- |
 | `offset`  | `0`        | Nombre d'éléments à sauter                                              |
 | `limit`   | _(tous)_   | Taille de page, de 1 à 1000 ; sans lui, tous les éléments sont renvoyés |
 | `q`       | _(aucun)_  | Garde les éléments dont le nom contient ce texte (casse ignorée)        |
+| `sort`    | _(nom)_    | Colonne de tri, parmi celles de la liste (voir plus bas)                |
+| `order`   | `asc`      | `asc` ou `desc`                                                         |
 
-Les éléments sont triés par nom, et l'en-tête de réponse `X-Total-Count` donne le nombre d'éléments qui correspondent à `q`, toutes pages comprises. Pour un utilisateur qui n'est pas super administrateur, il ne compte que les éléments qu'il peut voir.
+Les éléments sont triés par nom, ou par la colonne `sort` (les éléments de même valeur restent dans l'ordre des noms) ; une colonne que la liste ne propose pas est refusée avec `422`. L'en-tête de réponse `X-Total-Count` donne le nombre d'éléments qui correspondent à `q`, toutes pages comprises. Pour un utilisateur qui n'est pas super administrateur, il ne compte que les éléments qu'il peut voir.
 
 Listes paginées : `/api/zones`, `/api/catalogues`, `/api/catalogues/{zone_id}/members`, `/api/catalogues/consumers`, `/api/catalogues/consumers/{zone_id}/members`, `/api/tsigkeys`, `/api/autoprimaries`, `/api/networks`, `/api/views` et `/api/views/{view}`.
+
+Colonnes de tri : `name`, `kind`, `serial`, `dnssec` pour `/api/zones` ; `name`, `kind` (et `masters` pour un consommateur) pour les membres d'un catalogue ; `name`, `algorithm`, `id` pour `/api/tsigkeys` ; `ip`, `nameserver`, `account` pour `/api/autoprimaries` ; `network`, `view` pour `/api/networks` ; `name` pour `/api/views/{view}`.
+
+Le journal d'audit (`GET /api/admin/audit`) est paginé par `skip` et `limit`, du plus récent au plus ancien ; il accepte aussi `sort` (`created_at`, `username`, `action`, `resource_type`, `resource_id`, `ip_address` ou `status`) et `order`.
 
 ```bash
 curl -s -D - -H "Authorization: Bearer $TOKEN" \

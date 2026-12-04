@@ -81,14 +81,25 @@
     <div class="col-12 col-md-8">
       @if (selectedName()) {
         <div class="card shadow-sm">
-          <div class="card-header d-flex align-items-center justify-content-between py-2">
+          <div
+            class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between py-2"
+          >
             <span class="fw-medium">
               <i class="bi bi-globe2 me-1"></i
               >{{ 'VIEWS.ZONES_IN' | translate: { name: selectedName() } }}
             </span>
-            <button class="btn btn-sm btn-outline-primary" (click)="openAddZoneModal()">
-              <i class="bi bi-plus-lg me-1"></i>{{ 'VIEWS.ADD_ZONE' | translate }}
-            </button>
+            <div class="d-flex align-items-center gap-2">
+              <app-table-search
+                [(value)]="zonesPage.search"
+                [label]="'COMMON.SEARCH' | translate"
+              />
+              <button
+                class="btn btn-sm btn-outline-primary text-nowrap"
+                (click)="openAddZoneModal()"
+              >
+                <i class="bi bi-plus-lg me-1"></i>{{ 'VIEWS.ADD_ZONE' | translate }}
+              </button>
+            </div>
           </div>
           <div class="table-responsive">
             @if (selectedZones().length === 0) {
@@ -100,7 +111,7 @@
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>{{ 'COMMON.NAME' | translate }}</th>
+                    <th appSortHeader="name" [sort]="zonesSort">{{ 'COMMON.NAME' | translate }}</th>
                     <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
                   </tr>
                 </thead>

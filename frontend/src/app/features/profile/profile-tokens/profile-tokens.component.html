@@ -30,6 +30,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoadingKeys()) {
       <div class="text-center py-4">
@@ -46,17 +49,19 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'COMMON.NAME' | translate }}</th>
-            <th>{{ 'TOKENS.COL_PREFIX' | translate }}</th>
-            <th>{{ 'TOKENS.COMMENT' | translate }}</th>
-            <th>{{ 'TOKENS.COL_CREATED' | translate }}</th>
-            <th>{{ 'TOKENS.COL_EXPIRES' | translate }}</th>
-            <th>{{ 'TOKENS.COL_LAST_USED' | translate }}</th>
+            <th appSortHeader="name" [sort]="sort">{{ 'COMMON.NAME' | translate }}</th>
+            <th appSortHeader="prefix" [sort]="sort">{{ 'TOKENS.COL_PREFIX' | translate }}</th>
+            <th appSortHeader="comment" [sort]="sort">{{ 'TOKENS.COMMENT' | translate }}</th>
+            <th appSortHeader="created" [sort]="sort">{{ 'TOKENS.COL_CREATED' | translate }}</th>
+            <th appSortHeader="expires" [sort]="sort">{{ 'TOKENS.COL_EXPIRES' | translate }}</th>
+            <th appSortHeader="last_used" [sort]="sort">
+              {{ 'TOKENS.COL_LAST_USED' | translate }}
+            </th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (key of keys(); track key.id) {
+          @for (key of visibleKeys(); track key.id) {
             <tr>
               <td class="fw-medium">{{ key.name }}</td>
               <td class="font-monospace small text-muted">{{ key.token_prefix }}…</td>

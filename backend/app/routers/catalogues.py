@@ -12,7 +12,7 @@ from app.dependencies import (
     SessionDep,
 )
 from app.models.user import User
-from app.pagination import Page, by_name, paginate
+from app.pagination import Page, SortValue, by_name, paginate, text_of
 from app.routers.zones.access import ROLE_LEVELS, ensure_no_foreign_parent_zone
 from app.schemas.pdns import Zone, ZoneCreate, ZoneDetail
 from app.services import admin_service
@@ -22,6 +22,15 @@ from app.services.pdns_service import pdns_error_detail, pdns_request
 router = APIRouter(prefix="/api/catalogues")
 
 _SERVER = "/servers/localhost"
+
+
+def _masters_of(zone: dict[str, Any]) -> SortValue:
+    """Return the primaries of a zone as one text, the sort key of that column."""
+    return ",".join(str(m) for m in zone.get("masters") or []).lower()
+
+
+# Columns the lists of member zones can be sorted by.
+_MEMBER_SORT_KEYS = {"name": text_of("name"), "kind": text_of("kind"), "masters": _masters_of}
 
 
 def _pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
@@ -180,7 +189,7 @@ async def list_members(
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         members = [z for z in members if (z.get("account") or "") in user_accounts]
-    return paginate(members, page, response, by_name)
+    return paginate(members, page, response, by_name, _MEMBER_SORT_KEYS)
 
 
 @router.post("/{zone_id}/members/{member_zone_id}", status_code=204)
@@ -415,4 +424,4 @@ async def list_consumer_members(
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         members = [z for z in members if (z.get("account") or "") in user_accounts]
-    return paginate(members, page, response, by_name)
+    return paginate(members, page, response, by_name, _MEMBER_SORT_KEYS)

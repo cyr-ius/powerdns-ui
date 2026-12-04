@@ -57,7 +57,7 @@ describe('ZoneListComponent', () => {
     fixture.detectChanges();
     await settle();
 
-    expect(queries).toEqual([{ offset: 0, limit: 50, q: undefined }]);
+    expect(queries).toEqual([{ offset: 0, limit: 50, q: undefined, sort: 'name', order: 'asc' }]);
     expect(component.zones()).toHaveLength(50);
     expect(component.total()).toBe(120);
   });
@@ -71,7 +71,13 @@ describe('ZoneListComponent', () => {
     fixture.detectChanges();
     await settle();
 
-    expect(queries.at(-1)).toEqual({ offset: 100, limit: 50, q: undefined });
+    expect(queries.at(-1)).toEqual({
+      offset: 100,
+      limit: 50,
+      q: undefined,
+      sort: 'name',
+      order: 'asc',
+    });
     expect(component.zones()).toHaveLength(20);
   });
 
@@ -88,7 +94,7 @@ describe('ZoneListComponent', () => {
     await settle();
 
     expect(component.page()).toBe(0);
-    expect(queries.at(-1)).toEqual({ offset: 0, limit: 50, q: 'z11' });
+    expect(queries.at(-1)).toEqual({ offset: 0, limit: 50, q: 'z11', sort: 'name', order: 'asc' });
     expect(component.total()).toBe(10);
   });
 });

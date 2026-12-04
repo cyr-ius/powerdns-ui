@@ -10,6 +10,9 @@ type CatalogTab = 'producer' | 'consumer';
 
 import { CatalogConsumersComponent } from './catalog-consumers/catalog-consumers.component';
 import { CatalogCreateModalComponent } from './catalog-create-modal/catalog-create-modal.component';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../shared/utils/table-sort';
 
 /** Catalog zones page: the producers and their members, and the consumers. */
 @Component({
@@ -19,6 +22,8 @@ import { CatalogCreateModalComponent } from './catalog-create-modal/catalog-crea
     PaginationComponent,
     CatalogConsumersComponent,
     CatalogCreateModalComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
   ],
   templateUrl: './catalogues.component.html',
   styleUrl: './catalogues.component.css',
@@ -42,10 +47,15 @@ export class CataloguesComponent implements OnInit {
 
   readonly selectedCatalogue = signal<Zone | null>(null);
   readonly membersError = signal<string | null>(null);
+  readonly membersSort = new TableSort('catalog-members', ['name', 'kind'], {
+    column: 'name',
+    direction: 'asc',
+  });
   readonly membersPage = new ServerPage<Zone, string>(
     (query, id) => this.catalogsApi.getCatalogueMembersPage(id, query),
     {
       source: () => this.selectedCatalogue()?.id ?? null,
+      sort: this.membersSort,
       onError: () => this.membersError.set('Impossible to load members.'),
     }
   );
@@ -59,16 +69,33 @@ export class CataloguesComponent implements OnInit {
 
   /** The zones that may join the selected catalog: their catalog field says where they are,
    *  so the members need not be all loaded. */
+  readonly nonMembersSort = new TableSort('catalog-non-members', ['name', 'kind'], {
+    column: 'name',
+    direction: 'asc',
+  });
+  readonly nonMembersSearch = signal('');
   readonly nonMembers = computed(() => {
     const catalog = this.selectedCatalogue()?.name;
-    return this.availableZones().filter(
-      z => z.catalog !== catalog && z.kind !== 'Producer' && z.kind !== 'Consumer'
+    const search = this.nonMembersSearch();
+    const zones = this.availableZones().filter(
+      z =>
+        z.catalog !== catalog &&
+        z.kind !== 'Producer' &&
+        z.kind !== 'Consumer' &&
+        matchesSearch(search, [z.name, z.kind])
     );
+    return this.nonMembersSort.sortRows(zones, { name: z => z.name, kind: z => z.kind });
   });
   readonly nonMembersPageSize = DEFAULT_PAGE_SIZE;
-  /** Page of the zones to add, paged in the browser; back to 0 for another catalog. */
+  /** Page of the zones to add, paged in the browser; back to 0 for another catalog,
+   *  search or sort. */
   readonly nonMembersPage = linkedSignal({
-    source: () => this.selectedCatalogue()?.id,
+    source: () => [
+      this.selectedCatalogue()?.id,
+      this.nonMembersSearch(),
+      this.nonMembersSort.column(),
+      this.nonMembersSort.direction(),
+    ],
     computation: () => 0,
   });
   readonly visibleNonMembers = computed(() => {

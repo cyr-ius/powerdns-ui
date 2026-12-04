@@ -7,10 +7,12 @@ import { PdnsService } from '../../core/services/pdns.service';
 import { SearchResult } from '../../shared/models/pdns.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { toSearchPattern } from '../../shared/utils/search-term';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSort } from '../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-search',
-  imports: [RouterLink, FormField, TranslatePipe],
+  imports: [RouterLink, FormField, TranslatePipe, SortHeaderComponent],
   templateUrl: './search.component.html',
   styleUrl: './search.component.css',
 })
@@ -34,6 +36,20 @@ export class SearchComponent implements OnInit {
 
   readonly zones = computed(() => this.results().filter(r => r.object_type === 'zone'));
   readonly records = computed(() => this.results().filter(r => r.object_type === 'record'));
+  readonly recordsSort = new TableSort(
+    'search-records',
+    ['name', 'type', 'ttl', 'content', 'zone'],
+    { column: 'name', direction: 'asc' }
+  );
+  readonly sortedRecords = computed(() =>
+    this.recordsSort.sortRows(this.records(), {
+      name: r => r.name,
+      type: r => r.type,
+      ttl: r => r.ttl,
+      content: r => r.content,
+      zone: r => r.zone,
+    })
+  );
   readonly comments = computed(() => this.results().filter(r => r.object_type === 'comment'));
 
   // skip(1) avoids a double search on initial load with a URL param

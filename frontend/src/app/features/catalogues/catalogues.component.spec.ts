@@ -50,7 +50,7 @@ describe('CataloguesComponent', () => {
     const { component } = setup();
     await component.selectCatalogue(CATALOG);
 
-    expect(names(component.nonMembers())).toEqual(['free.test.', 'elsewhere.test.']);
+    expect(names(component.nonMembers())).toEqual(['elsewhere.test.', 'free.test.']);
   });
 
   it('moves a zone between the offered zones and the members', async () => {
@@ -63,6 +63,6 @@ describe('CataloguesComponent', () => {
     expect(names(component.nonMembers())).toEqual(['elsewhere.test.']);
 
     await component.removeMember(ZONES[1]);
-    expect(names(component.nonMembers())).toEqual(['member.test.', 'elsewhere.test.']);
+    expect(names(component.nonMembers())).toEqual(['elsewhere.test.', 'member.test.']);
   });
 });

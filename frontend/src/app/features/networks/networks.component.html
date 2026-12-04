@@ -21,6 +21,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="networksPage.search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -37,8 +40,8 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'NETWORKS.COL_NETWORK' | translate }}</th>
-            <th>{{ 'NETWORKS.COL_VIEW' | translate }}</th>
+            <th appSortHeader="network" [sort]="sort">{{ 'NETWORKS.COL_NETWORK' | translate }}</th>
+            <th appSortHeader="view" [sort]="sort">{{ 'NETWORKS.COL_VIEW' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>

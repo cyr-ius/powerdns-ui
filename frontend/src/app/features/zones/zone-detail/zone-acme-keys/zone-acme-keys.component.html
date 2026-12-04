@@ -8,9 +8,12 @@
       {{ 'ZONE_DETAIL.ACME_KEYS_DESC' | translate }}
     </div>
   </div>
-  <button class="btn btn-sm btn-primary" (click)="openAcmeCreateModal()">
-    <i class="bi bi-plus-lg me-1"></i>{{ 'ZONE_DETAIL.ACME_KEY_CREATE' | translate }}
-  </button>
+  <div class="d-flex align-items-center gap-2">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+    <button class="btn btn-sm btn-primary text-nowrap" (click)="openAcmeCreateModal()">
+      <i class="bi bi-plus-lg me-1"></i>{{ 'ZONE_DETAIL.ACME_KEY_CREATE' | translate }}
+    </button>
+  </div>
 </div>
 
 @if (acmeKeysError()) {
@@ -40,16 +43,16 @@
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <th>{{ 'COMMON.NAME' | translate }}</th>
-          <th>{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
-          <th>{{ 'APIKEYS.COMMENT' | translate }}</th>
-          <th>{{ 'APIKEYS.COL_CREATED' | translate }}</th>
-          <th>{{ 'APIKEYS.COL_LAST_USED' | translate }}</th>
+          <th appSortHeader="name" [sort]="sort">{{ 'COMMON.NAME' | translate }}</th>
+          <th appSortHeader="prefix" [sort]="sort">{{ 'APIKEYS.COL_PREFIX' | translate }}</th>
+          <th appSortHeader="comment" [sort]="sort">{{ 'APIKEYS.COMMENT' | translate }}</th>
+          <th appSortHeader="created" [sort]="sort">{{ 'APIKEYS.COL_CREATED' | translate }}</th>
+          <th appSortHeader="last_used" [sort]="sort">{{ 'APIKEYS.COL_LAST_USED' | translate }}</th>
           <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
         </tr>
       </thead>
       <tbody>
-        @for (key of zoneAcmeKeys(); track key.id) {
+        @for (key of visibleZoneAcmeKeys(); track key.id) {
           <tr>
             <td class="fw-medium">{{ key.name }}</td>
             <td class="font-monospace small text-muted">{{ key.key_prefix }}…</td>

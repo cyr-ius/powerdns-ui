@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -9,11 +9,21 @@ import {
 } from '../../../../core/services/acme-keys.service';
 import { ZoneDetailStore } from '../zone-detail.store';
 import { ModalDirective } from '../../../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
 
 /** ACME keys tab: API keys allowed to answer ACME challenges in the zone. */
 @Component({
   selector: 'app-zone-acme-keys',
-  imports: [ModalDirective, FormField, TranslatePipe, DatePipe],
+  imports: [
+    ModalDirective,
+    FormField,
+    TranslatePipe,
+    DatePipe,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './zone-acme-keys.component.html',
   styleUrl: './zone-acme-keys.component.css',
   host: { class: 'd-block' },
@@ -23,6 +33,27 @@ export class ZoneAcmeKeysComponent {
   private readonly store = inject(ZoneDetailStore);
 
   readonly zoneAcmeKeys = this.store.zoneAcmeKeys;
+  readonly sort = new TableSort(
+    'zone-acme-keys',
+    ['name', 'prefix', 'comment', 'created', 'last_used'],
+    { column: 'name', direction: 'asc' }
+  );
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleZoneAcmeKeys = computed(() =>
+    this.sort.sortRows(
+      this.zoneAcmeKeys().filter(k =>
+        matchesSearch(this.search(), [k.name, k.key_prefix, k.comment])
+      ),
+      {
+        name: k => k.name,
+        prefix: k => k.key_prefix,
+        comment: k => k.comment,
+        created: k => k.created_at,
+        last_used: k => k.last_used_at,
+      }
+    )
+  );
   readonly isLoadingAcmeKeys = this.store.isLoadingAcmeKeys;
   readonly acmeKeysError = this.store.acmeKeysError;
 

@@ -11,7 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
-from app.pagination import Page, by_name, paginate
+from app.pagination import Page, by_name, paginate, text_of
 from app.schemas.pdns import TsigKey, TsigKeyCreate, TsigKeyUpdate
 from app.services.pdns_service import pdns_error_detail, pdns_request
 
@@ -34,7 +34,13 @@ async def list_tsigkeys(page: Page, response: Response) -> list[Any]:
     """List the TSIG keys; paginated with offset, limit and q."""
     try:
         keys: list[Any] = await pdns_request("GET", f"{_SERVER}/tsigkeys")
-        return paginate(keys, page, response, by_name)
+        return paginate(
+            keys,
+            page,
+            response,
+            by_name,
+            {"name": text_of("name"), "algorithm": text_of("algorithm"), "id": text_of("id")},
+        )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 
