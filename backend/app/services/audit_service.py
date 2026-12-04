@@ -5,14 +5,15 @@ import logging
 import logging.handlers
 import smtplib
 import socket
-from datetime import datetime
+import time
+from datetime import UTC, datetime, timedelta
 from email.mime.text import MIMEText
 from typing import Any
 
-from sqlmodel import select
+from sqlmodel import delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.config import env_overrides
+from app.config import env_overrides, settings
 from app.exceptions import SecretRequiredError
 from app.models.audit_log import AuditLog
 from app.models.smtp_settings import SmtpSettings
@@ -45,6 +46,51 @@ _FACILITIES = {
 }
 
 
+# The retention is applied at most once per interval and per process: a purge
+# on every entry would cost a scan of the table for each action.
+PURGE_INTERVAL_S = 3600.0
+_last_purge = 0.0
+
+
+async def purge_audit_log(db: AsyncSession, retention_days: int, max_events: int) -> int:
+    """Delete the entries older than ``retention_days`` and beyond the newest ``max_events``.
+
+    A limit of 0 is not applied. Returns the number of entries deleted.
+    """
+    deleted = 0
+    if retention_days:
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = await db.exec(delete(AuditLog).where(AuditLog.created_at < cutoff))  # type: ignore[arg-type]
+        deleted += result.rowcount
+    if max_events:
+        oldest_kept = await db.exec(
+            select(AuditLog.id)
+            .order_by(AuditLog.id.desc())  # type: ignore[union-attr]
+            .offset(max_events - 1)
+            .limit(1)
+        )
+        boundary = oldest_kept.first()
+        if boundary is not None:
+            result = await db.exec(delete(AuditLog).where(AuditLog.id < boundary))  # type: ignore[arg-type, operator]
+            deleted += result.rowcount
+    await db.commit()
+    return deleted
+
+
+async def _apply_retention(db: AsyncSession) -> None:
+    """Purge the audit log by AUDIT_RETENTION_DAYS and AUDIT_MAX_EVENTS, now and then."""
+    global _last_purge
+    if not (settings.audit_retention_days or settings.audit_max_events):
+        return
+    now = time.monotonic()
+    if _last_purge and now - _last_purge < PURGE_INTERVAL_S:
+        return
+    _last_purge = now
+    deleted = await purge_audit_log(db, settings.audit_retention_days, settings.audit_max_events)
+    if deleted:
+        logger.info("Audit log retention: %s entries deleted", deleted)
+
+
 async def log_action(
     db: AsyncSession,
     username: str,
@@ -69,6 +115,7 @@ async def log_action(
     )
     db.add(entry)
     await db.commit()
+    await _apply_retention(db)
 
     syslog_cfg = await get_syslog_settings(db)
     if syslog_cfg and syslog_cfg.enabled:

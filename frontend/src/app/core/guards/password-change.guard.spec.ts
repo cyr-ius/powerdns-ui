@@ -20,6 +20,12 @@ describe('passwordChangeGuard', () => {
     );
 
   const setUp = (mustChange: boolean): void => {
+    // jsdom does not implement matchMedia, read by ThemeService (injected by AuthService).
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: () => ({ matches: false, addEventListener: () => undefined }),
+    });
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });

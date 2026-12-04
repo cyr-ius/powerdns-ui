@@ -14,8 +14,11 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | `DATABASE_URL`                    | `sqlite+aiosqlite:///…/database.db` | Database URL of the UI: SQLite (`sqlite+aiosqlite://`) or MySQL/MariaDB (`mysql+aiomysql://`); the schema is migrated at startup |
 | `DATA_DIR`                        | `/var/lib/powerdns-ui`              | Data directory (SQLite)                                                                                                    |
 | `LOG_LEVEL`                       | `INFO`                              | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`)                                                                            |
-| `SWAGGER_ENABLED`                 | `true`                              | Expose the Swagger UI (`/api/docs`) and OpenAPI schema                                                                     |
+| `SWAGGER_ENABLED`                 | `false`                             | Expose the Swagger UI (`/api/docs`) and OpenAPI schema                                                                     |
 | `API_KEYS_ENABLED`                | `true`                              | Allow personal access tokens; when `false` the API refuses them and the UI hides their management                          |
+| `UPDATE_CHECK_ENABLED`            | `true`                              | Ask GitHub for the latest release (About page); the backend makes the call, through `HTTPS_PROXY`                         |
+| `AUDIT_RETENTION_DAYS`            | `0`                                 | Delete the audit entries older than this number of days; `0` keeps them all                                                |
+| `AUDIT_MAX_EVENTS`                | `0`                                 | Keep only the newest entries of the audit log; `0` keeps them all                                                          |
 | `WEB_CONCURRENCY`                 | `1`                                 | Number of Uvicorn worker processes — keep `1`: the OIDC discovery cache is per-process |
 | `APP_VERSION`                     | `1.0.0`                             | Application version (injected via `--build-arg VERSION=x.y.z`)                                                             |
 | `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |

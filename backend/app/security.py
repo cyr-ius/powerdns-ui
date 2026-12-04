@@ -29,7 +29,6 @@ class SecurityHeadersMiddleware:
 
     JSDELIVR = "https://cdn.jsdelivr.net/npm/"
     FONT_GOOGLE = "https://fonts.gstatic.com"
-    GITHUB = "https://api.github.com"  # for GitHub API calls (avatars, etc.)
 
     # Build CSP once at class level — one directive per list entry, auditable.
     _CSP_DIRECTIVES: list[str] = [
@@ -40,7 +39,7 @@ class SecurityHeadersMiddleware:
         f"style-src 'self' 'unsafe-inline' {JSDELIVR}",  # Bootstrap inline styles
         "img-src 'self' data: https:",  # logos, QR codes base64
         f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
-        f"connect-src 'self' {GITHUB}",  # API calls + Azure endpoints
+        "connect-src 'self'",  # the update check goes through the backend
         "worker-src 'self'",  # Angular Service Worker (PWA)
         "frame-ancestors 'none'",  # replaces X-Frame-Options
     ]

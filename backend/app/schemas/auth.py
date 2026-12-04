@@ -1,5 +1,7 @@
 """Schemas of the authentication API."""
 
+from enum import StrEnum
+
 from pydantic import BaseModel
 
 from app.schemas.types import Password, Username
@@ -10,6 +12,20 @@ class LoginRequest(BaseModel):
 
     username: Username
     password: Password
+
+
+class Theme(StrEnum):
+    """Interface theme of a user."""
+
+    auto = "auto"
+    light = "light"
+    dark = "dark"
+
+
+class ThemeUpdate(BaseModel):
+    """Body of a theme change by the user."""
+
+    theme: Theme
 
 
 class UserResponse(BaseModel):
@@ -23,6 +39,7 @@ class UserResponse(BaseModel):
     is_admin: bool
     is_account_admin: bool = False
     must_change_password: bool = False
+    theme: Theme = Theme.auto
 
 
 class OidcLoginResponse(BaseModel):
@@ -52,3 +69,11 @@ class ChangePasswordRequest(BaseModel):
 
     current_password: Password
     new_password: Password
+
+
+class UpdateCheck(BaseModel):
+    """The latest release of the application, when the check is enabled and succeeded."""
+
+    enabled: bool
+    latest_version: str | None = None
+    url: str | None = None

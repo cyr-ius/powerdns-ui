@@ -1,9 +1,11 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark' | 'auto';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
+  private readonly http = inject(HttpClient);
   private readonly STORAGE_KEY = 'pdns_theme';
   private readonly _theme = signal<Theme>(this._loadTheme());
 
@@ -23,7 +25,15 @@ export class ThemeService {
     });
   }
 
+  /** Change the theme and remember it for the user, on the server. */
   setTheme(theme: Theme): void {
+    this.useTheme(theme);
+    // Best effort: the theme still applies in this browser if the call fails.
+    this.http.put<void>('/api/auth/me/theme', { theme }).subscribe({ error: () => undefined });
+  }
+
+  /** Apply the theme of the user just loaded; the browser keeps it for the login page. */
+  useTheme(theme: Theme): void {
     localStorage.setItem(this.STORAGE_KEY, theme);
     this._theme.set(theme);
   }

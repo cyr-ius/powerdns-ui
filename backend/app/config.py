@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 logger = logging.getLogger(__name__)
 
 GITHUB_REPOSITORY = "cyr-ius/powerdns-ui"
+DOCUMENTATION_URL = "https://cyr-ius.github.io/powerdns-ui/"
 
 
 class Settings(BaseSettings):
@@ -46,6 +47,11 @@ class Settings(BaseSettings):
     # Empty: a random key is generated once and kept in data_dir (see get_settings).
     secret_key: SecretStr = SecretStr("")
     swagger_enabled: bool = False
+    # Asks GitHub for the latest release (outgoing call, through HTTPS_PROXY).
+    update_check_enabled: bool = True
+    # Audit log retention; 0 keeps everything (default: nothing is ever purged).
+    audit_retention_days: int = Field(default=0, ge=0)
+    audit_max_events: int = Field(default=0, ge=0)
 
     # OIDC / SMTP connectors are configured from the settings screens and stored
     # in the database. Any field supplied here (environment or .env) overrides
