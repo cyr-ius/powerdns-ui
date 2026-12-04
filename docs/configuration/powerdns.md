@@ -12,7 +12,7 @@ webserver-address=0.0.0.0
 webserver-port=8081
 webserver-allow-from=127.0.0.1,172.16.0.0/12,192.168.0.0/16
 api=yes
-api-key=change-this-api-key-in-production
+api-key=<the value of PDNS_AUTH_API_KEY>
 ```
 
 `webserver-allow-from` must include the network PowerDNS UI runs on (e.g. the Docker Compose bridge network). Point PowerDNS UI at this endpoint with [`PDNS_AUTH_API_URL` and `PDNS_AUTH_API_KEY`](environment-variables.md).

@@ -73,6 +73,6 @@ ignore = ["E501"]  # line length is handled by the formatter
 known-first-party = ["app"]
 
 [tool.codespell]
-skip = "./.git,*.json,*.csv,*.lock,*.ambr,package-lock.json,.devcontainer,.vscode,.agents,*/swagger/*,CHANGELOG.md"
+skip = "./.git,*.json,*.csv,*.lock,*.ambr,package-lock.json,.devcontainer,.vscode,.agents,*/swagger/*,CHANGELOG.md,*.fr.md"
 ignore-words-list = "te,pdns,powerdns,tsigkeys,autoprimaries,redoc"
 quiet-level = 2

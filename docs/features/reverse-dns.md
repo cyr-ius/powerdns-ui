@@ -4,7 +4,7 @@ PowerDNS UI can create reverse (`in-addr.arpa.` for IPv4, `ip6.arpa.` for IPv6) 
 
 ## What it does
 
-- Given an IPv4 or IPv6 network (e.g. `192.0.2.0/24` or `2001:db8::/64`), PowerDNS UI computes the correct reverse zone name(s) and creates the zone(s) — including splitting across multiple reverse zones when the prefix doesn't align on an octet (IPv4) or nibble (IPv6) boundary.
+- Given an IPv4 or IPv6 network (e.g. `192.0.2.0/24` or `2001:db8::/64`), PowerDNS UI computes the name of the reverse zone that covers the whole network and creates it. Reverse zones follow octet (IPv4) and nibble (IPv6) boundaries: a prefix between two boundaries gets the parent zone, e.g. `10.1.16.0/20` gives `1.10.in-addr.arpa.`; a network smaller than a /24 lives in the zone of its /24.
 - `PTR` records can then be generated automatically for hosts in the network, avoiding manual octet/nibble reversal errors that are a common source of misconfigured reverse DNS.
 
 ## Why it matters

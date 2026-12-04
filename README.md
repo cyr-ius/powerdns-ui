@@ -1,6 +1,6 @@
 # 🌐 PowerDNS UI
 
-![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
+![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.14%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
 
 [ci::status]: https://img.shields.io/github/actions/workflow/status/cyr-ius/powerdns-ui/publish.yml?logo=github
 [ci::github]: https://github.com/cyr-ius/powerdns-ui/actions
@@ -35,11 +35,17 @@ Single container (Angular served statically by FastAPI), SQLite by default — s
 
 ## Quick Start
 
+Generate the PowerDNS API key shared by both containers (it has no default):
+
+```bash
+(umask 077 && printf 'PDNS_AUTH_API_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
+```
+
 ```yaml
 # docker-compose.yaml
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns
@@ -48,19 +54,19 @@ services:
       - 53:53/udp
     command:
       - "--api=yes"
-      - "--api-key=${PDNS_AUTH_API_KEY:-change-this-api-key-in-production}"
+      - "--api-key=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}"
       - "--webserver=yes"
       - "--webserver-address=0.0.0.0"
       - "--webserver-port=8081"
       - "--webserver-allow-from=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
   pdns-ui:
-    image: ghcr.io/cyr-ius/pdns-ui:latest
+    image: ghcr.io/cyr-ius/powerdns-ui:latest
     restart: unless-stopped
     depends_on: [pdns]
     environment:
       - PDNS_AUTH_API_URL=http://pdns:8081
-      - PDNS_AUTH_API_KEY=change-this-api-key-in-production
+      - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:

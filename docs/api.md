@@ -8,7 +8,7 @@ PowerDNS UI's backend is a FastAPI application, and interactive API documentatio
 
 The OpenAPI schema declares the Bearer scheme used by [Personal Access Tokens](features/acme-pat.md#personal-access-tokens-pat), so you can authorize Swagger UI's "Try it out" requests with a token generated from your profile.
 
-Set [`SWAGGER_ENABLED=false`](configuration/environment-variables.md) to disable the Swagger UI and OpenAPI schema in production deployments where you don't want the API surface publicly documented.
+The Swagger UI and the OpenAPI schema are only served with [`SWAGGER_ENABLED=true`](configuration/environment-variables.md): keep them disabled in production deployments where you don't want the API surface publicly documented.
 
 ## Authentication schemes
 

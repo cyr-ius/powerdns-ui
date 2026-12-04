@@ -4,10 +4,16 @@ The fastest way to run PowerDNS UI is Docker Compose, alongside a PowerDNS Autho
 
 ## Docker Compose
 
+Both containers share the PowerDNS API key, which has no default: generate one in a `.env` file next to `docker-compose.yaml`, readable by you only.
+
+```bash
+(umask 077 && printf 'PDNS_AUTH_API_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
+```
+
 ```yaml title="docker-compose.yaml"
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns
@@ -16,7 +22,7 @@ services:
       - 53:53/udp
     command:
       - "--api=yes"
-      - "--api-key=${PDNS_AUTH_API_KEY:-change-this-api-key-in-production}"
+      - "--api-key=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}"
       - "--webserver=yes"
       - "--webserver-address=0.0.0.0"
       - "--webserver-port=8081"
@@ -26,7 +32,7 @@ services:
       - "--logging-structured=yes"
 
   pdns-ui:
-    image: ghcr.io/cyr-ius/pdns-ui:latest
+    image: ghcr.io/cyr-ius/powerdns-ui:latest
     restart: unless-stopped
     depends_on: [pdns]
     environment:
@@ -34,7 +40,7 @@ services:
       # reset-password), never printed in the logs. Leave SECRET_KEY unset to
       # auto-generate and persist a random key under DATA_DIR.
       - PDNS_AUTH_API_URL=http://pdns:8081
-      - PDNS_AUTH_API_KEY=change-this-api-key-in-production
+      - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}
       # Set to false to disable the Swagger UI and OpenAPI schema in production.
       - SWAGGER_ENABLED=true
     volumes:
@@ -64,7 +70,7 @@ Then open **http://localhost:8080**.
 
 ## Build from Source
 
-If you'd rather build the image yourself instead of pulling `ghcr.io/cyr-ius/pdns-ui`:
+If you'd rather build the image yourself instead of pulling `ghcr.io/cyr-ius/powerdns-ui`:
 
 ```bash
 # Build with an explicit version

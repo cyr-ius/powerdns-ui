@@ -2,15 +2,17 @@
 
 ## Prerequisites
 
-- Python 3.12+, [uv](https://docs.astral.sh/uv/)
+- Python 3.14+, [uv](https://docs.astral.sh/uv/)
 - Node.js 22+
 
 ## Backend
 
+From the repository root, where `pyproject.toml` is:
+
 ```bash
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload --port 8080
+uv sync --extra dev
+uv run uvicorn app.main:app --app-dir backend --reload --port 8080
+uv run pytest      # the tests run in parallel (pytest-xdist)
 ```
 
 ### Database migrations
@@ -50,12 +52,13 @@ Pushes to `master` that touch `docs/**` or `mkdocs.yml` are published automatica
 
 | Workflow | Trigger | Role |
 | --- | --- | --- |
-| `lint.yml` | push on `dev`, pull requests | Ruff (lint and format) on the backend, production build of the frontend |
+| `ci.yml` | push on `dev`, pull requests | Ruff (lint and format) and tests of the backend, checks and production build of the frontend |
 | `docker.yml` | pull requests | Builds the image and checks that `/api/health` answers |
 | `docs.yml` | push on `master`, pull requests touching the docs | Builds this site (`--strict`) and publishes it to GitHub Pages |
 | `release-please.yml` | push on `master` | Opens the release pull request, then starts `publish.yml` on the new tag |
 | `publish.yml` | `X.Y.Z` tag | Lint, tag/version check, Docker images on GHCR and Docker Hub, GitHub release |
-| `stale.yaml` | daily | Marks and closes inactive issues and pull requests |
+| `stale.yml` | daily | Marks and closes inactive issues and pull requests |
+| `dependabot-automerge.yml` | Dependabot pull requests | Enables auto-merge of the Dependabot pull requests |
 
 A version is a `X.Y.Z` tag on `master`, created by [Release Please](https://github.com/googleapis/release-please) from the [Conventional Commits](https://www.conventionalcommits.org/): `fix:` bumps `Z`, `feat:` bumps `Y`, `feat!:` or a `BREAKING CHANGE:` footer bumps `X`.
 

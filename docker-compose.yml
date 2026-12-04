@@ -5,7 +5,7 @@
 #   (umask 077 && printf 'POSTGRES_PASSWORD=%s\nPDNS_AUTH_API_KEY=%s\n' \
 #       "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" >> .env)
 #   docker compose up -d --build
-#   docker compose logs pdns-ui | grep -i password   # one-time admin password
+#   docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password  # admin password
 #
 # The UI listens on 127.0.0.1:8080 and the DNS server on 127.0.0.1:1053 (tcp/udp) only:
 #   dig @127.0.0.1 -p 1053 example.org SOA

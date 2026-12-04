@@ -36,8 +36,9 @@ repos:
       - id: codespell
         # Configured in pyproject.toml ([tool.codespell])
         exclude_types: [csv, json, html]
-        # CHANGELOG.md is written by Release Please: its pull request must pass as generated
-        exclude: .devcontainer|.agents|swagger|^CHANGELOG\.md$
+        # CHANGELOG.md is written by Release Please: its pull request must pass as generated.
+        # The French documentation (*.fr.md) is not English.
+        exclude: .devcontainer|.agents|swagger|^CHANGELOG\.md$|\.fr\.md$
 
   # ── TypeScript / Angular: Prettier (configured in frontend/.prettierrc) ─
   - repo: local
