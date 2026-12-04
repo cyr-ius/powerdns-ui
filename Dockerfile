@@ -70,8 +70,9 @@ VOLUME [ "/var/lib/powerdns-ui" ]
 
 EXPOSE 8080/tcp
 
-# One worker by default: the OIDC discovery cache lives in the memory of each
-# process. Uvicorn reads WEB_CONCURRENCY as its worker count.
+# Uvicorn reads WEB_CONCURRENCY as its worker count. Raise it for more load:
+# the rate limits, sessions and signing key are shared through the database
+# and the data directory, and the first start is done by one worker only.
 ENV WEB_CONCURRENCY=1
 
 # Starts as root only to hand an existing data volume over to powerdns-ui,

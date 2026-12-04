@@ -21,7 +21,7 @@ Chaque variable peut aussi être définie dans un fichier `.env` du répertoire 
 | `UPDATE_CHECK_ENABLED`            | `true`                              | Demande à GitHub la dernière version (page À propos) ; l'appel est fait par le backend, à travers `HTTPS_PROXY`            |
 | `AUDIT_RETENTION_DAYS`            | `0`                                 | Supprime les entrées d'audit plus anciennes que ce nombre de jours ; `0` les garde toutes                                  |
 | `AUDIT_MAX_EVENTS`                | `0`                                 | Ne garde que les entrées d'audit les plus récentes ; `0` les garde toutes                                                  |
-| `WEB_CONCURRENCY`                 | `1`                                 | Nombre de workers Uvicorn ; gardez `1` : le cache de découverte OIDC est propre à chaque processus                         |
+| `WEB_CONCURRENCY`                 | `1`                                 | Nombre de workers Uvicorn ; augmentez-le pour plus de charge (l'état est partagé par la base)                              |
 | `APP_VERSION`                     | `1.0.0`                             | Version de l'application (injectée par `--build-arg VERSION=x.y.z`)                                                        |
 | `TRUSTED_PROXIES`                 | _(vide)_                            | IP ou CIDR des proxys, séparés par des virgules, dont le `X-Forwarded-For` est accepté : voir [Limitation de débit et reverse proxy](rate-limiting.md) |
 | `RATE_LIMIT_ENABLED`              | `true`                              | Active la limitation de débit par IP sur les routes `/api/*` (compteurs partagés par la base)                              |
