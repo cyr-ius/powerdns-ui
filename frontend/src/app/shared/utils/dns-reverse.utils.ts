@@ -24,9 +24,13 @@ function ipv6ToArpaName(ip: string): string {
 }
 
 /**
- * Converts a CIDR network to the corresponding reverse DNS zone name.
+ * Converts a CIDR network to the reverse DNS zone that covers the whole network.
  * IPv4: 192.168.1.0/24 → 1.168.192.in-addr.arpa.
  * IPv6: 2001:db8::/32   → 8.b.d.0.1.0.0.2.ip6.arpa.
+ *
+ * Reverse zones follow octet (IPv4) and nibble (IPv6) boundaries: a prefix between
+ * two boundaries gets the parent zone (10.1.16.0/20 → 1.10.in-addr.arpa.), since the
+ * zone of its first /24 would leave the rest of the network out.
  */
 export function cidrToReverseZoneName(cidr: string): string | null {
   if (!cidr.includes('/')) return null;
@@ -43,16 +47,16 @@ export function cidrToReverseZoneName(cidr: string): string | null {
 function ipv4CidrToReverseZone(ip: string, prefix: number): string | null {
   const parts = ip.split('.').map(Number);
   if (parts.length !== 4 || parts.some(isNaN)) return null;
-  if (prefix <= 8) return `${parts[0]}.in-addr.arpa.`;
-  if (prefix <= 16) return `${parts[1]}.${parts[0]}.in-addr.arpa.`;
-  // /17–/32: use parent /24 octets
-  return `${parts[2]}.${parts[1]}.${parts[0]}.in-addr.arpa.`;
+  if (prefix < 8 || prefix > 32) return null;
+  // Whole octets only, at most three: a /25–/32 lives in the zone of its /24.
+  const octets = Math.min(Math.floor(prefix / 8), 3);
+  return parts.slice(0, octets).reverse().join('.') + '.in-addr.arpa.';
 }
 
 function ipv6CidrToReverseZone(ip: string, prefix: number): string | null {
   try {
     const allNibbles = expandIPv6(ip).replace(/:/g, '');
-    const nibbleCount = Math.ceil(prefix / 4);
+    const nibbleCount = Math.floor(prefix / 4);
     if (nibbleCount < 1 || nibbleCount > 32) return null;
     const significant = allNibbles.substring(0, nibbleCount).split('').reverse();
     return significant.join('.') + '.ip6.arpa.';
