@@ -1,8 +1,9 @@
-"""Rules on who may own a zone name, shared by the zone and catalog services."""
+"""Zone ids and the rules on who may own a zone name, shared by the zone and catalog code."""
 
+import re
 from typing import Any
 
-from app.exceptions import PermissionDeniedError
+from app.exceptions import InvalidInputError, PermissionDeniedError
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
@@ -10,6 +11,16 @@ SERVER = "/servers/localhost"
 
 # Roles of a user on an account, from the weakest to the strongest.
 ROLE_LEVELS: dict[str, int] = {"viewer": 0, "manager": 1, "admin": 2}
+
+# PowerDNS zone ids keep [A-Za-z0-9.-] and escape any other character as =XX
+# (e.g. "/" as "=2F"). "." and ".." would be read as dot segments of the API URL.
+_ZONE_ID_RE = re.compile(r"[A-Za-z0-9._=-]{1,255}")
+
+
+def check_zone_id(zone_id: str) -> None:
+    """Reject a zone id that is not a PowerDNS zone id, before it goes into an API path."""
+    if zone_id in (".", "..") or not _ZONE_ID_RE.fullmatch(zone_id):
+        raise InvalidInputError("Invalid zone id")
 
 
 async def ensure_no_foreign_parent_zone(

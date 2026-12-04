@@ -18,7 +18,11 @@ from app.schemas.pdns import ZoneCreate
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_api_error, pdns_request
-from app.services.zone_access_service import ROLE_LEVELS, ensure_no_foreign_parent_zone
+from app.services.zone_access_service import (
+    ROLE_LEVELS,
+    check_zone_id,
+    ensure_no_foreign_parent_zone,
+)
 
 SERVER = "/servers/localhost"
 
@@ -42,6 +46,7 @@ async def _visible_to(db: AsyncSession, user: User, zones: list[Any]) -> list[An
 
 async def _get_zone(zone_id: str) -> dict[str, Any]:
     """Return a zone of PowerDNS, or the PowerDNS error (404 when it does not exist)."""
+    check_zone_id(zone_id)
     try:
         zone: dict[str, Any] = await pdns_request("GET", f"{SERVER}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:

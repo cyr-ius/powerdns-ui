@@ -1,6 +1,5 @@
 """Zone access control shared by the zone routers."""
 
-import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -18,22 +17,9 @@ from app.models.user import User
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_error_detail, pdns_request
-from app.services.zone_access_service import ROLE_LEVELS
+from app.services.zone_access_service import ROLE_LEVELS, check_zone_id
 
 SERVER = "/servers/localhost"
-
-# PowerDNS zone ids keep [A-Za-z0-9.-] and escape any other character as =XX
-# (e.g. "/" as "=2F"). "." and ".." would be read as dot segments of the API URL.
-_ZONE_ID_RE = re.compile(r"[A-Za-z0-9._=-]{1,255}")
-
-
-def check_zone_id(zone_id: str) -> None:
-    """Reject a zone id that is not a PowerDNS zone id."""
-    if zone_id in (".", "..") or not _ZONE_ID_RE.fullmatch(zone_id):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Invalid zone id",
-        )
 
 
 def pdns_error_handler(exc: httpx.HTTPStatusError) -> HTTPException:
