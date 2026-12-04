@@ -3,8 +3,8 @@ import { form, FormField, required, submit } from '@angular/forms/signals';
 import { AdminService } from '../../../core/services/admin.service';
 import { RecordType } from '../../../shared/models/admin.model';
 import { TranslatePipe } from '@ngx-translate/core';
-
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-admin-record-types',
   imports: [ModalDirective, FormField, TranslatePipe],

@@ -5,8 +5,8 @@ import { AdminUser } from '../../../shared/models/admin.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PasswordPolicyComponent } from '../../../shared/components/password-policy/password-policy.component';
 import { passwordMeetsPolicy } from '../../../shared/utils/password-policy';
-
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-admin-users',
   imports: [ModalDirective, FormField, TranslatePipe, PasswordPolicyComponent],

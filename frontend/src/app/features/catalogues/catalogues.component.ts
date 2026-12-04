@@ -1,6 +1,6 @@
 import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
-import { form, FormField, required, submit } from '@angular/forms/signals';
 import { PdnsService } from '../../core/services/pdns.service';
+import { CataloguesService } from '../../core/services/catalogues.service';
 import { Zone } from '../../shared/models/pdns.model';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { DEFAULT_PAGE_SIZE, ServerPage } from '../../shared/utils/server-page';
@@ -8,30 +8,42 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 type CatalogTab = 'producer' | 'consumer';
 
-import { ModalDirective } from '../../shared/directives/modal.directive';
+import { CatalogConsumersComponent } from './catalog-consumers/catalog-consumers.component';
+import { CatalogCreateModalComponent } from './catalog-create-modal/catalog-create-modal.component';
+
+/** Catalog zones page: the producers and their members, and the consumers. */
 @Component({
   selector: 'app-catalogues',
-  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  imports: [
+    TranslatePipe,
+    PaginationComponent,
+    CatalogConsumersComponent,
+    CatalogCreateModalComponent,
+  ],
   templateUrl: './catalogues.component.html',
   styleUrl: './catalogues.component.css',
 })
 export class CataloguesComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
+  private readonly catalogsApi = inject(CataloguesService);
 
   readonly activeTab = signal<CatalogTab>('producer');
 
   // ── Producer ──────────────────────────────────────────────────────────────
   readonly error = signal<string | null>(null);
-  readonly cataloguesPage = new ServerPage<Zone>(query => this.pdns.getCataloguesPage(query), {
-    onError: () => this.error.set('Impossible to load catalogues.'),
-  });
+  readonly cataloguesPage = new ServerPage<Zone>(
+    query => this.catalogsApi.getCataloguesPage(query),
+    {
+      onError: () => this.error.set('Impossible to load catalogues.'),
+    }
+  );
   readonly catalogues = this.cataloguesPage.items;
   readonly isLoading = this.cataloguesPage.isLoading;
 
   readonly selectedCatalogue = signal<Zone | null>(null);
   readonly membersError = signal<string | null>(null);
   readonly membersPage = new ServerPage<Zone, string>(
-    (query, id) => this.pdns.getCatalogueMembersPage(id, query),
+    (query, id) => this.catalogsApi.getCatalogueMembersPage(id, query),
     {
       source: () => this.selectedCatalogue()?.id ?? null,
       onError: () => this.membersError.set('Impossible to load members.'),
@@ -42,15 +54,6 @@ export class CataloguesComponent implements OnInit {
   readonly availableZones = signal<Zone[]>([]);
   private readonly isLoadingZones = signal(false);
   readonly isLoadingMembers = computed(() => this.membersPage.isLoading() || this.isLoadingZones());
-
-  readonly showCreateModal = signal(false);
-  readonly createError = signal<string | null>(null);
-  readonly isCreating = signal(false);
-
-  readonly createModel = signal({ name: '', nameservers: '', account: '' });
-  readonly createForm = form(this.createModel, s => {
-    required(s.name, { message: 'The catalogue name is required' });
-  });
 
   readonly accounts = signal<string[]>([]);
 
@@ -75,32 +78,8 @@ export class CataloguesComponent implements OnInit {
 
   // ── Consumer ──────────────────────────────────────────────────────────────
   readonly consumerError = signal<string | null>(null);
-  readonly consumersPage = new ServerPage<Zone>(query => this.pdns.getConsumersPage(query), {
+  readonly consumersPage = new ServerPage<Zone>(query => this.catalogsApi.getConsumersPage(query), {
     onError: () => this.consumerError.set('Impossible to load consumer catalog zones.'),
-  });
-  readonly consumers = this.consumersPage.items;
-  readonly isLoadingConsumers = this.consumersPage.isLoading;
-
-  readonly selectedConsumer = signal<Zone | null>(null);
-  readonly consumerMembersError = signal<string | null>(null);
-  readonly consumerMembersPage = new ServerPage<Zone, string>(
-    (query, id) => this.pdns.getConsumerMembersPage(id, query),
-    {
-      source: () => this.selectedConsumer()?.id ?? null,
-      onError: () => this.consumerMembersError.set('Impossible to load consumer members.'),
-    }
-  );
-  readonly consumerMembers = this.consumerMembersPage.items;
-  readonly isLoadingConsumerMembers = this.consumerMembersPage.isLoading;
-
-  readonly showCreateConsumerModal = signal(false);
-  readonly createConsumerError = signal<string | null>(null);
-  readonly isCreatingConsumer = signal(false);
-
-  readonly createConsumerModel = signal({ name: '', masters: '', account: '' });
-  readonly createConsumerForm = form(this.createConsumerModel, s => {
-    required(s.name, { message: 'The consumer name is required' });
-    required(s.masters, { message: 'At least one master server is required' });
   });
 
   async ngOnInit(): Promise<void> {
@@ -145,7 +124,7 @@ export class CataloguesComponent implements OnInit {
     const cat = this.selectedCatalogue();
     if (!cat) return;
     try {
-      await this.pdns.addCatalogueMember(cat.id, zone.id);
+      await this.catalogsApi.addCatalogueMember(cat.id, zone.id);
       this.setZoneCatalog(zone.id, cat.name);
       await this.membersPage.reload();
     } catch {
@@ -158,7 +137,7 @@ export class CataloguesComponent implements OnInit {
     if (!cat) return;
     if (!confirm(`Remove "${zone.name}" from the catalogue "${cat.name}" ?`)) return;
     try {
-      await this.pdns.removeCatalogueMember(cat.id, zone.id);
+      await this.catalogsApi.removeCatalogueMember(cat.id, zone.id);
       this.setZoneCatalog(zone.id, null);
       await this.membersPage.reload();
     } catch {
@@ -166,47 +145,10 @@ export class CataloguesComponent implements OnInit {
     }
   }
 
-  openCreateModal(): void {
-    this.createModel.set({ name: '', nameservers: '', account: '' });
-    this.createError.set(null);
-    this.showCreateModal.set(true);
-  }
-
-  closeCreateModal(): void {
-    this.showCreateModal.set(false);
-  }
-
-  onCreate(): void {
-    submit(this.createForm, async () => {
-      this.isCreating.set(true);
-      this.createError.set(null);
-      try {
-        const { name, nameservers, account } = this.createModel();
-        const nsList = nameservers
-          .split(',')
-          .map(s => s.trim())
-          .filter(s => s.length > 0);
-        await this.pdns.createCatalogue({
-          name,
-          kind: 'Producer',
-          nameservers: nsList,
-          masters: [],
-          account: account || undefined,
-        });
-        this.showCreateModal.set(false);
-        await this.loadCatalogues();
-      } catch {
-        this.createError.set('Error occurred while creating the catalogue.');
-      } finally {
-        this.isCreating.set(false);
-      }
-    });
-  }
-
   async deleteCatalogue(cat: Zone): Promise<void> {
     if (!confirm(`Delete the catalogue "${cat.name}" ? This action is irreversible.`)) return;
     try {
-      await this.pdns.deleteCatalogue(cat.id);
+      await this.catalogsApi.deleteCatalogue(cat.id);
       if (this.selectedCatalogue()?.id === cat.id) this.selectedCatalogue.set(null);
       await this.cataloguesPage.reload();
     } catch {
@@ -214,68 +156,18 @@ export class CataloguesComponent implements OnInit {
     }
   }
 
-  // ── Consumer methods ──────────────────────────────────────────────────────
+  // ── Creation ──────────────────────────────────────────────────────────────
 
-  async loadConsumers(): Promise<void> {
-    this.consumerError.set(null);
-    await this.consumersPage.reload();
-  }
+  /** The kind of catalog being created, when the creation modal is open. */
+  readonly createKind = signal<'Producer' | 'Consumer' | null>(null);
 
-  selectConsumer(consumer: Zone): void {
-    // The members page follows the selection.
-    this.consumerMembersError.set(null);
-    this.selectedConsumer.set(consumer);
-  }
-
-  openCreateConsumerModal(): void {
-    this.createConsumerModel.set({ name: '', masters: '', account: '' });
-    this.createConsumerError.set(null);
-    this.showCreateConsumerModal.set(true);
-  }
-
-  closeCreateConsumerModal(): void {
-    this.showCreateConsumerModal.set(false);
-  }
-
-  onCreateConsumer(): void {
-    submit(this.createConsumerForm, async () => {
-      this.isCreatingConsumer.set(true);
-      this.createConsumerError.set(null);
-      try {
-        const { name, masters, account } = this.createConsumerModel();
-        const mastersList = masters
-          .split(',')
-          .map(s => s.trim())
-          .filter(s => s.length > 0);
-        await this.pdns.createConsumer({
-          name,
-          kind: 'Consumer',
-          nameservers: [],
-          masters: mastersList,
-          account: account || undefined,
-        });
-        this.showCreateConsumerModal.set(false);
-        await this.loadConsumers();
-      } catch {
-        this.createConsumerError.set('Error occurred while creating the consumer catalog zone.');
-      } finally {
-        this.isCreatingConsumer.set(false);
-      }
-    });
-  }
-
-  async deleteConsumer(consumer: Zone): Promise<void> {
-    if (!confirm(`Delete the consumer "${consumer.name}" ? This action is irreversible.`)) return;
-    try {
-      await this.pdns.deleteConsumer(consumer.id);
-      if (this.selectedConsumer()?.id === consumer.id) this.selectedConsumer.set(null);
+  async onCreated(kind: 'Producer' | 'Consumer'): Promise<void> {
+    this.createKind.set(null);
+    if (kind === 'Consumer') {
+      this.consumerError.set(null);
       await this.consumersPage.reload();
-    } catch {
-      this.consumerError.set(`Impossible to delete the consumer "${consumer.name}".`);
+    } else {
+      await this.loadCatalogues();
     }
-  }
-
-  trackById(_: number, zone: Zone): string {
-    return zone.id;
   }
 }

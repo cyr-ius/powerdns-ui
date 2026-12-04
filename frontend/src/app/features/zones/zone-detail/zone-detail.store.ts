@@ -2,7 +2,9 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AcmeApiKey, AcmeKeysService } from '../../../core/services/acme-keys.service';
-import { EmailCheckResult, PdnsService, SoaCheckResult } from '../../../core/services/pdns.service';
+import { PdnsService } from '../../../core/services/pdns.service';
+import { TsigKeysService } from '../../../core/services/tsig-keys.service';
+import { EmailCheckResult, SoaCheckResult } from '../../../shared/models/pdns.model';
 import type { RecordType, ZoneRecordTypes } from '../../../shared/models/admin.model';
 import {
   CryptoKey,
@@ -27,6 +29,7 @@ export type ActionMessage = { type: 'success' | 'error'; text: string };
 @Injectable()
 export class ZoneDetailStore {
   private readonly pdns = inject(PdnsService);
+  private readonly tsigKeysApi = inject(TsigKeysService);
   private readonly adminService = inject(AdminService);
   private readonly acmeKeysSvc = inject(AcmeKeysService);
   readonly auth = inject(AuthService);
@@ -202,7 +205,7 @@ export class ZoneDetailStore {
 
   async loadTsigKeys(): Promise<void> {
     try {
-      this.tsigKeys.set(await this.pdns.getTsigKeys());
+      this.tsigKeys.set(await this.tsigKeysApi.getTsigKeys());
     } catch {
       // non-blocking
     }

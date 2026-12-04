@@ -1,0 +1,118 @@
+<div class="modal-backdrop-overlay" aria-hidden="true" (click)="closed.emit()"></div>
+<div class="modal d-block" tabindex="-1" appModal (dismiss)="closed.emit()">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-pencil-square me-2 text-primary"></i
+          >{{ 'ZONE_DETAIL.EDIT_RECORD_TITLE' | translate }}
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="closed.emit()"
+        ></button>
+      </div>
+      <div class="modal-body">
+        @if (editError()) {
+          <div class="alert alert-danger py-2 small">{{ editError() }}</div>
+        }
+        <div class="row g-3 mb-3">
+          <div class="col-8">
+            <label class="form-label fw-medium">{{ 'ZONE_DETAIL.NAME_FQDN' | translate }}</label>
+            <input
+              type="text"
+              class="form-control font-monospace bg-body-secondary"
+              [value]="rrset().name"
+              readonly
+            />
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-medium">{{ 'COMMON.TYPE' | translate }}</label>
+            <input
+              type="text"
+              class="form-control bg-body-secondary"
+              [value]="rrset().type"
+              readonly
+            />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-medium">{{ 'ZONE_DETAIL.TTL' | translate }}</label>
+          <input
+            type="number"
+            class="form-control"
+            [value]="editTtl()"
+            (input)="editTtl.set(+$any($event.target).value)"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-medium d-block mb-2">{{
+            'ZONE_DETAIL.VALUES' | translate
+          }}</label>
+          <div class="d-flex flex-column gap-2">
+            @for (rec of editRecords(); track rec.id) {
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control font-monospace"
+                  [class.text-decoration-line-through]="rec.disabled"
+                  [class.text-muted]="rec.disabled"
+                  [value]="rec.content"
+                  (input)="updateEditRecord($index, $any($event.target).value)"
+                  [placeholder]="'ZONE_DETAIL.CONTENT_PLACEHOLDER' | translate"
+                />
+                <button
+                  class="btn"
+                  [class.btn-outline-secondary]="!rec.disabled"
+                  [class.btn-warning]="rec.disabled"
+                  type="button"
+                  [title]="
+                    rec.disabled
+                      ? ('ZONE_DETAIL.ENABLE' | translate)
+                      : ('ZONE_DETAIL.DISABLE' | translate)
+                  "
+                  (click)="toggleEditRecordDisabled($index)"
+                >
+                  <i
+                    class="bi"
+                    [class.bi-eye-slash]="!rec.disabled"
+                    [class.bi-eye]="rec.disabled"
+                  ></i>
+                </button>
+                <button
+                  class="btn btn-outline-danger"
+                  type="button"
+                  [title]="'ZONE_DETAIL.DELETE_VALUE' | translate"
+                  (click)="removeEditRecord($index)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline-primary mt-1" type="button" (click)="addEditRecord()">
+          <i class="bi bi-plus-lg me-1"></i>{{ 'ZONE_DETAIL.ADD_VALUE' | translate }}
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="onSaveEdit()"
+          [disabled]="isSubmittingEdit()"
+        >
+          @if (isSubmittingEdit()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          {{ 'COMMON.SAVE' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

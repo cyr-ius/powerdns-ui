@@ -1,23 +1,23 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
-import { PdnsService } from '../../core/services/pdns.service';
+import { AutoprimariesService } from '../../core/services/autoprimaries.service';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { Autoprimary } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
-
 import { ModalDirective } from '../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-autoprimaries',
   imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './autoprimaries.component.html',
 })
 export class AutoprimariesComponent {
-  private readonly pdns = inject(PdnsService);
+  private readonly autoprimariesApi = inject(AutoprimariesService);
 
   readonly error = signal<string | null>(null);
   readonly autoprimariesPage = new ServerPage<Autoprimary>(
-    query => this.pdns.getAutoprimariesPage(query),
+    query => this.autoprimariesApi.getAutoprimariesPage(query),
     {
       onError: () => this.error.set('Impossible to load autoprimaries.'),
     }
@@ -56,7 +56,7 @@ export class AutoprimariesComponent {
       this.createError.set(null);
       try {
         const { ip, nameserver, account } = this.createModel();
-        await this.pdns.createAutoprimary({ ip, nameserver, account: account || null });
+        await this.autoprimariesApi.createAutoprimary({ ip, nameserver, account: account || null });
         this.showCreateModal.set(false);
         await this.load();
       } catch (err: unknown) {
@@ -73,7 +73,7 @@ export class AutoprimariesComponent {
   async delete(ap: Autoprimary): Promise<void> {
     if (!confirm(`Delete the autoprimaire "${ap.ip} / ${ap.nameserver}" ?`)) return;
     try {
-      await this.pdns.deleteAutoprimary(ap.ip, ap.nameserver);
+      await this.autoprimariesApi.deleteAutoprimary(ap.ip, ap.nameserver);
       await this.autoprimariesPage.reload();
     } catch {
       this.error.set(`Impossible to delete the autoprimaire "${ap.ip}".`);

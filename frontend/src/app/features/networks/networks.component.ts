@@ -1,22 +1,22 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
-import { PdnsService } from '../../core/services/pdns.service';
+import { ViewsService } from '../../core/services/views.service';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { Network } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
-
 import { ModalDirective } from '../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-networks',
   imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './networks.component.html',
 })
 export class NetworksComponent implements OnInit {
-  private readonly pdns = inject(PdnsService);
+  private readonly viewsApi = inject(ViewsService);
 
   readonly error = signal<string | null>(null);
-  readonly networksPage = new ServerPage<Network>(query => this.pdns.getNetworksPage(query), {
+  readonly networksPage = new ServerPage<Network>(query => this.viewsApi.getNetworksPage(query), {
     onError: () => this.error.set('Impossible to load networks.'),
   });
   /** The networks of the current page. */
@@ -52,7 +52,7 @@ export class NetworksComponent implements OnInit {
 
   async loadViews(): Promise<void> {
     try {
-      this.views.set(await this.pdns.getViews());
+      this.views.set(await this.viewsApi.getViews());
     } catch {
       // Views not critical for network display
     }
@@ -80,7 +80,7 @@ export class NetworksComponent implements OnInit {
           this.addError.set('Invalid CIDR format. Example: 192.0.2.0/24');
           return;
         }
-        await this.pdns.assignNetworkView(ip, prefixlen, view);
+        await this.viewsApi.assignNetworkView(ip, prefixlen, view);
         this.showAddModal.set(false);
         await this.loadNetworks();
       } catch (err: unknown) {
@@ -107,7 +107,7 @@ export class NetworksComponent implements OnInit {
     const [ip, prefixlenStr] = net.network.split('/');
     const prefixlen = parseInt(prefixlenStr, 10);
     try {
-      await this.pdns.assignNetworkView(ip, prefixlen, newView);
+      await this.viewsApi.assignNetworkView(ip, prefixlen, newView);
       this.networks.update(list =>
         list.map(n => (n.network === net.network ? { ...n, view: newView } : n))
       );
@@ -122,7 +122,7 @@ export class NetworksComponent implements OnInit {
     const [ip, prefixlenStr] = net.network.split('/');
     const prefixlen = parseInt(prefixlenStr, 10);
     try {
-      await this.pdns.deleteNetwork(ip, prefixlen);
+      await this.viewsApi.deleteNetwork(ip, prefixlen);
       await this.networksPage.reload();
     } catch {
       this.error.set(`Impossible to delete the network "${net.network}".`);

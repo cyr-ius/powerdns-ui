@@ -6,6 +6,7 @@ import { AcmeKeysService } from '../../../core/services/acme-keys.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PdnsService } from '../../../core/services/pdns.service';
+import { TsigKeysService } from '../../../core/services/tsig-keys.service';
 import { ZoneDetailComponent } from './zone-detail.component';
 
 const ZONE = {
@@ -40,7 +41,6 @@ function setup() {
     getMetadata: async () => METADATA,
     getZoneRecordTypes: async () => ({ types: [], is_custom: false }),
     getCryptoKeys: async () => [],
-    getTsigKeys: async () => [],
     getZoneMembers: async () => [{ user_id: 2, username: 'alice', email: null, role: 'manager' }],
     getUsers: async () => [],
   };
@@ -51,6 +51,7 @@ function setup() {
       provideTranslateService(),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', ZONE.id]]) } } },
       { provide: PdnsService, useValue: pdns },
+      { provide: TsigKeysService, useValue: { getTsigKeys: async () => [] } },
       { provide: AdminService, useValue: { listRecordTypes: async () => [] } },
       {
         provide: AcmeKeysService,

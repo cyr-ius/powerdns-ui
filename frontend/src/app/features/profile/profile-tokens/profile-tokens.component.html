@@ -1,0 +1,222 @@
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <p class="text-muted small mb-0">{{ 'TOKENS.SUBTITLE' | translate }}</p>
+  <div class="d-flex gap-2">
+    @if (appInfoSvc.swaggerEnabled()) {
+      <a href="/api/docs" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-file-earmark-code me-1"></i>Swagger UI
+      </a>
+    }
+    <button class="btn btn-primary btn-sm" (click)="openCreateModal()">
+      <i class="bi bi-plus-lg me-1"></i>{{ 'TOKENS.NEW_TOKEN' | translate }}
+    </button>
+  </div>
+</div>
+
+@if (keysError()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2 py-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ keysError() | translate }}</span>
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadApiKeys()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
+  </div>
+}
+
+@if (expiredKeysCount() > 0) {
+  <div class="alert alert-warning d-flex align-items-center gap-2 py-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ 'TOKENS.EXPIRED_WARNING' | translate: { count: expiredKeysCount() } }}</span>
+  </div>
+}
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    @if (isLoadingKeys()) {
+      <div class="text-center py-4">
+        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+        <p class="text-muted mt-2 mb-0 small">{{ 'TOKENS.LOADING' | translate }}</p>
+      </div>
+    } @else if (keys().length === 0) {
+      <div class="text-center py-4">
+        <i class="bi bi-key text-muted" style="font-size: 2rem"></i>
+        <p class="text-muted mt-2 mb-0 small">{{ 'TOKENS.NO_TOKENS' | translate }}</p>
+        <p class="text-muted small">{{ 'TOKENS.NO_TOKENS_HELP' | translate }}</p>
+      </div>
+    } @else {
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>{{ 'COMMON.NAME' | translate }}</th>
+            <th>{{ 'TOKENS.COL_PREFIX' | translate }}</th>
+            <th>{{ 'TOKENS.COMMENT' | translate }}</th>
+            <th>{{ 'TOKENS.COL_CREATED' | translate }}</th>
+            <th>{{ 'TOKENS.COL_EXPIRES' | translate }}</th>
+            <th>{{ 'TOKENS.COL_LAST_USED' | translate }}</th>
+            <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (key of keys(); track key.id) {
+            <tr>
+              <td class="fw-medium">{{ key.name }}</td>
+              <td class="font-monospace small text-muted">{{ key.token_prefix }}…</td>
+              <td class="small text-muted">
+                @if (key.comment) {
+                  <span [title]="key.comment">{{ key.comment }}</span>
+                } @else {
+                  <span class="fst-italic text-muted">—</span>
+                }
+              </td>
+              <td class="small text-muted">{{ key.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="small">
+                @if (key.is_expired) {
+                  <span class="badge bg-danger">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i
+                    >{{ 'TOKENS.STATUS_EXPIRED' | translate }}
+                  </span>
+                } @else if (key.expires_at) {
+                  <span class="text-muted">{{ key.expires_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                } @else {
+                  <span class="text-muted fst-italic">{{
+                    'TOKENS.DURATION_UNLIMITED' | translate
+                  }}</span>
+                }
+              </td>
+              <td class="small text-muted">
+                @if (key.last_used_at) {
+                  {{ key.last_used_at | date: 'dd/MM/yyyy HH:mm' }}
+                } @else {
+                  <span class="fst-italic">{{ 'TOKENS.NEVER_USED' | translate }}</span>
+                }
+              </td>
+              <td class="text-end">
+                <div class="d-flex gap-1 justify-content-end">
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="openEditModal(key)"
+                    [title]="'TOKENS.EDIT_TITLE' | translate"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    (click)="deleteKey(key)"
+                    [title]="'COMMON.DELETE' | translate"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+
+@if (showCreateModal()) {
+  <app-token-create-modal (created)="onCreated($event)" (closed)="showCreateModal.set(false)" />
+}
+
+@if (createdKey()) {
+  <div class="modal-backdrop-overlay" aria-hidden="true"></div>
+  <div class="modal d-block" tabindex="-1" appModal>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-key me-2 text-success"></i
+            >{{ 'TOKENS.TOKEN_CREATED_TITLE' | translate }}
+          </h5>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-warning py-2 small">
+            <i class="bi bi-exclamation-triangle me-1"></i
+            >{{ 'TOKENS.TOKEN_ONCE_WARNING' | translate }}
+          </div>
+          <label class="form-label fw-medium">{{ 'TOKENS.YOUR_TOKEN' | translate }}</label>
+          <div class="input-group">
+            <input
+              type="text"
+              class="form-control font-monospace"
+              [value]="createdKey()"
+              readonly
+            />
+            <button class="btn btn-outline-secondary" type="button" (click)="copyKey()">
+              <i class="bi" [class]="copied() ? 'bi-check-lg text-success' : 'bi-clipboard'"></i>
+            </button>
+          </div>
+          <div class="form-text mt-2">{{ 'TOKENS.API_CREDENTIALS_HINT' | translate }}</div>
+          <pre class="mt-2 p-2 rounded bg-body-secondary small font-monospace">
+curl -H "Authorization: Bearer {{
+              createdKey()
+            }}" https://&lt;your-powerdns-ui-url&gt;/api/zones</pre>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" (click)="closeCreatedKeyModal()">
+            {{ 'COMMON.CLOSE' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingKeyData()) {
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeEditModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeEditModal()">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-pencil me-2 text-primary"></i>{{ 'TOKENS.EDIT_TITLE' | translate }}
+          </h5>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeEditModal()"
+          ></button>
+        </div>
+        <form (submit)="$event.preventDefault(); onEditKey()">
+          <button type="submit" class="d-none" aria-hidden="true"></button>
+          <div class="modal-body">
+            @if (editError()) {
+              <div class="alert alert-danger py-2 small">{{ editError() | translate }}</div>
+            }
+            <div class="mb-1">
+              <label class="form-label fw-medium">
+                {{ 'TOKENS.COMMENT' | translate }}
+                <span class="text-muted small">{{ 'TOKENS.COMMENT_OPTIONAL' | translate }}</span>
+              </label>
+              <textarea
+                class="form-control"
+                rows="3"
+                [placeholder]="'TOKENS.COMMENT_PLACEHOLDER' | translate"
+                [formField]="editForm.comment"
+              ></textarea>
+              <div class="form-text">{{ 'TOKENS.COMMENT_HELP' | translate }}</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
+              {{ 'COMMON.CANCEL' | translate }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="onEditKey()"
+              [disabled]="isEditing()"
+            >
+              @if (isEditing()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              {{ 'COMMON.SAVE_CHANGES' | translate }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

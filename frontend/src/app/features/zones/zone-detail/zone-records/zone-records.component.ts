@@ -1,40 +1,17 @@
-import {
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  linkedSignal,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { form, FormField, required, submit } from '@angular/forms/signals';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PdnsService } from '../../../../core/services/pdns.service';
 import { RRset } from '../../../../shared/models/pdns.model';
-import { buildPtrName, findBestReverseZone } from '../../../../shared/utils/dns-reverse.utils';
 import { ZoneDetailStore } from '../zone-detail.store';
 
-const ALL_DNS_TYPES = [
-  'A',
-  'AAAA',
-  'CAA',
-  'CNAME',
-  'DNAME',
-  'LOC',
-  'MX',
-  'NS',
-  'PTR',
-  'SOA',
-  'SPF',
-  'SRV',
-  'TXT',
-];
+import { RecordAddModalComponent } from './record-add-modal/record-add-modal.component';
+import { RrsetEditModalComponent } from './rrset-edit-modal/rrset-edit-modal.component';
 
 /** Records tab: list, add, edit and delete the RRsets of the zone. */
-import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-records',
-  imports: [ModalDirective, FormField, TranslatePipe],
+  imports: [FormField, TranslatePipe, RecordAddModalComponent, RrsetEditModalComponent],
   templateUrl: './zone-records.component.html',
   styleUrl: './zone-records.component.css',
   host: { class: 'd-block' },
@@ -46,34 +23,6 @@ export class ZoneRecordsComponent {
   readonly zone = this.store.zone;
   readonly error = this.store.error;
   readonly canWrite = this.store.canWrite;
-  readonly autoReverseEnabled = this.store.autoReverseEnabled;
-  readonly dnsTypes = computed(() =>
-    this.store.zoneRecordTypes().length > 0 ? this.store.zoneRecordTypes() : ALL_DNS_TYPES
-  );
-
-  // ── Add record ────────────────────────────────────────────────────────────
-  readonly showRecordModal = signal(false);
-  readonly isSubmittingRecord = signal(false);
-  readonly recordError = signal<string | null>(null);
-  private readonly recordNameInput = viewChild<ElementRef<HTMLInputElement>>('recordNameInput');
-
-  readonly recordModel = signal({
-    name: '',
-    type: 'A',
-    ttl: 3600,
-    content: '',
-  });
-  readonly recordForm = form(this.recordModel, s => {
-    required(s.name);
-    required(s.content);
-  });
-
-  readonly reverseZoneForCurrentRecord = computed(() => {
-    const { type, content } = this.recordModel();
-    if (type !== 'A' && type !== 'AAAA') return null;
-    if (!content.trim()) return null;
-    return findBestReverseZone(content, this.store.allZones());
-  });
 
   // ── Sorting and pagination ────────────────────────────────────────────────
   readonly sortColumn = signal<'name' | 'type' | 'ttl'>('name');
@@ -112,93 +61,11 @@ export class ZoneRecordsComponent {
     return rrsets.slice(start, start + this.recordsPageSize);
   });
 
-  // ── Edit RRset ────────────────────────────────────────────────────────────
-  readonly showEditModal = signal(false);
+  readonly showRecordModal = signal(false);
   readonly editingRRset = signal<RRset | null>(null);
-  readonly editTtl = signal(3600);
-  // Each line has a local id so that typing in it never re-creates the input.
-  readonly editRecords = signal<{ id: number; content: string; disabled: boolean }[]>([]);
-  private nextEditRecordId = 0;
-  readonly editError = signal<string | null>(null);
-  readonly isSubmittingEdit = signal(false);
 
   openRecordModal(): void {
-    this.recordModel.set({
-      name: this.zone()?.name ?? '',
-      type: 'A',
-      ttl: 3600,
-      content: '',
-    });
-    this.recordError.set(null);
     this.showRecordModal.set(true);
-    setTimeout(() => {
-      const el = this.recordNameInput()?.nativeElement;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(0, 0);
-      }
-    });
-  }
-
-  closeRecordModal(): void {
-    this.showRecordModal.set(false);
-  }
-
-  onAddRecord(): void {
-    submit(this.recordForm, async () => {
-      this.isSubmittingRecord.set(true);
-      this.recordError.set(null);
-      try {
-        const { name, type, ttl, content } = this.recordModel();
-        const normalizedName = name.endsWith('.') ? name : `${name}.`;
-        await this.pdns.patchRRsets(this.store.zoneId, {
-          rrsets: [
-            {
-              changetype: 'EXTEND',
-              name: normalizedName,
-              type,
-              ttl,
-              records: [{ content, disabled: false }],
-            },
-          ],
-        });
-
-        if (this.autoReverseEnabled() && (type === 'A' || type === 'AAAA')) {
-          await this.tryCreatePtrRecord(content, normalizedName, ttl);
-        }
-
-        this.showRecordModal.set(false);
-        await this.store.loadZone();
-      } catch {
-        this.recordError.set('Error occurred while adding the record.');
-      } finally {
-        this.isSubmittingRecord.set(false);
-      }
-    });
-  }
-
-  private async tryCreatePtrRecord(ip: string, hostname: string, ttl: number): Promise<void> {
-    const reverseZone = findBestReverseZone(ip, this.store.allZones());
-    if (!reverseZone) return;
-    const ptrName = buildPtrName(ip);
-    try {
-      await this.pdns.patchRRsets(reverseZone.id, {
-        rrsets: [
-          {
-            changetype: 'EXTEND',
-            name: ptrName,
-            type: 'PTR',
-            ttl,
-            records: [{ content: hostname, disabled: false }],
-          },
-        ],
-      });
-    } catch {
-      this.store.actionMessage.set({
-        type: 'error',
-        text: `PTR not created in ${reverseZone.name} — check permissions for this zone.`,
-      });
-    }
   }
 
   async pruneRecordValue(
@@ -239,73 +106,6 @@ export class ZoneRecordsComponent {
 
   openEditModal(rrset: RRset): void {
     this.editingRRset.set(rrset);
-    this.editTtl.set(rrset.ttl);
-    this.editRecords.set(
-      rrset.records.map(r => ({
-        id: this.nextEditRecordId++,
-        content: r.content,
-        disabled: r.disabled,
-      }))
-    );
-    this.editError.set(null);
-    this.showEditModal.set(true);
-  }
-
-  closeEditModal(): void {
-    this.showEditModal.set(false);
-  }
-
-  updateEditRecord(index: number, content: string): void {
-    this.editRecords.update(records =>
-      records.map((r, i) => (i === index ? { ...r, content } : r))
-    );
-  }
-
-  toggleEditRecordDisabled(index: number): void {
-    this.editRecords.update(records =>
-      records.map((r, i) => (i === index ? { ...r, disabled: !r.disabled } : r))
-    );
-  }
-
-  removeEditRecord(index: number): void {
-    this.editRecords.update(records => records.filter((_, i) => i !== index));
-  }
-
-  addEditRecord(): void {
-    this.editRecords.update(records => [
-      ...records,
-      { id: this.nextEditRecordId++, content: '', disabled: false },
-    ]);
-  }
-
-  async onSaveEdit(): Promise<void> {
-    const rrset = this.editingRRset();
-    if (!rrset) return;
-    if (this.editRecords().length === 0) {
-      this.editError.set('At least one record is required.');
-      return;
-    }
-    this.isSubmittingEdit.set(true);
-    this.editError.set(null);
-    try {
-      await this.pdns.patchRRsets(this.store.zoneId, {
-        rrsets: [
-          {
-            changetype: 'REPLACE',
-            name: rrset.name,
-            type: rrset.type,
-            ttl: this.editTtl(),
-            records: this.editRecords().map(({ content, disabled }) => ({ content, disabled })),
-          },
-        ],
-      });
-      this.showEditModal.set(false);
-      await this.store.loadZone();
-    } catch {
-      this.editError.set('Error occurred while modifying the record.');
-    } finally {
-      this.isSubmittingEdit.set(false);
-    }
   }
 
   ariaSort(col: 'name' | 'type' | 'ttl'): 'ascending' | 'descending' | 'none' {

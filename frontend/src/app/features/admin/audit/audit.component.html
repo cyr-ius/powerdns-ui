@@ -58,12 +58,20 @@
 <!-- Tabs -->
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'audit'" (click)="switchTab('audit')">
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'audit'"
+      (click)="activeTab.set('audit')"
+    >
       <i class="bi bi-list-check me-1"></i>{{ 'AUDIT.TAB_USER_ACTIONS' | translate }}
     </button>
   </li>
   <li class="nav-item">
-    <button class="nav-link" [class.active]="activeTab() === 'pdns'" (click)="switchTab('pdns')">
+    <button
+      class="nav-link"
+      [class.active]="activeTab() === 'pdns'"
+      (click)="activeTab.set('pdns')"
+    >
       <i class="bi bi-terminal me-1"></i>{{ 'AUDIT.TAB_PDNS_LOGS' | translate }}
     </button>
   </li>
@@ -262,376 +270,22 @@
   }
 }
 
-<!-- ── PDNS logs tab ───────────────────────────────────────────────────────── -->
 @if (activeTab() === 'pdns') {
-  <div class="alert alert-info py-2 small d-flex align-items-start gap-2">
-    <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
-    <span [innerHTML]="'AUDIT.PDNS_CONFIG_HINT' | translate"></span>
-  </div>
-
-  <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-    <div class="input-group input-group-sm" style="max-width: 320px">
-      <span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input
-        type="text"
-        class="form-control"
-        [placeholder]="'AUDIT.PDNS_SEARCH_PLACEHOLDER' | translate"
-        [value]="pdnsSearch()"
-        (input)="onPdnsSearchInput($any($event.target).value)"
-      />
-      @if (pdnsSearch()) {
-        <button class="btn btn-outline-secondary" type="button" (click)="clearPdnsSearch()">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      }
-    </div>
-    <div class="d-flex align-items-center gap-2">
-      @if (pdnsSearch() && !pdnsLoading() && pdnsLogs().length > 0) {
-        <span class="text-muted small">
-          {{
-            'AUDIT.PDNS_MATCH_COUNT'
-              | translate: { count: filteredPdnsLogs().length, total: pdnsLogs().length }
-          }}
-        </span>
-      }
-      <button
-        class="btn btn-sm btn-outline-primary"
-        (click)="loadPdnsLogs()"
-        [disabled]="pdnsLoading()"
-      >
-        <i class="bi bi-arrow-clockwise me-1"></i>{{ 'COMMON.REFRESH' | translate }}
-      </button>
-    </div>
-  </div>
-
-  @if (pdnsError()) {
-    <div class="alert alert-danger d-flex align-items-center gap-2">
-      <i class="bi bi-exclamation-triangle-fill"></i>
-      <span>{{ pdnsError() }}</span>
-    </div>
-  }
-
-  <div class="card shadow-sm">
-    <div class="card-body p-0">
-      @if (pdnsLoading()) {
-        <div class="text-center py-5">
-          <div class="spinner-border text-primary" role="status"></div>
-          <p class="text-muted mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
-        </div>
-      } @else if (pdnsLogs().length === 0) {
-        <div class="text-center py-5">
-          <i class="bi bi-terminal text-muted" style="font-size: 2.5rem"></i>
-          <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_LOGS' | translate }}</p>
-          <p class="text-muted small">{{ 'AUDIT.PDNS_RING_EMPTY' | translate }}</p>
-        </div>
-      } @else if (filteredPdnsLogs().length === 0) {
-        <div class="text-center py-5">
-          <i class="bi bi-search text-muted" style="font-size: 2.5rem"></i>
-          <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_MATCH' | translate }}</p>
-        </div>
-      } @else {
-        <div class="pdns-log-console">
-          @for (entry of filteredPdnsLogs(); track entry.raw) {
-            <div class="pdns-log-line {{ pdnsLevelClass(entry.prio) }}">
-              <span class="pdns-log-time">{{ entry.timestamp ?? '—' }}</span>
-              @if (entry.prio) {
-                <span class="pdns-log-level">{{ entry.prio }}</span>
-              }
-              @if (entry.subsystem) {
-                <span class="pdns-log-subsystem">{{ entry.subsystem }}</span>
-              }
-              <span class="pdns-log-msg">
-                {{ entry.message }}
-                @for (kv of pdnsFields(entry); track kv.key) {
-                  <span class="pdns-log-field">{{ kv.key }}={{ kv.value }}</span>
-                }
-              </span>
-              @if (entry.count > 1) {
-                <span class="pdns-log-count" [title]="entry.count + ' occurrences'"
-                  >×{{ entry.count }}</span
-                >
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
-  </div>
+  <app-audit-pdns-logs />
 }
 
-<!-- ── Email modal ────────────────────────────────────────────────────────── -->
 @if (showEmailModal()) {
-  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showEmailModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showEmailModal.set(false)">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content shadow">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="bi bi-envelope me-2 text-primary"></i>{{ 'AUDIT.EMAIL_TITLE' | translate }}
-          </h5>
-          <button
-            class="btn-close"
-            [attr.aria-label]="'COMMON.CLOSE' | translate"
-            (click)="showEmailModal.set(false)"
-          ></button>
-        </div>
-        <form (submit)="saveEmail(); $event.preventDefault()">
-          <div class="modal-body">
-            @if (emailError()) {
-              <div class="alert alert-danger py-2 small">{{ emailError() }}</div>
-            }
-
-            <div class="form-check form-switch mb-3">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="email_enabled"
-                [formField]="emailForm.enabled"
-              />
-              <label class="form-check-label fw-medium" for="email_enabled">{{
-                'AUDIT.EMAIL_ACTIVATE' | translate
-              }}</label>
-            </div>
-
-            <fieldset [disabled]="!emailModel().enabled" [class.opacity-50]="!emailModel().enabled">
-              <div class="mb-3">
-                <label class="form-label fw-medium">{{
-                  'AUDIT.EMAIL_RECIPIENT' | translate
-                }}</label>
-                <input
-                  type="email"
-                  class="form-control"
-                  [formField]="emailForm.recipient_email"
-                  placeholder="admin@example.com"
-                />
-                @if (
-                  emailForm.recipient_email().touched() &&
-                  emailForm.recipient_email().errors().length
-                ) {
-                  <div class="invalid-feedback d-block">
-                    {{ emailForm.recipient_email().errors()[0].message | translate }}
-                  </div>
-                }
-              </div>
-
-              <hr class="my-3" />
-
-              <p class="form-label fw-medium mb-2">
-                {{ 'AUDIT.EMAIL_ALERT_FILTERS_TITLE' | translate }}
-              </p>
-              <p class="text-muted small mb-3">
-                {{ 'AUDIT.EMAIL_ALERT_FILTERS_HINT' | translate }}
-              </p>
-
-              <div class="mb-3">
-                <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  'AUDIT.FILTER_ACTION' | translate
-                }}</label>
-                <div class="d-flex flex-wrap gap-2">
-                  @for (a of alertActions; track a) {
-                    <div class="form-check form-check-inline">
-                      <input
-                        class="form-check-input"
-                        type="checkbox"
-                        [id]="'alert_action_' + a"
-                        [checked]="isChecked(emailModel().alert_actions, a)"
-                        (change)="toggleFilter('alert_actions', a)"
-                      />
-                      <label class="form-check-label small" [for]="'alert_action_' + a">
-                        {{ actionLabel(a) }}
-                      </label>
-                    </div>
-                  }
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  'AUDIT.FILTER_RESOURCE' | translate
-                }}</label>
-                <div class="d-flex flex-wrap gap-2">
-                  @for (r of alertResources; track r) {
-                    <div class="form-check form-check-inline">
-                      <input
-                        class="form-check-input"
-                        type="checkbox"
-                        [id]="'alert_resource_' + r"
-                        [checked]="isChecked(emailModel().alert_resources, r)"
-                        (change)="toggleFilter('alert_resources', r)"
-                      />
-                      <label class="form-check-label small" [for]="'alert_resource_' + r">
-                        {{ resourceLabel(r) }}
-                      </label>
-                    </div>
-                  }
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                  'AUDIT.FILTER_STATUS' | translate
-                }}</label>
-                <div class="d-flex flex-wrap gap-2">
-                  @for (s of alertStatuses; track s) {
-                    <div class="form-check form-check-inline">
-                      <input
-                        class="form-check-input"
-                        type="checkbox"
-                        [id]="'alert_status_' + s"
-                        [checked]="isChecked(emailModel().alert_statuses, s)"
-                        (change)="toggleFilter('alert_statuses', s)"
-                      />
-                      <label class="form-check-label small" [for]="'alert_status_' + s">
-                        {{
-                          s === 'success'
-                            ? ('AUDIT.STATUS_SUCCESS' | translate)
-                            : ('AUDIT.STATUS_FAILURE' | translate)
-                        }}
-                      </label>
-                    </div>
-                  }
-                </div>
-              </div>
-            </fieldset>
-
-            <div class="alert alert-info py-2 small d-flex align-items-start gap-2 mb-0">
-              <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
-              <span [innerHTML]="'AUDIT.EMAIL_CONFIG_HINT' | translate"></span>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" (click)="showEmailModal.set(false)">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              [disabled]="emailForm().pending() || emailForm().invalid()"
-            >
-              @if (emailForm().submitting()) {
-                <span class="spinner-border spinner-border-sm me-1"></span>
-              }
-              <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+  <app-audit-email-modal
+    [settings]="smtpSettings()"
+    (saved)="smtpSettings.set($event); showEmailModal.set(false)"
+    (closed)="showEmailModal.set(false)"
+  />
 }
 
-<!-- ── Syslog modal ───────────────────────────────────────────────────────── -->
 @if (showSyslogModal()) {
-  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showSyslogModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showSyslogModal.set(false)">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content shadow">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="bi bi-broadcast me-2 text-warning"></i>{{ 'AUDIT.SYSLOG_TITLE' | translate }}
-          </h5>
-          <button
-            class="btn-close"
-            [attr.aria-label]="'COMMON.CLOSE' | translate"
-            (click)="showSyslogModal.set(false)"
-          ></button>
-        </div>
-        <form (submit)="saveSyslog(); $event.preventDefault()">
-          <div class="modal-body">
-            @if (syslogError()) {
-              <div class="alert alert-danger py-2 small">{{ syslogError() }}</div>
-            }
-
-            <div class="form-check form-switch mb-3">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="syslog_enabled"
-                [formField]="syslogForm.enabled"
-              />
-              <label class="form-check-label fw-medium" for="syslog_enabled">{{
-                'AUDIT.SYSLOG_ACTIVATE' | translate
-              }}</label>
-            </div>
-
-            <fieldset
-              [disabled]="!syslogModel().enabled"
-              [class.opacity-50]="!syslogModel().enabled"
-            >
-              <div class="row g-3">
-                <div class="col-8">
-                  <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_HOST' | translate }}</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    [formField]="syslogForm.host"
-                    placeholder="localhost"
-                  />
-                  @if (syslogForm.host().touched() && syslogForm.host().errors().length) {
-                    <div class="invalid-feedback d-block">
-                      {{ syslogForm.host().errors()[0].message | translate }}
-                    </div>
-                  }
-                </div>
-                <div class="col-4">
-                  <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_PORT' | translate }}</label>
-                  <input type="number" class="form-control" [formField]="syslogForm.port" />
-                  @if (syslogForm.port().touched() && syslogForm.port().errors().length) {
-                    <div class="invalid-feedback d-block">
-                      {{ syslogForm.port().errors()[0].message | translate }}
-                    </div>
-                  }
-                </div>
-                <div class="col-6">
-                  <label class="form-label fw-medium">{{
-                    'AUDIT.SYSLOG_PROTOCOL' | translate
-                  }}</label>
-                  <select class="form-select" [formField]="syslogForm.protocol">
-                    <option value="udp">UDP</option>
-                    <option value="tcp">TCP</option>
-                  </select>
-                </div>
-                <div class="col-6">
-                  <label class="form-label fw-medium">{{
-                    'AUDIT.SYSLOG_FACILITY' | translate
-                  }}</label>
-                  <select class="form-select" [formField]="syslogForm.facility">
-                    @for (f of facilities; track f) {
-                      <option [value]="f">{{ f }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="col-12">
-                  <label class="form-label fw-medium">{{
-                    'AUDIT.SYSLOG_APP_NAME' | translate
-                  }}</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    [formField]="syslogForm.app_name"
-                    placeholder="pdns-ui"
-                  />
-                </div>
-              </div>
-            </fieldset>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" (click)="showSyslogModal.set(false)">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              [disabled]="syslogForm().pending() || syslogForm().invalid()"
-            >
-              @if (syslogForm().submitting()) {
-                <span class="spinner-border spinner-border-sm me-1"></span>
-              }
-              <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+  <app-audit-syslog-modal
+    [settings]="syslogSettings()"
+    (saved)="syslogSettings.set($event); showSyslogModal.set(false)"
+    (closed)="showSyslogModal.set(false)"
+  />
 }

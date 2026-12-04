@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PdnsService } from '../../../core/services/pdns.service';
+import { CataloguesService } from '../../../core/services/catalogues.service';
 import { PageQuery, Zone } from '../../../shared/models/pdns.model';
 import { ZoneListComponent } from './zone-list.component';
 
@@ -28,7 +29,6 @@ function setup() {
       };
     },
     getAccounts: async () => [],
-    getCatalogues: async () => [],
   };
   TestBed.configureTestingModule({
     imports: [ZoneListComponent],
@@ -36,6 +36,7 @@ function setup() {
       provideRouter([]),
       provideTranslateService({ lang: 'en' }),
       { provide: PdnsService, useValue: pdns },
+      { provide: CataloguesService, useValue: { getCatalogues: async () => [] } },
     ],
   });
   const fixture = TestBed.createComponent(ZoneListComponent);

@@ -1,0 +1,109 @@
+<div class="modal-backdrop-overlay" aria-hidden="true" (click)="closed.emit()"></div>
+<div class="modal d-block" tabindex="-1" appModal (dismiss)="closed.emit()">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-broadcast me-2 text-warning"></i>{{ 'AUDIT.SYSLOG_TITLE' | translate }}
+        </h5>
+        <button
+          class="btn-close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="closed.emit()"
+        ></button>
+      </div>
+      <form (submit)="saveSyslog(); $event.preventDefault()">
+        <div class="modal-body">
+          @if (syslogError()) {
+            <div class="alert alert-danger py-2 small">{{ syslogError() }}</div>
+          }
+
+          <div class="form-check form-switch mb-3">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="syslog_enabled"
+              [formField]="syslogForm.enabled"
+            />
+            <label class="form-check-label fw-medium" for="syslog_enabled">{{
+              'AUDIT.SYSLOG_ACTIVATE' | translate
+            }}</label>
+          </div>
+
+          <fieldset [disabled]="!syslogModel().enabled" [class.opacity-50]="!syslogModel().enabled">
+            <div class="row g-3">
+              <div class="col-8">
+                <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_HOST' | translate }}</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [formField]="syslogForm.host"
+                  placeholder="localhost"
+                />
+                @if (syslogForm.host().touched() && syslogForm.host().errors().length) {
+                  <div class="invalid-feedback d-block">
+                    {{ syslogForm.host().errors()[0].message | translate }}
+                  </div>
+                }
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_PORT' | translate }}</label>
+                <input type="number" class="form-control" [formField]="syslogForm.port" />
+                @if (syslogForm.port().touched() && syslogForm.port().errors().length) {
+                  <div class="invalid-feedback d-block">
+                    {{ syslogForm.port().errors()[0].message | translate }}
+                  </div>
+                }
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-medium">{{
+                  'AUDIT.SYSLOG_PROTOCOL' | translate
+                }}</label>
+                <select class="form-select" [formField]="syslogForm.protocol">
+                  <option value="udp">UDP</option>
+                  <option value="tcp">TCP</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-medium">{{
+                  'AUDIT.SYSLOG_FACILITY' | translate
+                }}</label>
+                <select class="form-select" [formField]="syslogForm.facility">
+                  @for (f of facilities; track f) {
+                    <option [value]="f">{{ f }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-medium">{{
+                  'AUDIT.SYSLOG_APP_NAME' | translate
+                }}</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [formField]="syslogForm.app_name"
+                  placeholder="pdns-ui"
+                />
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="syslogForm().pending() || syslogForm().invalid()"
+          >
+            @if (syslogForm().submitting()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            <i class="bi bi-floppy me-1"></i>{{ 'COMMON.SAVE' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

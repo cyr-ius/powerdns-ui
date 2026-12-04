@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, pattern, required, submit } from '@angular/forms/signals';
-import { PdnsService } from '../../core/services/pdns.service';
+import { TsigKeysService } from '../../core/services/tsig-keys.service';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { TsigKey } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ModalDirective } from '../../shared/directives/modal.directive';
 
 const TSIG_ALGORITHMS = [
   'hmac-sha256',
@@ -15,7 +16,6 @@ const TSIG_ALGORITHMS = [
   'hmac-md5',
 ];
 
-import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-tsigkeys',
   imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
@@ -23,10 +23,10 @@ import { ModalDirective } from '../../shared/directives/modal.directive';
   styleUrl: './tsigkeys.component.css',
 })
 export class TsigKeysComponent {
-  private readonly pdns = inject(PdnsService);
+  private readonly tsigKeysApi = inject(TsigKeysService);
 
   readonly error = signal<string | null>(null);
-  readonly keysPage = new ServerPage<TsigKey>(query => this.pdns.getTsigKeysPage(query), {
+  readonly keysPage = new ServerPage<TsigKey>(query => this.tsigKeysApi.getTsigKeysPage(query), {
     onError: () => this.error.set('Impossible de charger les clés TSIG.'),
   });
   /** The keys of the current page. */
@@ -72,7 +72,7 @@ export class TsigKeysComponent {
       this.createError.set(null);
       try {
         const { name, algorithm, secret } = this.createModel();
-        await this.pdns.createTsigKey({
+        await this.tsigKeysApi.createTsigKey({
           name,
           algorithm,
           key: secret.trim() || undefined,
@@ -98,7 +98,7 @@ export class TsigKeysComponent {
     }
     this.isRevealing.set(true);
     try {
-      const detail = await this.pdns.getTsigKey(key.id);
+      const detail = await this.tsigKeysApi.getTsigKey(key.id);
       this.revealedId.set(key.id);
       this.revealedKey.set(detail.key ?? '(vide)');
     } catch {
@@ -111,7 +111,7 @@ export class TsigKeysComponent {
   async deleteKey(key: TsigKey): Promise<void> {
     if (!confirm(`Supprimer la clé TSIG "${key.name}" ? Cette action est irréversible.`)) return;
     try {
-      await this.pdns.deleteTsigKey(key.id);
+      await this.tsigKeysApi.deleteTsigKey(key.id);
       if (this.revealedId() === key.id) {
         this.revealedId.set(null);
         this.revealedKey.set(null);

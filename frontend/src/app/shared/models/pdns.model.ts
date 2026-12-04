@@ -205,3 +205,48 @@ export interface ViewSummary {
   name: string;
   zoneCount: number;
 }
+
+// ── Zone checks ──────────────────────────────────────────────────────────────
+
+interface SoaNsResult {
+  ns: string;
+  ip: string | null;
+  serial: number | null;
+  status: 'synced' | 'outdated' | 'ahead' | 'error';
+  error: string | null;
+}
+
+export interface SoaCheckResult {
+  zone: string;
+  authoritative_serial: number | null;
+  nameservers: SoaNsResult[];
+}
+
+type EmailCheckStatus = 'ok' | 'warning' | 'error' | 'missing' | 'revoked' | 'invalid';
+
+interface SpfResult {
+  status: EmailCheckStatus;
+  record: string | null;
+  details: string;
+}
+
+interface DmarcResult {
+  status: EmailCheckStatus;
+  record: string | null;
+  policy: 'none' | 'quarantine' | 'reject' | null;
+  details: string;
+}
+
+interface DkimSelectorResult {
+  selector: string;
+  status: EmailCheckStatus;
+  record: string;
+  details: string;
+}
+
+export interface EmailCheckResult {
+  zone: string;
+  spf: SpfResult;
+  dmarc: DmarcResult;
+  dkim: DkimSelectorResult[];
+}

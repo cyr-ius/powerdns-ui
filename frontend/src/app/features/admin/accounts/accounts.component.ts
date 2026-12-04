@@ -5,8 +5,8 @@ import { PdnsService } from '../../../core/services/pdns.service';
 import { Account, AdminUser } from '../../../shared/models/admin.model';
 import { Zone } from '../../../shared/models/pdns.model';
 import { TranslatePipe } from '@ngx-translate/core';
-
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-admin-accounts',
   imports: [ModalDirective, FormField, TranslatePipe],

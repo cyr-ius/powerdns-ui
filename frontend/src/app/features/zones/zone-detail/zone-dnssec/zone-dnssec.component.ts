@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PdnsService } from '../../../../core/services/pdns.service';
 import { CryptoKey, CryptoKeyCreate } from '../../../../shared/models/pdns.model';
 import { ZoneDetailStore } from '../zone-detail.store';
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 
 const CRYPTO_ALGORITHMS = [
   'ECDSAP256SHA256',
@@ -15,7 +16,6 @@ const CRYPTO_ALGORITHMS = [
 ];
 
 /** DNSSEC tab: crypto keys of the zone and rectification. */
-import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-dnssec',
   imports: [ModalDirective, FormField, TranslatePipe],

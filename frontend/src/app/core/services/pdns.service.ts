@@ -3,22 +3,20 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ZoneRecordTypes } from '../../shared/models/admin.model';
 import {
-  Autoprimary,
   CacheFlushResult,
   ConfigSetting,
   CryptoKey,
   CryptoKeyCreate,
   CryptoKeyUpdate,
+  EmailCheckResult,
   Metadata,
-  Network,
   Page,
   PageQuery,
   PatchRRsets,
   SearchResult,
+  SoaCheckResult,
   ServerInfo,
   StatisticItem,
-  TsigKey,
-  TsigKeyCreate,
   UserBasic,
   Zone,
   ZoneCreate,
@@ -27,6 +25,7 @@ import {
   ZoneRole,
   ZoneUpdate,
 } from '../../shared/models/pdns.model';
+import { getPage } from './http-page';
 
 @Injectable({ providedIn: 'root' })
 export class PdnsService {
@@ -41,7 +40,7 @@ export class PdnsService {
 
   /** One page of the zones, sorted by name. */
   getZonesPage(query: PageQuery): Promise<Page<Zone>> {
-    return this.getPage<Zone>('/api/zones', query);
+    return getPage<Zone>(this.http, '/api/zones', query);
   }
 
   getZone(id: string): Promise<ZoneDetail> {
@@ -125,28 +124,6 @@ export class PdnsService {
     return firstValueFrom(this.http.put(`/api/zones/${zoneId}/rectify`, null));
   }
 
-  // ── TSIG Keys ─────────────────────────────────────────────────────────────
-
-  getTsigKeys(): Promise<TsigKey[]> {
-    return firstValueFrom(this.http.get<TsigKey[]>('/api/tsigkeys'));
-  }
-
-  getTsigKeysPage(query: PageQuery): Promise<Page<TsigKey>> {
-    return this.getPage<TsigKey>('/api/tsigkeys', query);
-  }
-
-  getTsigKey(id: string): Promise<TsigKey> {
-    return firstValueFrom(this.http.get<TsigKey>(`/api/tsigkeys/${id}`));
-  }
-
-  createTsigKey(payload: TsigKeyCreate): Promise<TsigKey> {
-    return firstValueFrom(this.http.post<TsigKey>('/api/tsigkeys', payload));
-  }
-
-  deleteTsigKey(id: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/tsigkeys/${id}`));
-  }
-
   // ── Zone Members ─────────────────────────────────────────────────────────
 
   getZoneRole(zoneId: string): Promise<{ role: ZoneRole }> {
@@ -214,124 +191,6 @@ export class PdnsService {
     return firstValueFrom(this.http.put<CacheFlushResult>('/api/cache/flush', null, { params }));
   }
 
-  // ── Catalogues ────────────────────────────────────────────────────────────
-
-  getCatalogues(): Promise<Zone[]> {
-    return firstValueFrom(this.http.get<Zone[]>('/api/catalogues'));
-  }
-
-  getCataloguesPage(query: PageQuery): Promise<Page<Zone>> {
-    return this.getPage<Zone>('/api/catalogues', query);
-  }
-
-  createCatalogue(payload: ZoneCreate): Promise<ZoneDetail> {
-    return firstValueFrom(this.http.post<ZoneDetail>('/api/catalogues', payload));
-  }
-
-  deleteCatalogue(zoneId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/catalogues/${zoneId}`));
-  }
-
-  getCatalogueMembersPage(zoneId: string, query: PageQuery): Promise<Page<Zone>> {
-    return this.getPage<Zone>(`/api/catalogues/${zoneId}/members`, query);
-  }
-
-  addCatalogueMember(catalogueId: string, memberZoneId: string): Promise<unknown> {
-    return firstValueFrom(
-      this.http.post(`/api/catalogues/${catalogueId}/members/${memberZoneId}`, null)
-    );
-  }
-
-  removeCatalogueMember(catalogueId: string, memberZoneId: string): Promise<unknown> {
-    return firstValueFrom(
-      this.http.delete(`/api/catalogues/${catalogueId}/members/${memberZoneId}`)
-    );
-  }
-
-  // ── Consumers ─────────────────────────────────────────────────────────────
-
-  getConsumersPage(query: PageQuery): Promise<Page<Zone>> {
-    return this.getPage<Zone>('/api/catalogues/consumers', query);
-  }
-
-  createConsumer(payload: ZoneCreate): Promise<ZoneDetail> {
-    return firstValueFrom(this.http.post<ZoneDetail>('/api/catalogues/consumers', payload));
-  }
-
-  deleteConsumer(zoneId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/catalogues/consumers/${zoneId}`));
-  }
-
-  getConsumerMembersPage(zoneId: string, query: PageQuery): Promise<Page<Zone>> {
-    return this.getPage<Zone>(`/api/catalogues/consumers/${zoneId}/members`, query);
-  }
-
-  // ── Autoprimaries ─────────────────────────────────────────────────────────
-
-  getAutoprimariesPage(query: PageQuery): Promise<Page<Autoprimary>> {
-    return this.getPage<Autoprimary>('/api/autoprimaries', query);
-  }
-
-  createAutoprimary(payload: Autoprimary): Promise<unknown> {
-    return firstValueFrom(this.http.post('/api/autoprimaries', payload));
-  }
-
-  deleteAutoprimary(ip: string, nameserver: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/autoprimaries/${ip}/${nameserver}`));
-  }
-
-  // ── Networks ──────────────────────────────────────────────────────────────
-
-  getNetworksPage(query: PageQuery): Promise<Page<Network>> {
-    return this.getPage<Network>('/api/networks', query);
-  }
-
-  assignNetworkView(ip: string, prefixlen: number, view: string): Promise<unknown> {
-    return firstValueFrom(this.http.put(`/api/networks/${ip}/${prefixlen}`, { view }));
-  }
-
-  deleteNetwork(ip: string, prefixlen: number): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/networks/${ip}/${prefixlen}`));
-  }
-
-  // ── Views ─────────────────────────────────────────────────────────────────
-
-  getViews(): Promise<string[]> {
-    return firstValueFrom(this.http.get<string[]>('/api/views'));
-  }
-
-  getViewsPage(query: PageQuery): Promise<Page<string>> {
-    return this.getPage<string>('/api/views', query);
-  }
-
-  getViewZones(view: string): Promise<string[]> {
-    return firstValueFrom(this.http.get<string[]>(`/api/views/${view}`));
-  }
-
-  getViewZonesPage(view: string, query: PageQuery): Promise<Page<string>> {
-    return this.getPage<string>(`/api/views/${view}`, query);
-  }
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  /** One page of a paginated list, with the total from X-Total-Count. */
-  private async getPage<T>(url: string, query: PageQuery): Promise<Page<T>> {
-    let params = new HttpParams().set('offset', query.offset).set('limit', query.limit);
-    if (query.q) params = params.set('q', query.q);
-    const response = await firstValueFrom(this.http.get<T[]>(url, { params, observe: 'response' }));
-    const items = response.body ?? [];
-    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
-    return { items, total };
-  }
-
-  addZoneToView(view: string, name: string): Promise<unknown> {
-    return firstValueFrom(this.http.post(`/api/views/${view}`, { name }));
-  }
-
-  removeZoneFromView(view: string, zoneId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/views/${view}/${zoneId}`));
-  }
-
   // ── Zone Record Types ─────────────────────────────────────────────────────
 
   getZoneRecordTypes(zoneId: string): Promise<ZoneRecordTypes> {
@@ -353,47 +212,4 @@ export class PdnsService {
   checkEmailSecurity(zoneId: string): Promise<EmailCheckResult> {
     return firstValueFrom(this.http.get<EmailCheckResult>(`/api/zones/${zoneId}/email-check`));
   }
-}
-
-interface SoaNsResult {
-  ns: string;
-  ip: string | null;
-  serial: number | null;
-  status: 'synced' | 'outdated' | 'ahead' | 'error';
-  error: string | null;
-}
-
-export interface SoaCheckResult {
-  zone: string;
-  authoritative_serial: number | null;
-  nameservers: SoaNsResult[];
-}
-
-type EmailCheckStatus = 'ok' | 'warning' | 'error' | 'missing' | 'revoked' | 'invalid';
-
-interface SpfResult {
-  status: EmailCheckStatus;
-  record: string | null;
-  details: string;
-}
-
-interface DmarcResult {
-  status: EmailCheckStatus;
-  record: string | null;
-  policy: 'none' | 'quarantine' | 'reject' | null;
-  details: string;
-}
-
-interface DkimSelectorResult {
-  selector: string;
-  status: EmailCheckStatus;
-  record: string;
-  details: string;
-}
-
-export interface EmailCheckResult {
-  zone: string;
-  spf: SpfResult;
-  dmarc: DmarcResult;
-  dkim: DkimSelectorResult[];
 }

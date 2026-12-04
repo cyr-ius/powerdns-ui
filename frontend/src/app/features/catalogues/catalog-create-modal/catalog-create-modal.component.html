@@ -1,0 +1,108 @@
+<div class="modal-backdrop-overlay" aria-hidden="true" (click)="closed.emit()"></div>
+<div class="modal d-block" tabindex="-1" appModal (dismiss)="closed.emit()">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-plus-circle me-2 text-primary"></i
+          >{{
+            (isConsumer() ? 'CATALOGUES.CREATE_CONSUMER_TITLE' : 'CATALOGUES.CREATE_TITLE')
+              | translate
+          }}
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="closed.emit()"
+        ></button>
+      </div>
+      <form (submit)="$event.preventDefault(); onCreate()">
+        <button type="submit" class="d-none" aria-hidden="true"></button>
+        <div class="modal-body">
+          @if (createError()) {
+            <div class="alert alert-danger py-2 small">{{ createError() }}</div>
+          }
+          <div class="mb-3">
+            <label class="form-label fw-medium">
+              {{ 'CATALOGUES.CATALOG_NAME' | translate }} <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              class="form-control"
+              [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
+              placeholder="catalog.example.com"
+              [formField]="createForm.name"
+            />
+            @if (createForm.name().touched() && createForm.name().errors().length) {
+              <div class="invalid-feedback">
+                {{ createForm.name().errors()[0].message }}
+              </div>
+            }
+            @if (isConsumer()) {
+              <div class="form-text">{{ 'CATALOGUES.CONSUMER_NAME_HELP' | translate }}</div>
+            }
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">
+              @if (isConsumer()) {
+                {{ 'CATALOGUES.MASTER_SERVERS' | translate }} <span class="text-danger">*</span>
+              } @else {
+                {{ 'CATALOGUES.NAMESERVERS' | translate }}
+              }
+            </label>
+            <input
+              type="text"
+              class="form-control font-monospace"
+              [class.is-invalid]="
+                createForm.servers().touched() && createForm.servers().errors().length
+              "
+              [placeholder]="
+                isConsumer() ? '192.168.1.1, 192.168.1.2' : 'ns1.example.com, ns2.example.com'
+              "
+              [formField]="createForm.servers"
+            />
+            @if (createForm.servers().touched() && createForm.servers().errors().length) {
+              <div class="invalid-feedback">
+                {{ createForm.servers().errors()[0].message }}
+              </div>
+            }
+            <div class="form-text">
+              {{
+                (isConsumer() ? 'CATALOGUES.MASTER_SERVERS_HELP' : 'CATALOGUES.NAMESERVERS_HELP')
+                  | translate
+              }}
+            </div>
+          </div>
+          @if (accounts().length > 0) {
+            <div class="mb-0">
+              <label class="form-label fw-medium">{{ 'COMMON.ACCOUNT' | translate }}</label>
+              <select class="form-select" [formField]="createForm.account">
+                <option value="">{{ 'COMMON.NONE' | translate }}</option>
+                @for (acc of accounts(); track acc) {
+                  <option [value]="acc">{{ acc }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="onCreate()"
+            [disabled]="isCreating() || createForm().invalid()"
+          >
+            @if (isCreating()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            {{ 'COMMON.CREATE' | translate }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

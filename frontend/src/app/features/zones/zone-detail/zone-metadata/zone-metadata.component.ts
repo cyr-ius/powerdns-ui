@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PdnsService } from '../../../../core/services/pdns.service';
 import { Metadata } from '../../../../shared/models/pdns.model';
 import { ZoneDetailStore } from '../zone-detail.store';
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 
 const METADATA_KINDS = [
   'ALLOW-AXFR-FROM',
@@ -28,7 +29,6 @@ const METADATA_KINDS = [
 ];
 
 /** Metadata tab: raw view and edition of the zone metadata. */
-import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-metadata',
   imports: [ModalDirective, FormField, TranslatePipe],

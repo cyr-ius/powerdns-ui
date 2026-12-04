@@ -6,13 +6,13 @@ import { AppInfoService } from '../../core/services/app-info.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ServerService } from '../../core/services/server.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { ModalDirective } from '../../shared/directives/modal.directive';
 
 const COLLAPSE_STORAGE_KEY = 'pdns_sidebar_collapsed';
 // Below this width the sidebar falls back to its icon rail on its own; above it
 // the user's own choice wins.
 const AUTO_COLLAPSE_WIDTH = 1200;
 
-import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-layout',
   imports: [ModalDirective, RouterOutlet, RouterLink, RouterLinkActive, FormField, TranslatePipe],

@@ -1,30 +1,30 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
-import { PdnsService } from '../../core/services/pdns.service';
+import { ViewsService } from '../../core/services/views.service';
 import { ViewSummary } from '../../shared/models/pdns.model';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
-
 import { ModalDirective } from '../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-views',
   imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './views.component.html',
 })
 export class ViewsComponent {
-  private readonly pdns = inject(PdnsService);
+  private readonly viewsApi = inject(ViewsService);
 
   readonly error = signal<string | null>(null);
 
   /** A page of views, each with its number of zones (not the zones themselves). */
   readonly viewsPage = new ServerPage<ViewSummary>(
     async query => {
-      const page = await this.pdns.getViewsPage(query);
+      const page = await this.viewsApi.getViewsPage(query);
       const items = await Promise.all(
         page.items.map(async name => {
           // A page of one zone is enough: its X-Total-Count is the number of zones.
-          const zones = await this.pdns.getViewZonesPage(name, { offset: 0, limit: 1 });
+          const zones = await this.viewsApi.getViewZonesPage(name, { offset: 0, limit: 1 });
           return { name, zoneCount: zones.total };
         })
       );
@@ -39,7 +39,7 @@ export class ViewsComponent {
   readonly selectedName = signal<string | null>(null);
   /** A page of the zones of the selected view. */
   readonly zonesPage = new ServerPage<string, string>(
-    (query, view) => this.pdns.getViewZonesPage(view, query),
+    (query, view) => this.viewsApi.getViewZonesPage(view, query),
     {
       source: () => this.selectedName(),
       onError: () => this.error.set('Impossible de charger les zones de la vue.'),
@@ -89,7 +89,7 @@ export class ViewsComponent {
       try {
         const { viewName, zoneName } = this.newViewModel();
         const name = zoneName.endsWith('.') ? zoneName : `${zoneName}.`;
-        await this.pdns.addZoneToView(viewName, name);
+        await this.viewsApi.addZoneToView(viewName, name);
         this.showAddViewModal.set(false);
         await this.loadViews();
       } catch (err: unknown) {
@@ -120,7 +120,7 @@ export class ViewsComponent {
         if (!view) return;
         const zoneName = this.addZoneModel().zoneName;
         const name = zoneName.endsWith('.') ? zoneName : `${zoneName}.`;
-        await this.pdns.addZoneToView(view, name);
+        await this.viewsApi.addZoneToView(view, name);
         this.showAddZoneModal.set(false);
         await this.loadViews();
       } catch (err: unknown) {
@@ -137,7 +137,7 @@ export class ViewsComponent {
     if (!view) return;
     if (!confirm(`Retirer la zone "${zone}" de la vue "${view}" ?`)) return;
     try {
-      await this.pdns.removeZoneFromView(view, zone);
+      await this.viewsApi.removeZoneFromView(view, zone);
       await this.loadViews();
     } catch {
       this.error.set(`Impossible de retirer la zone "${zone}" de la vue.`);
@@ -148,8 +148,8 @@ export class ViewsComponent {
     if (!confirm(`Supprimer la vue "${view.name}" et toutes ses associations de zones ?`)) return;
     try {
       // Every zone must leave the view, not only those of the page shown.
-      const zones = await this.pdns.getViewZones(view.name);
-      await Promise.all(zones.map(z => this.pdns.removeZoneFromView(view.name, z)));
+      const zones = await this.viewsApi.getViewZones(view.name);
+      await Promise.all(zones.map(z => this.viewsApi.removeZoneFromView(view.name, z)));
       if (this.selectedName() === view.name) this.selectedName.set(null);
       await this.loadViews();
     } catch {

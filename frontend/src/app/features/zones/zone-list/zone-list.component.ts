@@ -11,13 +11,14 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { PdnsService } from '../../../core/services/pdns.service';
+import { CataloguesService } from '../../../core/services/catalogues.service';
 import { Zone } from '../../../shared/models/pdns.model';
 import { cidrToReverseZoneName } from '../../../shared/utils/dns-reverse.utils';
 import { ServerPage } from '../../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
-
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+
 @Component({
   selector: 'app-zone-list',
   imports: [ModalDirective, RouterLink, FormField, TranslatePipe, PaginationComponent],
@@ -26,6 +27,7 @@ import { ModalDirective } from '../../../shared/directives/modal.directive';
 })
 export class ZoneListComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
+  private readonly catalogsApi = inject(CataloguesService);
 
   readonly zonesPage = new ServerPage<Zone>(query => this.pdns.getZonesPage(query), {
     search: () => this.searchModel().search,
@@ -83,7 +85,7 @@ export class ZoneListComponent implements OnInit {
 
   async loadCatalogues(): Promise<void> {
     try {
-      this.catalogues.set(await this.pdns.getCatalogues());
+      this.catalogues.set(await this.catalogsApi.getCatalogues());
     } catch {
       // non-blocking
     }

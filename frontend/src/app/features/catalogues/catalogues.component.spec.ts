@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PdnsService } from '../../core/services/pdns.service';
+import { CataloguesService } from '../../core/services/catalogues.service';
 import { Zone } from '../../shared/models/pdns.model';
 import { CataloguesComponent } from './catalogues.component';
 
@@ -21,16 +22,22 @@ function setup() {
   const added: string[] = [];
   const pdns = {
     getAccounts: async () => [],
+    getZones: async () => ZONES,
+  };
+  const catalogs = {
     getCataloguesPage: async () => ({ items: [CATALOG], total: 1 }),
     getConsumersPage: async () => ({ items: [], total: 0 }),
     getCatalogueMembersPage: async () => ({ items: [ZONES[1]], total: 1 }),
-    getZones: async () => ZONES,
     addCatalogueMember: async (_: string, id: string) => void added.push(id),
     removeCatalogueMember: async () => undefined,
   };
   TestBed.configureTestingModule({
     imports: [CataloguesComponent],
-    providers: [provideTranslateService({ lang: 'en' }), { provide: PdnsService, useValue: pdns }],
+    providers: [
+      provideTranslateService({ lang: 'en' }),
+      { provide: PdnsService, useValue: pdns },
+      { provide: CataloguesService, useValue: catalogs },
+    ],
   });
   const component = TestBed.createComponent(CataloguesComponent).componentInstance;
   return { component, added };
