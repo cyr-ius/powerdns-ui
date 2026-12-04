@@ -248,3 +248,11 @@ app-root {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--pdns-text-muted);
 }
+
+/* Backdrop of the modals shown by the components (<div class="modal d-block">). */
+.modal-backdrop-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(var(--bs-black-rgb), 0.5);
+  z-index: 1040;
+}
