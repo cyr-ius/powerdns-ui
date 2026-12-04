@@ -3,11 +3,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LogoutResponse, OidcConfig, User } from '../../shared/models/auth.model';
+import { ThemeService } from './theme.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly theme = inject(ThemeService);
 
   // The session JWT lives in an HttpOnly cookie set by the backend and is never
   // accessible to JavaScript. Auth state is derived from the loaded user.
@@ -27,7 +29,7 @@ export class AuthService {
   /** Restore the session on startup from the HttpOnly cookie, if present. */
   async bootstrap(): Promise<void> {
     try {
-      this._user.set(await firstValueFrom(this.http.get<User>('/api/auth/me')));
+      this.setUser(await firstValueFrom(this.http.get<User>('/api/auth/me')));
     } catch {
       this._user.set(null);
     }
@@ -40,7 +42,13 @@ export class AuthService {
   }
 
   async fetchCurrentUser(): Promise<void> {
-    this._user.set(await firstValueFrom(this.http.get<User>('/api/auth/me')));
+    this.setUser(await firstValueFrom(this.http.get<User>('/api/auth/me')));
+  }
+
+  /** Keep the loaded user and apply the theme they chose. */
+  private setUser(user: User): void {
+    this._user.set(user);
+    this.theme.useTheme(user.theme);
   }
 
   async loadOidcConfig(): Promise<void> {

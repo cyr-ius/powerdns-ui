@@ -746,6 +746,13 @@
     "NO_ACTIVITY": "Aucune activité enregistrée.",
     "ACTIVITY_ADMIN_ONLY": "Le journal d'audit est réservé aux administrateurs."
   },
+  "BACKEND_UNAVAILABLE": {
+    "TITLE": "Backend indisponible",
+    "MESSAGE": "Le serveur PowerDNS UI ne répond pas. Il est peut-être en cours de démarrage ou de redémarrage.",
+    "RETRY": "Réessayer maintenant",
+    "RETRYING": "Connexion au serveur…",
+    "NEXT_RETRY": "Prochaine tentative dans {{seconds}} s"
+  },
   "ABOUT": {
     "TITLE": "À propos",
     "SUBTITLE": "Version, état du service et ressources du projet",
@@ -771,6 +778,8 @@
     "REPOSITORY": "Dépôt",
     "OPEN_ISSUE": "Ouvrir une issue",
     "SWAGGER": "Swagger UI",
+    "DOCUMENTATION": "Documentation",
+    "UPDATE_CHECK_DISABLED": "Recherche de mise à jour désactivée",
     "SWAGGER_DISABLED": "Swagger est désactivé sur cette instance"
   },
   "PASSWORD_POLICY": {

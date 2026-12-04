@@ -1,7 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { App } from './app';
+import { BackendStatusService } from './core/services/backend-status.service';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -25,7 +28,12 @@ describe('App', () => {
 
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideTranslateService({ lang: 'en' })],
+      providers: [
+        provideRouter([]),
+        provideTranslateService({ lang: 'en' }),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
@@ -44,5 +52,20 @@ describe('App', () => {
     localStorage.setItem('lang', 'xx');
     TestBed.createComponent(App);
     expect(TestBed.inject(TranslateService).getCurrentLang()).toBe('en');
+  });
+
+  it('shows the unavailable page when the backend does not answer', async () => {
+    const backend = TestBed.inject(BackendStatusService);
+    const probe = backend.probe();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/health')
+      .flush(null, { status: 502, statusText: 'Bad Gateway' });
+    expect(await probe).toBe(false);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('app-backend-unavailable')).not.toBeNull();
+    expect(page.querySelector('[data-testid="backend-retry"]')).not.toBeNull();
   });
 });

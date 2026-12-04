@@ -11,6 +11,15 @@ export interface AppInfo {
   docs_url: string | null;
   health_url: string;
   api_keys_enabled: boolean;
+  documentation_url: string;
+  update_check_enabled: boolean;
+}
+
+/** Latest release, as relayed by the backend from GitHub. */
+export interface UpdateCheck {
+  enabled: boolean;
+  latest_version: string | null;
+  url: string | null;
 }
 
 export interface GithubRelease {
@@ -47,6 +56,7 @@ export class AppInfoService {
   // Personal access tokens are hidden entirely when the backend disables them.
   readonly apiKeysEnabled = computed(() => this.appInfo()?.api_keys_enabled ?? false);
   readonly swaggerEnabled = computed(() => this.appInfo()?.swagger_enabled ?? false);
+  readonly updateCheckEnabled = computed(() => this.appInfo()?.update_check_enabled ?? false);
 
   readonly updateAvailable = computed(() => {
     const info = this.appInfo();
@@ -68,18 +78,20 @@ export class AppInfoService {
     try {
       const info = await firstValueFrom(this.http.get<AppInfo>('/api/info'));
       this.appInfo.set(info);
-      try {
-        const release = await firstValueFrom(
-          this.http.get<GithubRelease>(
-            `https://api.github.com/repos/${info.github_repository}/releases/latest`,
-            {
-              headers: { Accept: 'application/vnd.github+json' },
-            }
-          )
-        );
-        this.latestRelease.set(release);
-      } catch {
-        // GitHub rate limit or no release
+      if (info.update_check_enabled) {
+        try {
+          // The backend asks GitHub (through the configured proxy) and caches the answer.
+          const check = await firstValueFrom(this.http.get<UpdateCheck>('/api/update-check'));
+          if (check.latest_version && check.url) {
+            this.latestRelease.set({
+              tag_name: check.latest_version,
+              html_url: check.url,
+              name: check.latest_version,
+            });
+          }
+        } catch {
+          // GitHub unreachable or rate limited: no release shown
+        }
       }
     } catch {
       // backend unavailable — appInfo stays null so a later view retries

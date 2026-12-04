@@ -32,6 +32,8 @@ from app.schemas.auth import (
     LogoutResponse,
     OidcConfig,
     OidcLoginResponse,
+    Theme,
+    ThemeUpdate,
     UserResponse,
 )
 from app.services import admin_service, auth_service
@@ -151,7 +153,14 @@ async def me(
         is_admin=current_user.is_admin,
         is_account_admin=is_account_admin,
         must_change_password=current_user.must_change_password,
+        theme=Theme(current_user.theme) if current_user.theme in Theme else Theme.auto,
     )
+
+
+@router.put("/me/theme", status_code=status.HTTP_204_NO_CONTENT)
+async def set_theme(payload: ThemeUpdate, current_user: CurrentUser, db: SessionDep) -> None:
+    """Remember the interface theme of the current user."""
+    await auth_service.set_theme(db, current_user, payload.theme.value)
 
 
 @router.put("/change-password", status_code=status.HTTP_204_NO_CONTENT)

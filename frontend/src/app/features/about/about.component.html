@@ -48,6 +48,11 @@
                 <span class="spinner-border spinner-border-sm me-1" role="status"></span>
                 {{ 'ABOUT.CHECKING' | translate }}
               </span>
+            } @else if (!appInfoSvc.updateCheckEnabled()) {
+              <span class="text-muted small">
+                <i class="bi bi-slash-circle me-1"></i
+                >{{ 'ABOUT.UPDATE_CHECK_DISABLED' | translate }}
+              </span>
             } @else if (!appInfoSvc.latestRelease()) {
               <span class="text-muted small">
                 <i class="bi bi-dash me-1"></i>{{ 'ABOUT.NOT_AVAILABLE' | translate }}
@@ -169,6 +174,15 @@
       </div>
       <div class="card-body d-flex flex-wrap gap-2">
         @if (appInfoSvc.appInfo(); as info) {
+          <a
+            [href]="info.documentation_url"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            <i class="bi bi-book me-1" aria-hidden="true"></i
+            >{{ 'ABOUT.DOCUMENTATION' | translate }}
+          </a>
           <a
             [href]="info.github"
             target="_blank"

@@ -87,6 +87,13 @@ async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
     return result.first()
 
 
+async def set_theme(db: AsyncSession, user: User, theme: str) -> None:
+    """Remember the interface theme of the user."""
+    user.theme = theme
+    db.add(user)
+    await db.commit()
+
+
 async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
     """Return the user if the name and password match a local account."""
     user = await get_user_by_username(db, username)
