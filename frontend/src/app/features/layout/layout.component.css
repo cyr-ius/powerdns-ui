@@ -119,9 +119,9 @@
   color: var(--pdns-orange);
 }
 .pdns-logout:hover {
-  background: rgba(220, 53, 69, 0.07);
-  border-color: rgba(220, 53, 69, 0.2);
-  color: #dc3545;
+  background: rgba(var(--bs-danger-rgb), 0.07);
+  border-color: rgba(var(--bs-danger-rgb), 0.2);
+  color: var(--bs-danger);
 }
 
 /* ── User button ─────────────────────────────────────────────────────────── */
@@ -144,7 +144,7 @@
 }
 .pdns-user-btn:hover {
   background: var(--pdns-orange-sub);
-  border-color: rgba(230, 110, 0, 0.2);
+  border-color: rgba(var(--bs-primary-rgb), 0.2);
   color: var(--pdns-orange);
 }
 
@@ -156,7 +156,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--pdns-orange);
-  color: #fff;
+  color: var(--bs-white);
   font-size: 0.7rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -168,8 +168,8 @@
   letter-spacing: 0.04em;
   padding: 0.1rem 0.3rem;
   border-radius: 4px;
-  background: rgba(13, 110, 253, 0.1);
-  color: #0d6efd;
+  background: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
 }
 
 .pdns-update-badge {
@@ -181,9 +181,9 @@
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  color: var(--bs-warning-emphasis, #664d03);
-  background: var(--bs-warning-bg-subtle, #fff3cd);
-  border: 1px solid var(--bs-warning-border-subtle, #ffda6a);
+  color: var(--bs-warning-text-emphasis);
+  background: var(--bs-warning-bg-subtle);
+  border: 1px solid var(--bs-warning-border-subtle);
   opacity: 0.85;
   transition: opacity 0.15s;
 }
@@ -263,7 +263,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--bs-warning, #ffc107);
+  background: var(--bs-warning);
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -357,7 +357,7 @@
     z-index: 1035;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
-    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
+    box-shadow: 4px 0 16px rgba(var(--bs-black-rgb), 0.12);
   }
 
   .pdns-sidebar.open {
@@ -369,7 +369,7 @@
     position: fixed;
     inset: 56px 0 0 0;
     z-index: 1034;
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(var(--bs-black-rgb), 0.35);
   }
 
   .pdns-content {
