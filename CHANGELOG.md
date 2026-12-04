@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.1.0](https://github.com/cyr-ius/powerdns-ui/compare/3.0.0...3.1.0) (2026-12-04)
+
+
+### Features
+
+* sort and search the collection tables ([bd6be18](https://github.com/cyr-ius/powerdns-ui/commit/bd6be18bcc35a3b4e1f69e97ddf3e0ec87aec0d6))
+
+
+### Bug Fixes
+
+* **api:** check the zone ids of the catalog routes ([4c753c1](https://github.com/cyr-ius/powerdns-ui/commit/4c753c1824d17003b002a38e6f64c1a277495c0d))
+* bound the outgoing responses and let Uvicorn run several workers ([2474b1b](https://github.com/cyr-ius/powerdns-ui/commit/2474b1b7859f85a4ef60ef0b8335a9aa1889f92e))
+* **ui:** take the colors of the layout and login from the Bootstrap theme ([d790d52](https://github.com/cyr-ius/powerdns-ui/commit/d790d52a290739d3e935090a034f0604dec2467e))
+
 ## [3.0.0](https://github.com/cyr-ius/powerdns-ui/compare/2.6.2...3.0.0) (2026-12-04)
 
 
