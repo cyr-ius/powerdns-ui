@@ -52,7 +52,7 @@ COPY backend ./backend
 # the build is reproducible. Keep it in line with the pdns image of the compose:
 # a new tag needs its new digest.
 ADD --checksum=sha256:fb4a8408d69c7d25c7bd491cdcc620d6b5195a32e00ca544e0be6fdca53382a4 --chmod=644 \
-    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.5/modules/gmysqlbackend/schema.mysql.sql \
+    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.7/modules/gmysqlbackend/schema.mysql.sql \
     /var/lib/powerdns/schema.sql
 
 RUN chmod 755 /var/lib/powerdns \
