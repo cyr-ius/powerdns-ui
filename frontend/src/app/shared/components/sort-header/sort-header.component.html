@@ -1,0 +1,15 @@
+<button
+  type="button"
+  class="btn btn-link p-0 fw-semibold text-reset text-decoration-none text-nowrap"
+  (click)="toggle()"
+>
+  <ng-content />
+  <i
+    aria-hidden="true"
+    class="bi small ms-1"
+    [class.bi-arrow-up]="active() && ascending()"
+    [class.bi-arrow-down]="active() && !ascending()"
+    [class.bi-arrow-down-up]="!active()"
+    [class.text-body-tertiary]="!active()"
+  ></i>
+</button>

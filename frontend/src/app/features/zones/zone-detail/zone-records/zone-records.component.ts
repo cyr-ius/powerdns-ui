@@ -7,11 +7,19 @@ import { ZoneDetailStore } from '../zone-detail.store';
 
 import { RecordAddModalComponent } from './record-add-modal/record-add-modal.component';
 import { RrsetEditModalComponent } from './rrset-edit-modal/rrset-edit-modal.component';
+import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
+import { TableSort } from '../../../../shared/utils/table-sort';
 
 /** Records tab: list, add, edit and delete the RRsets of the zone. */
 @Component({
   selector: 'app-zone-records',
-  imports: [FormField, TranslatePipe, RecordAddModalComponent, RrsetEditModalComponent],
+  imports: [
+    FormField,
+    TranslatePipe,
+    RecordAddModalComponent,
+    RrsetEditModalComponent,
+    SortHeaderComponent,
+  ],
   templateUrl: './zone-records.component.html',
   styleUrl: './zone-records.component.css',
   host: { class: 'd-block' },
@@ -25,8 +33,10 @@ export class ZoneRecordsComponent {
   readonly canWrite = this.store.canWrite;
 
   // ── Sorting and pagination ────────────────────────────────────────────────
-  readonly sortColumn = signal<'name' | 'type' | 'ttl'>('name');
-  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+  readonly sort = new TableSort('zone-records', ['name', 'type', 'ttl'], {
+    column: 'name',
+    direction: 'asc',
+  });
 
   // ── Filter ────────────────────────────────────────────────────────────────
   readonly filterModel = signal({ filter: '' });
@@ -42,19 +52,20 @@ export class ZoneRecordsComponent {
     );
   });
 
+  readonly sortedRRsets = computed(() =>
+    this.sort.sortRows(this.filteredRRsets(), {
+      name: r => r.name,
+      type: r => r.type,
+      ttl: r => r.ttl,
+    })
+  );
+
   readonly recordsPageSize = 20;
-  // Back to the first page whenever the zone is reloaded or the filter changes.
-  readonly recordsPage = linkedSignal({ source: this.filteredRRsets, computation: () => 1 });
+  // Back to the first page whenever the zone is reloaded, the filter or the sort changes.
+  readonly recordsPage = linkedSignal({ source: this.sortedRRsets, computation: () => 1 });
   readonly recordsTotalPages = computed(() =>
     Math.max(1, Math.ceil(this.filteredRRsets().length / this.recordsPageSize))
   );
-  readonly sortedRRsets = computed(() => {
-    const rrsets = [...this.filteredRRsets()];
-    const col = this.sortColumn();
-    const dir = this.sortDirection() === 'asc' ? 1 : -1;
-    rrsets.sort((a, b) => String(a[col] ?? '').localeCompare(String(b[col] ?? '')) * dir);
-    return rrsets;
-  });
   readonly pagedRRsets = computed(() => {
     const rrsets = this.sortedRRsets();
     const start = (this.recordsPage() - 1) * this.recordsPageSize;
@@ -106,21 +117,6 @@ export class ZoneRecordsComponent {
 
   openEditModal(rrset: RRset): void {
     this.editingRRset.set(rrset);
-  }
-
-  ariaSort(col: 'name' | 'type' | 'ttl'): 'ascending' | 'descending' | 'none' {
-    if (this.sortColumn() !== col) return 'none';
-    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
-  }
-
-  sortBy(col: 'name' | 'type' | 'ttl'): void {
-    if (this.sortColumn() === col) {
-      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortColumn.set(col);
-      this.sortDirection.set('asc');
-    }
-    this.recordsPage.set(1);
   }
 
   async toggleRecordDisabled(rrset: RRset, recIndex: number): Promise<void> {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { AuditService } from '../../../core/services/audit.service';
 import { AuditLog, SmtpSettings, SyslogSettings } from '../../../shared/models/audit.model';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -6,6 +6,8 @@ import { AuditEmailModalComponent } from './audit-email-modal/audit-email-modal.
 import { actionLabel, resourceLabel } from './audit-labels';
 import { AuditPdnsLogsComponent } from './audit-pdns-logs/audit-pdns-logs.component';
 import { AuditSyslogModalComponent } from './audit-syslog-modal/audit-syslog-modal.component';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSort } from '../../../shared/utils/table-sort';
 
 type Tab = 'audit' | 'pdns';
 
@@ -17,6 +19,7 @@ type Tab = 'audit' | 'pdns';
     AuditPdnsLogsComponent,
     AuditEmailModalComponent,
     AuditSyslogModalComponent,
+    SortHeaderComponent,
   ],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.css',
@@ -41,6 +44,12 @@ export class AdminAuditComponent implements OnInit {
   readonly filterDateTo = signal('');
   readonly page = signal(0);
   readonly pageSize = 50;
+  /** Sorted by the server, over the whole log; newest first by default. */
+  readonly sort = new TableSort(
+    'audit',
+    ['created_at', 'username', 'action', 'resource_type', 'resource_id', 'ip_address', 'status'],
+    { column: 'created_at', direction: 'desc' }
+  );
 
   // Syslog settings modal
   readonly showSyslogModal = signal(false);
@@ -87,8 +96,20 @@ export class AdminAuditComponent implements OnInit {
       ? 'bg-success-subtle text-success-emphasis'
       : 'bg-danger-subtle text-danger-emphasis';
 
+  constructor() {
+    // The first load, then every sort change: the log again from its first page.
+    effect(() => {
+      this.sort.column();
+      this.sort.direction();
+      untracked(() => {
+        this.page.set(0);
+        void this.loadLogs();
+      });
+    });
+  }
+
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadLogs(), this.loadSyslogSettings(), this.loadSmtpSettings()]);
+    await Promise.all([this.loadSyslogSettings(), this.loadSmtpSettings()]);
   }
 
   async loadLogs(): Promise<void> {
@@ -101,6 +122,8 @@ export class AdminAuditComponent implements OnInit {
           ...filters,
           skip: this.page() * this.pageSize,
           limit: this.pageSize,
+          sort: this.sort.column(),
+          order: this.sort.direction(),
         }),
         this.auditService.countAuditLogs(filters),
       ]);

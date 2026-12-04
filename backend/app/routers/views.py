@@ -46,7 +46,7 @@ async def get_view_zones(view: str, page: Page, response: Response) -> list[Any]
     try:
         result: dict[str, Any] = await pdns_request("GET", f"{_SERVER}/views/{view}")
         zones: list[Any] = result.get("zones", [])
-        return paginate(zones, page, response, str)
+        return paginate(zones, page, response, str, {"name": lambda zone: str(zone).lower()})
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc
 

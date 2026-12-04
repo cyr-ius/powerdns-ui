@@ -23,6 +23,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -38,17 +41,17 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'USERS.COL_USER' | translate }}</th>
-            <th>{{ 'USERS.COL_EMAIL' | translate }}</th>
-            <th>{{ 'USERS.COL_AUTH' | translate }}</th>
-            <th>{{ 'USERS.COL_ROLE' | translate }}</th>
-            <th>{{ 'USERS.COL_ACCOUNTS' | translate }}</th>
-            <th>{{ 'USERS.COL_STATUS' | translate }}</th>
+            <th appSortHeader="username" [sort]="sort">{{ 'USERS.COL_USER' | translate }}</th>
+            <th appSortHeader="email" [sort]="sort">{{ 'USERS.COL_EMAIL' | translate }}</th>
+            <th appSortHeader="auth" [sort]="sort">{{ 'USERS.COL_AUTH' | translate }}</th>
+            <th appSortHeader="role" [sort]="sort">{{ 'USERS.COL_ROLE' | translate }}</th>
+            <th appSortHeader="accounts" [sort]="sort">{{ 'USERS.COL_ACCOUNTS' | translate }}</th>
+            <th appSortHeader="status" [sort]="sort">{{ 'USERS.COL_STATUS' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (user of users(); track user.id) {
+          @for (user of visibleUsers(); track user.id) {
             <tr>
               <td class="fw-semibold font-monospace">{{ user.username }}</td>
               <td class="text-muted small">{{ user.email ?? '—' }}</td>

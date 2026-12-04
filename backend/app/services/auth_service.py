@@ -17,23 +17,27 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.config import settings
 from app.exceptions import OidcAccountConflictError, OidcError
 from app.models.user import User
+from app.services.http_limits import request_json
 
-_oidc_discovery_cache: dict[str, Any] | None = None
-_oidc_jwks_cache: jwt.PyJWKSet | None = None
+# Keyed by URL: a worker that did not handle a change of the provider settings
+# still has the old entries, but the new URLs miss them.
+_oidc_discovery_cache: dict[str, dict[str, Any]] = {}
+_oidc_jwks_cache: dict[str, jwt.PyJWKSet] = {}
 
 # Asymmetric algorithms only: a provider's public JWKS can't verify an HMAC.
 OIDC_ID_TOKEN_ALGORITHMS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512"]
 OIDC_ID_TOKEN_ALGORITHMS += ["ES256", "ES384", "ES512", "EdDSA"]
 # Outgoing calls to the identity provider never hang a worker.
 OIDC_HTTP_TIMEOUT = 10.0
+# Largest answer read from the identity provider (discovery, keys, tokens, claims).
+OIDC_MAX_RESPONSE_BYTES = 1024 * 1024
 OIDC_FLOW_TTL = timedelta(minutes=10)
 
 
 def clear_oidc_cache() -> None:
     """Forget the cached discovery document and keys of the provider."""
-    global _oidc_discovery_cache, _oidc_jwks_cache
-    _oidc_discovery_cache = None
-    _oidc_jwks_cache = None
+    _oidc_discovery_cache.clear()
+    _oidc_jwks_cache.clear()
 
 
 # bcrypt only hashes the first 72 bytes, and bcrypt >= 5 raises past them.
@@ -192,13 +196,19 @@ def discovery_document_url(issuer_or_url: str) -> str:
 
 async def _get_oidc_discovery(cfg: dict[str, Any]) -> dict[str, Any]:
     """Return the discovery document of the provider, cached after the first call."""
-    global _oidc_discovery_cache
-    if _oidc_discovery_cache is None:
-        async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-            resp = await client.get(discovery_document_url(cfg["discovery_url"]))
-            resp.raise_for_status()
-            _oidc_discovery_cache = resp.json()
-    return _oidc_discovery_cache
+    url = discovery_document_url(cfg["discovery_url"])
+    if url not in _oidc_discovery_cache:
+        document = await _oidc_json("GET", url)
+        if not isinstance(document, dict):
+            raise OidcError("Invalid OIDC discovery document")
+        _oidc_discovery_cache[url] = document
+    return _oidc_discovery_cache[url]
+
+
+async def _oidc_json(method: str, url: str, **kwargs: Any) -> Any:
+    """Call the identity provider and return its JSON answer, of bounded size."""
+    async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
+        return await request_json(client, method, url, OIDC_MAX_RESPONSE_BYTES, **kwargs)
 
 
 def _pkce_challenge(verifier: str) -> str:
@@ -275,14 +285,11 @@ async def _get_oidc_signing_key(discovery: dict[str, Any], kid: str | None) -> A
     The JWKS is cached and fetched again once when the key is unknown, so a key
     rotation at the provider is picked up.
     """
-    global _oidc_jwks_cache
+    jwks_uri: str = discovery["jwks_uri"]
     for refresh in (False, True):
-        if refresh or _oidc_jwks_cache is None:
-            async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-                resp = await client.get(discovery["jwks_uri"])
-                resp.raise_for_status()
-            _oidc_jwks_cache = jwt.PyJWKSet.from_dict(resp.json())
-        for key in _oidc_jwks_cache.keys:
+        if refresh or jwks_uri not in _oidc_jwks_cache:
+            _oidc_jwks_cache[jwks_uri] = jwt.PyJWKSet.from_dict(await _oidc_json("GET", jwks_uri))
+        for key in _oidc_jwks_cache[jwks_uri].keys:
             if key.public_key_use != "enc" and (kid is None or key.key_id == kid):
                 return key
     raise OidcError("Unknown OIDC signing key")
@@ -350,19 +357,17 @@ async def exchange_oidc_code(
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     token_endpoint = discovery["token_endpoint"]
-    async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-        resp = await client.post(
-            token_endpoint,
-            data={
-                "grant_type": "authorization_code",
-                "code": code,
-                "redirect_uri": cfg["redirect_uri"],
-                "code_verifier": code_verifier,
-            },
-            auth=(cfg["client_id"], cfg["client_secret"]),
-        )
-        resp.raise_for_status()
-        return resp.json()  # type: ignore[no-any-return]
+    return await _oidc_json(  # type: ignore[no-any-return]
+        "POST",
+        token_endpoint,
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": cfg["redirect_uri"],
+            "code_verifier": code_verifier,
+        },
+        auth=(cfg["client_id"], cfg["client_secret"]),
+    )
 
 
 async def get_oidc_userinfo(
@@ -372,10 +377,6 @@ async def get_oidc_userinfo(
     cfg = _oidc_cfg(cfg_override)
     discovery = await _get_oidc_discovery(cfg)
     userinfo_endpoint = discovery["userinfo_endpoint"]
-    async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-        resp = await client.get(
-            userinfo_endpoint,
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-        resp.raise_for_status()
-        return resp.json()  # type: ignore[no-any-return]
+    return await _oidc_json(  # type: ignore[no-any-return]
+        "GET", userinfo_endpoint, headers={"Authorization": f"Bearer {access_token}"}
+    )

@@ -6,10 +6,20 @@ import { AdminService } from '../../core/services/admin.service';
 import { AcmeApiKey, AcmeKeysService } from '../../core/services/acme-keys.service';
 import { AdminUser } from '../../shared/models/admin.model';
 import { ModalDirective } from '../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-acme-keys',
-  imports: [ModalDirective, DatePipe, TranslatePipe, FormField],
+  imports: [
+    ModalDirective,
+    DatePipe,
+    TranslatePipe,
+    FormField,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './acme-keys.component.html',
   styleUrl: './acme-keys.component.css',
 })
@@ -18,6 +28,29 @@ export class AcmeKeysComponent implements OnInit {
   private readonly adminService = inject(AdminService);
 
   readonly keys = signal<AcmeApiKey[]>([]);
+  readonly sort = new TableSort(
+    'acme-keys',
+    ['owner', 'name', 'prefix', 'zones', 'comment', 'created', 'last_used'],
+    { column: 'name', direction: 'asc' }
+  );
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleKeys = computed(() =>
+    this.sort.sortRows(
+      this.keys().filter(k =>
+        matchesSearch(this.search(), [k.username, k.name, k.key_prefix, k.comment, ...k.zones])
+      ),
+      {
+        owner: k => k.username,
+        name: k => k.name,
+        prefix: k => k.key_prefix,
+        zones: k => k.zones.join(', '),
+        comment: k => k.comment,
+        created: k => k.created_at,
+        last_used: k => k.last_used_at,
+      }
+    )
+  );
   readonly allUsers = signal<AdminUser[]>([]);
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);

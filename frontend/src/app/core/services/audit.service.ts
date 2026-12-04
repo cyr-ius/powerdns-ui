@@ -18,6 +18,8 @@ export interface AuditLogFilters {
   status?: string;
   date_from?: string;
   date_to?: string;
+  sort?: string;
+  order?: 'asc' | 'desc';
 }
 
 @Injectable({ providedIn: 'root' })

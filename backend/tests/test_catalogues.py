@@ -72,6 +72,25 @@ def _call(
             "/api/catalogues/catalog.test./members/member.test.",
             204,
         ),
+        # A read-only member cannot take its zone out of a catalog.
+        (
+            ZoneRole.viewer,
+            None,
+            "DELETE",
+            "/api/catalogues/catalog.test./members/member.test.",
+            403,
+        ),
+        # A zone that is not a producer catalog is not deleted as one.
+        (ZoneRole.admin, None, "DELETE", "/api/catalogues/member.test.", 404),
+        # An id that would change the PowerDNS API path never reaches it.
+        (ZoneRole.admin, None, "DELETE", "/api/catalogues/bad%20zone", 422),
+        (
+            ZoneRole.admin,
+            None,
+            "POST",
+            "/api/catalogues/catalog.test./members/bad%20zone",
+            422,
+        ),
     ],
 )
 def test_catalog_writes_need_the_account_admin_role(

@@ -4,16 +4,16 @@ import secrets
 
 import httpx
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.dependencies import get_current_user
+from app.exceptions import InvalidInputError
 from app.main import app
 from app.models.account import ZoneRole
 from app.models.user import User
 from app.routers.zones import operations
-from app.routers.zones.access import check_zone_id
 from app.services import pdns_service
+from app.services.zone_access_service import check_zone_id
 from tests.conftest import add_member
 
 
@@ -33,7 +33,7 @@ def test_check_zone_id(zone_id: str, valid: bool) -> None:
     if valid:
         check_zone_id(zone_id)
     else:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(InvalidInputError) as exc:
             check_zone_id(zone_id)
         assert exc.value.status_code == 422
 

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { form, FormField, submit } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppInfoService } from '../../../core/services/app-info.service';
@@ -11,11 +11,22 @@ import {
 import { ModalDirective } from '../../../shared/directives/modal.directive';
 import { ProfileTokensStore } from './profile-tokens.store';
 import { TokenCreateModalComponent } from './token-create-modal/token-create-modal.component';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
 
 /** Personal access tokens tab: list, create (shown once), edit and revoke the tokens. */
 @Component({
   selector: 'app-profile-tokens',
-  imports: [ModalDirective, DatePipe, FormField, TranslatePipe, TokenCreateModalComponent],
+  imports: [
+    ModalDirective,
+    DatePipe,
+    FormField,
+    TranslatePipe,
+    TokenCreateModalComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './profile-tokens.component.html',
 })
 export class ProfileTokensComponent {
@@ -24,6 +35,26 @@ export class ProfileTokensComponent {
   private readonly store = inject(ProfileTokensStore);
 
   readonly keys = this.store.keys;
+  readonly sort = new TableSort(
+    'tokens',
+    ['name', 'prefix', 'comment', 'created', 'expires', 'last_used'],
+    { column: 'name', direction: 'asc' }
+  );
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleKeys = computed(() =>
+    this.sort.sortRows(
+      this.keys().filter(t => matchesSearch(this.search(), [t.name, t.token_prefix, t.comment])),
+      {
+        name: t => t.name,
+        prefix: t => t.token_prefix,
+        comment: t => t.comment,
+        created: t => t.created_at,
+        expires: t => t.expires_at,
+        last_used: t => t.last_used_at,
+      }
+    )
+  );
   readonly isLoadingKeys = this.store.isLoading;
   readonly keysError = this.store.error;
   readonly expiredKeysCount = this.store.expiredCount;

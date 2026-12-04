@@ -21,6 +21,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="keysPage.search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -37,9 +40,11 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'TSIGKEYS.COL_NAME' | translate }}</th>
-            <th>{{ 'TSIGKEYS.COL_ALGORITHM' | translate }}</th>
-            <th>{{ 'TSIGKEYS.COL_ID' | translate }}</th>
+            <th appSortHeader="name" [sort]="sort">{{ 'TSIGKEYS.COL_NAME' | translate }}</th>
+            <th appSortHeader="algorithm" [sort]="sort">
+              {{ 'TSIGKEYS.COL_ALGORITHM' | translate }}
+            </th>
+            <th appSortHeader="id" [sort]="sort">{{ 'TSIGKEYS.COL_ID' | translate }}</th>
             <th>{{ 'TSIGKEYS.COL_SECRET' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>

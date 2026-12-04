@@ -36,6 +36,9 @@ export interface PageQuery {
   offset: number;
   limit: number;
   q?: string;
+  /** Column to sort by, among those the list offers; absent: the name. */
+  sort?: string;
+  order?: 'asc' | 'desc';
 }
 
 export interface Zone {

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { AdminService } from '../../../core/services/admin.service';
 import { AdminUser } from '../../../shared/models/admin.model';
@@ -6,10 +6,20 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PasswordPolicyComponent } from '../../../shared/components/password-policy/password-policy.component';
 import { passwordMeetsPolicy } from '../../../shared/utils/password-policy';
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-admin-users',
-  imports: [ModalDirective, FormField, TranslatePipe, PasswordPolicyComponent],
+  imports: [
+    ModalDirective,
+    FormField,
+    TranslatePipe,
+    PasswordPolicyComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './users.component.html',
   styleUrl: './users.component.css',
 })
@@ -17,6 +27,28 @@ export class AdminUsersComponent implements OnInit {
   private readonly adminService = inject(AdminService);
 
   readonly users = signal<AdminUser[]>([]);
+  readonly sort = new TableSort(
+    'users',
+    ['username', 'email', 'auth', 'role', 'accounts', 'status'],
+    { column: 'username', direction: 'asc' }
+  );
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleUsers = computed(() =>
+    this.sort.sortRows(
+      this.users().filter((u: AdminUser) =>
+        matchesSearch(this.search(), [u.username, u.email, ...u.accounts])
+      ),
+      {
+        username: u => u.username,
+        email: u => u.email,
+        auth: u => u.is_oidc,
+        role: u => u.is_admin,
+        accounts: u => u.accounts.join(', '),
+        status: u => u.is_active,
+      }
+    )
+  );
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
 

@@ -148,16 +148,24 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>{{ 'SEARCH.COL_NAME' | translate }}</th>
-                <th>{{ 'SEARCH.COL_TYPE' | translate }}</th>
-                <th>{{ 'SEARCH.COL_TTL' | translate }}</th>
-                <th>{{ 'SEARCH.COL_CONTENT' | translate }}</th>
-                <th>{{ 'SEARCH.COL_ZONE' | translate }}</th>
+                <th appSortHeader="name" [sort]="recordsSort">
+                  {{ 'SEARCH.COL_NAME' | translate }}
+                </th>
+                <th appSortHeader="type" [sort]="recordsSort">
+                  {{ 'SEARCH.COL_TYPE' | translate }}
+                </th>
+                <th appSortHeader="ttl" [sort]="recordsSort">{{ 'SEARCH.COL_TTL' | translate }}</th>
+                <th appSortHeader="content" [sort]="recordsSort">
+                  {{ 'SEARCH.COL_CONTENT' | translate }}
+                </th>
+                <th appSortHeader="zone" [sort]="recordsSort">
+                  {{ 'SEARCH.COL_ZONE' | translate }}
+                </th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
-              @for (r of records(); track trackByResult($index, r)) {
+              @for (r of sortedRecords(); track trackByResult($index, r)) {
                 <tr [class.table-secondary]="r.disabled">
                   <td class="font-monospace small">
                     {{ r.name }}

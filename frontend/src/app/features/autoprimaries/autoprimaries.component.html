@@ -21,6 +21,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="autoprimariesPage.search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -37,9 +40,11 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'AUTOPRIMARIES.COL_IP' | translate }}</th>
-            <th>{{ 'AUTOPRIMARIES.COL_DNS_SERVER' | translate }}</th>
-            <th>{{ 'COMMON.ACCOUNT' | translate }}</th>
+            <th appSortHeader="ip" [sort]="sort">{{ 'AUTOPRIMARIES.COL_IP' | translate }}</th>
+            <th appSortHeader="nameserver" [sort]="sort">
+              {{ 'AUTOPRIMARIES.COL_DNS_SERVER' | translate }}
+            </th>
+            <th appSortHeader="account" [sort]="sort">{{ 'COMMON.ACCOUNT' | translate }}</th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>

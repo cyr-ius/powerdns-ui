@@ -2,6 +2,7 @@ import { computed, DestroyRef, inject, linkedSignal, signal } from '@angular/cor
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounce, distinctUntilChanged, map, timer } from 'rxjs';
 import { Page, PageQuery } from '../models/pdns.model';
+import { TableSort } from './table-sort';
 
 /** Items shown per page in the lists paginated by the server. */
 export const DEFAULT_PAGE_SIZE = 50;
@@ -17,6 +18,8 @@ export interface ServerPageOptions<K> {
   readonly search?: () => string;
   /** Called when a page cannot be loaded. */
   readonly onError?: () => void;
+  /** The sorted column of the table, applied by the server to the whole list. */
+  readonly sort?: TableSort<string>;
 }
 
 /**
@@ -39,9 +42,13 @@ export class ServerPage<T, K = true> {
   private readonly searchSource: () => string;
   private readonly term = computed(() => this.searchSource().trim());
   private readonly key: () => K | null;
-  /** Current page, counted from 0; back to 0 when the search or the source changes. */
+  private readonly sort?: TableSort<string>;
+  private readonly sortState = computed(() =>
+    this.sort ? `${this.sort.column()}:${this.sort.direction()}` : ''
+  );
+  /** Current page, counted from 0; back to 0 when the search, the sort or the source changes. */
   readonly page = linkedSignal<unknown[], number>({
-    source: () => [this.term(), this.key()],
+    source: () => [this.term(), this.key(), this.sortState()],
     computation: () => 0,
   });
 
@@ -57,10 +64,18 @@ export class ServerPage<T, K = true> {
     this.key = options.source ?? (() => true as K);
     this.searchSource = options.search ?? (() => this.search());
     this.onError = options.onError;
+    this.sort = options.sort;
 
     // Read at the first emission only: the search may come from a field declared later.
     let lastTerm: string | undefined;
-    toObservable(computed(() => ({ q: this.term(), page: this.page(), key: this.key() })))
+    toObservable(
+      computed(() => ({
+        q: this.term(),
+        page: this.page(),
+        key: this.key(),
+        sort: this.sortState(),
+      }))
+    )
       .pipe(
         // Wait for the end of the typing; a page or a source change loads at once.
         debounce(state => {
@@ -91,6 +106,8 @@ export class ServerPage<T, K = true> {
           offset: this.page() * this.pageSize,
           limit: this.pageSize,
           q: this.term() || undefined,
+          sort: this.sort?.column(),
+          order: this.sort?.direction(),
         },
         key
       );

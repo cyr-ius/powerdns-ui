@@ -6,17 +6,32 @@ import { Network } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from '../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../shared/components/table-search/table-search.component';
+import { TableSort } from '../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-networks',
-  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
+  imports: [
+    ModalDirective,
+    FormField,
+    TranslatePipe,
+    PaginationComponent,
+    SortHeaderComponent,
+    TableSearchComponent,
+  ],
   templateUrl: './networks.component.html',
 })
 export class NetworksComponent implements OnInit {
   private readonly viewsApi = inject(ViewsService);
 
   readonly error = signal<string | null>(null);
+  readonly sort = new TableSort('networks', ['network', 'view'], {
+    column: 'network',
+    direction: 'asc',
+  });
   readonly networksPage = new ServerPage<Network>(query => this.viewsApi.getNetworksPage(query), {
+    sort: this.sort,
     onError: () => this.error.set('Impossible to load networks.'),
   });
   /** The networks of the current page. */

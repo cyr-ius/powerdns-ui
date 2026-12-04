@@ -1,13 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PdnsService } from '../../../../core/services/pdns.service';
 import { UserBasic, ZoneMember, ZoneRole } from '../../../../shared/models/pdns.model';
 import { ZoneDetailStore } from '../zone-detail.store';
+import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
 
 /** Members tab: users of the zone's account and their role. */
 @Component({
   selector: 'app-zone-members',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './zone-members.component.html',
   host: { class: 'd-block' },
 })
@@ -17,6 +20,18 @@ export class ZoneMembersComponent {
 
   readonly zone = this.store.zone;
   readonly members = this.store.members;
+  readonly sort = new TableSort('zone-members', ['user', 'role'], {
+    column: 'user',
+    direction: 'asc',
+  });
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleMembers = computed(() =>
+    this.sort.sortRows(
+      this.members().filter(m => matchesSearch(this.search(), [m.username, m.email, m.role])),
+      { user: m => m.username, role: m => m.role }
+    )
+  );
   readonly isLoadingMembers = this.store.isLoadingMembers;
   readonly membersError = this.store.membersError;
   readonly membersSuccess = signal<string | null>(null);

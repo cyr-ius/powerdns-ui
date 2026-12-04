@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { AdminService } from '../../../core/services/admin.service';
 import { PdnsService } from '../../../core/services/pdns.service';
@@ -6,10 +6,13 @@ import { Account, AdminUser } from '../../../shared/models/admin.model';
 import { Zone } from '../../../shared/models/pdns.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from '../../../shared/directives/modal.directive';
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
 
 @Component({
   selector: 'app-admin-accounts',
-  imports: [ModalDirective, FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './accounts.component.html',
   styleUrl: './accounts.component.css',
 })
@@ -18,6 +21,18 @@ export class AdminAccountsComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
 
   readonly accounts = signal<Account[]>([]);
+  readonly sort = new TableSort('accounts', ['name', 'description', 'users'], {
+    column: 'name',
+    direction: 'asc',
+  });
+  readonly search = signal('');
+  /** The rows matching the search, in the order of the sorted column. */
+  readonly visibleAccounts = computed(() =>
+    this.sort.sortRows(
+      this.accounts().filter((a: Account) => matchesSearch(this.search(), [a.name, a.description])),
+      { name: a => a.name, description: a => a.description, users: a => a.user_count }
+    )
+  );
   readonly allUsers = signal<AdminUser[]>([]);
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);

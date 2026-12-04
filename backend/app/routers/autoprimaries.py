@@ -11,7 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_current_admin,
 )
-from app.pagination import Page, paginate
+from app.pagination import Page, paginate, text_of
 from app.schemas.pdns import Autoprimary, AutoprimaryCreate
 from app.services.pdns_service import pdns_error_detail, pdns_request
 
@@ -39,6 +39,11 @@ async def list_autoprimaries(page: Page, response: Response) -> list[Any]:
             page,
             response,
             lambda a: f"{a.get('nameserver') or ''} {a.get('ip') or ''}",
+            {
+                "ip": text_of("ip"),
+                "nameserver": text_of("nameserver"),
+                "account": text_of("account"),
+            },
         )
     except httpx.HTTPStatusError as exc:
         raise _pdns_error_handler(exc) from exc

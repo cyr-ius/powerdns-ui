@@ -21,6 +21,9 @@
 }
 
 <div class="card shadow-sm">
+  <div class="card-header border-bottom py-3">
+    <app-table-search [(value)]="search" [label]="'COMMON.SEARCH' | translate" />
+  </div>
   <div class="table-responsive">
     @if (isLoading()) {
       <div class="text-center py-5">
@@ -36,14 +39,18 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>{{ 'RECORD_TYPES.COL_TYPE' | translate }}</th>
-            <th>{{ 'RECORD_TYPES.COL_APPLICABLE' | translate }}</th>
-            <th>{{ 'RECORD_TYPES.COL_ENABLED' | translate }}</th>
+            <th appSortHeader="type" [sort]="sort">{{ 'RECORD_TYPES.COL_TYPE' | translate }}</th>
+            <th appSortHeader="applicable" [sort]="sort">
+              {{ 'RECORD_TYPES.COL_APPLICABLE' | translate }}
+            </th>
+            <th appSortHeader="enabled" [sort]="sort">
+              {{ 'RECORD_TYPES.COL_ENABLED' | translate }}
+            </th>
             <th class="text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (rt of recordTypes(); track rt.id) {
+          @for (rt of visibleRecordTypes(); track rt.id) {
             <tr [class.table-secondary]="!rt.enabled">
               <td>
                 <span class="badge bg-primary-subtle text-primary-emphasis font-monospace fs-6">{{

@@ -47,6 +47,27 @@ class SecretRequiredError(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class InvalidInputError(AppError):
+    """The request is well formed but its content cannot be applied."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class PdnsApiError(AppError):
+    """PowerDNS refused a call: its status and its message go back to the client."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        """Store the status PowerDNS answered and the message for the client."""
+        super().__init__(detail)
+        self.status_code = status_code
+
+
+class InvalidSortError(AppError):
+    """A list was asked sorted by a column it does not offer."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class OidcError(AppError):
     """An OIDC login flow is invalid (state, nonce, signature, claims)."""
 

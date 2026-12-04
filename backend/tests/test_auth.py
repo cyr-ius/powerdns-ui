@@ -1,7 +1,9 @@
-"""Tests of the local login."""
+"""Tests of the local login and of the OIDC provider calls."""
 
+import asyncio
 import secrets
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -54,3 +56,45 @@ def test_oidc_issuer_or_discovery_url(configured: str) -> None:
     assert auth_service.discovery_document_url(configured) == (
         "https://idp.example.test/realms/ops/.well-known/openid-configuration"
     )
+
+
+def test_oidc_discovery_cache_follows_a_new_issuer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A worker that did not clear its cache still asks a new issuer for its document.
+
+    With several workers, only the one handling a change of the OIDC settings
+    clears its cache: the others must not keep using the former provider.
+    """
+    asked: list[str] = []
+
+    def provider(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.host)
+        return httpx.Response(200, json={"issuer": f"https://{request.url.host}"})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        auth_service.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(provider), **kwargs),
+    )
+    auth_service.clear_oidc_cache()
+
+    async def discover(issuer: str) -> str:
+        document = await auth_service._get_oidc_discovery({"discovery_url": issuer})
+        return str(document["issuer"])
+
+    async def scenario() -> list[str]:
+        return [
+            await discover("https://old.test"),
+            await discover("https://old.test"),
+            await discover("https://new.test"),
+        ]
+
+    try:
+        assert asyncio.run(scenario()) == [
+            "https://old.test",
+            "https://old.test",
+            "https://new.test",
+        ]
+        assert asked == ["old.test", "new.test"]
+    finally:
+        auth_service.clear_oidc_cache()

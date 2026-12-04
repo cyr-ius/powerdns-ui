@@ -195,13 +195,17 @@
         <table class="table table-hover table-sm align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th>{{ 'AUDIT.COL_DATE' | translate }}</th>
-              <th>{{ 'AUDIT.COL_USER' | translate }}</th>
-              <th>{{ 'AUDIT.COL_ACTION' | translate }}</th>
-              <th>{{ 'AUDIT.COL_RESOURCE' | translate }}</th>
-              <th>{{ 'AUDIT.COL_RESOURCE_ID' | translate }}</th>
-              <th>{{ 'AUDIT.COL_IP' | translate }}</th>
-              <th>{{ 'AUDIT.COL_STATUS' | translate }}</th>
+              <th appSortHeader="created_at" [sort]="sort">{{ 'AUDIT.COL_DATE' | translate }}</th>
+              <th appSortHeader="username" [sort]="sort">{{ 'AUDIT.COL_USER' | translate }}</th>
+              <th appSortHeader="action" [sort]="sort">{{ 'AUDIT.COL_ACTION' | translate }}</th>
+              <th appSortHeader="resource_type" [sort]="sort">
+                {{ 'AUDIT.COL_RESOURCE' | translate }}
+              </th>
+              <th appSortHeader="resource_id" [sort]="sort">
+                {{ 'AUDIT.COL_RESOURCE_ID' | translate }}
+              </th>
+              <th appSortHeader="ip_address" [sort]="sort">{{ 'AUDIT.COL_IP' | translate }}</th>
+              <th appSortHeader="status" [sort]="sort">{{ 'AUDIT.COL_STATUS' | translate }}</th>
               <th>{{ 'AUDIT.COL_DETAILS' | translate }}</th>
             </tr>
           </thead>

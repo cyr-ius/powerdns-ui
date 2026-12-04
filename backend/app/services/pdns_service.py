@@ -7,10 +7,15 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from app.config import settings
+from app.exceptions import PdnsApiError
+from app.services.http_limits import request_bytes, request_json
 
 _API_PREFIX = "/api/v1"
 # The status probe answers the About page: it must not hang on a dead server.
 _STATUS_TIMEOUT = 5.0
+# Largest answer read from PowerDNS: room for the zone list of a large server,
+# or the export of a zone of a few hundred thousand records.
+MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -60,27 +65,31 @@ def pdns_error_detail(exc: httpx.HTTPStatusError) -> str:
     return f"PowerDNS API error (HTTP {exc.response.status_code})"
 
 
+def pdns_api_error(exc: httpx.HTTPStatusError) -> PdnsApiError:
+    """Turn a failed PowerDNS call into an application error for the client."""
+    if exc.response.status_code == 404:
+        return PdnsApiError(404, "Resource not found")
+    return PdnsApiError(exc.response.status_code, pdns_error_detail(exc))
+
+
 async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:
     """Call the PowerDNS API and return its JSON response ({} when empty)."""
-    resp = await _get_client().request(method, f"{_API_PREFIX}{path}", **kwargs)
-    resp.raise_for_status()
-    if not resp.content or resp.status_code == 204:
-        return {}
-    return resp.json()
+    return await request_json(
+        _get_client(), method, f"{_API_PREFIX}{path}", MAX_RESPONSE_BYTES, **kwargs
+    )
 
 
 async def pdns_request_text(method: str, path: str, **kwargs: Any) -> str:
     """Call the PowerDNS API and return its response as text."""
-    resp = await _get_client().request(method, f"{_API_PREFIX}{path}", **kwargs)
-    resp.raise_for_status()
-    return resp.text
+    _, body = await request_bytes(
+        _get_client(), method, f"{_API_PREFIX}{path}", MAX_RESPONSE_BYTES, **kwargs
+    )
+    return body.decode("utf-8", errors="replace")
 
 
 async def pdns_request_root(path: str) -> Any:
     """Request to pdns without the /v1 prefix (e.g. /api)."""
-    resp = await _get_client().get(path)
-    resp.raise_for_status()
-    return resp.json()
+    return await request_json(_get_client(), "GET", path, MAX_RESPONSE_BYTES)
 
 
 def public_api_url() -> str:
