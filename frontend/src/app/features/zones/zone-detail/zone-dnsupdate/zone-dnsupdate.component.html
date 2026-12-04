@@ -26,6 +26,7 @@
       <button
         type="button"
         class="btn-close btn-sm ms-auto"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
         (click)="transferError.set(null)"
       ></button>
     </div>
@@ -63,6 +64,7 @@
             <button
               type="button"
               class="btn-close btn-close-sm ms-1"
+              [attr.aria-label]="'COMMON.REMOVE' | translate"
               style="font-size: 0.6rem"
               [disabled]="isSubmittingTransfer()"
               (click)="removeMetadataEntry('TSIG-ALLOW-DNSUPDATE', keyId)"
@@ -140,6 +142,7 @@
             <button
               type="button"
               class="btn-close btn-close-sm ms-1"
+              [attr.aria-label]="'COMMON.REMOVE' | translate"
               style="font-size: 0.6rem"
               [disabled]="isSubmittingTransfer()"
               (click)="removeMetadataEntry('ALLOW-DNSUPDATE-FROM', ip)"

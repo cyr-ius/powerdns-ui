@@ -93,8 +93,8 @@
 
 <!-- Modal: New type -->
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="showCreateModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showCreateModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showCreateModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -102,7 +102,12 @@
             <i class="bi bi-plus-circle me-2 text-primary"></i
             >{{ 'RECORD_TYPES.CREATE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="showCreateModal.set(false)"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showCreateModal.set(false)"
+          ></button>
         </div>
         <div class="modal-body">
           @if (createError()) {
@@ -170,8 +175,8 @@
 
 <!-- Modal: Confirm deletion -->
 @if (deleteTarget()) {
-  <div class="modal-backdrop-overlay" (click)="deleteTarget.set(null)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="deleteTarget.set(null)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="deleteTarget.set(null)">
     <div class="modal-dialog modal-dialog-centered modal-sm">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -179,7 +184,12 @@
             <i class="bi bi-exclamation-triangle me-2"></i
             >{{ 'RECORD_TYPES.DELETE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="deleteTarget.set(null)"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="deleteTarget.set(null)"
+          ></button>
         </div>
         <div class="modal-body">
           {{ 'RECORD_TYPES.DELETE_CONFIRM' | translate: { name: deleteTarget()!.name } }}

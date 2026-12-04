@@ -31,9 +31,10 @@ const ALL_DNS_TYPES = [
 ];
 
 /** Records tab: list, add, edit and delete the RRsets of the zone. */
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-records',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './zone-records.component.html',
   styleUrl: './zone-records.component.css',
   host: { class: 'd-block' },
@@ -305,6 +306,11 @@ export class ZoneRecordsComponent {
     } finally {
       this.isSubmittingEdit.set(false);
     }
+  }
+
+  ariaSort(col: 'name' | 'type' | 'ttl'): 'ascending' | 'descending' | 'none' {
+    if (this.sortColumn() !== col) return 'none';
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
   }
 
   sortBy(col: 'name' | 'type' | 'ttl'): void {

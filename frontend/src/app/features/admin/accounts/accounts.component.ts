@@ -6,9 +6,10 @@ import { Account, AdminUser } from '../../../shared/models/admin.model';
 import { Zone } from '../../../shared/models/pdns.model';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ModalDirective } from '../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-admin-accounts',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './accounts.component.html',
   styleUrl: './accounts.component.css',
 })

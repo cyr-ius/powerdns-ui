@@ -151,15 +151,20 @@
 
 <!-- Modal: New View -->
 @if (showAddViewModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeAddViewModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeAddViewModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeAddViewModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-eye me-2 text-primary"></i>{{ 'VIEWS.CREATE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeAddViewModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeAddViewModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateView()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -233,8 +238,8 @@
 
 <!-- Modal: Add Zone to Selected View -->
 @if (showAddZoneModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeAddZoneModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeAddZoneModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeAddZoneModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -242,7 +247,12 @@
             <i class="bi bi-globe2 me-2 text-primary"></i
             >{{ 'VIEWS.ADD_ZONE_TITLE' | translate: { name: selectedName() } }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeAddZoneModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeAddZoneModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onAddZone()">
           <button type="submit" class="d-none" aria-hidden="true"></button>

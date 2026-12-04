@@ -15,9 +15,10 @@ const CRYPTO_ALGORITHMS = [
 ];
 
 /** DNSSEC tab: crypto keys of the zone and rectification. */
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-dnssec',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './zone-dnssec.component.html',
   styleUrl: './zone-dnssec.component.css',
   host: { class: 'd-block' },

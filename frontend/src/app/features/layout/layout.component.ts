@@ -12,9 +12,10 @@ const COLLAPSE_STORAGE_KEY = 'pdns_sidebar_collapsed';
 // the user's own choice wins.
 const AUTO_COLLAPSE_WIDTH = 1200;
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormField, TranslatePipe],
+  imports: [ModalDirective, RouterOutlet, RouterLink, RouterLinkActive, FormField, TranslatePipe],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css',
 })

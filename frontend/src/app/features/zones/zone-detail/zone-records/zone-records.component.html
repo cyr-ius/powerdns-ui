@@ -39,32 +39,53 @@
   <table class="table table-hover align-middle mb-0 w-100">
     <thead class="table-light">
       <tr>
-        <th class="col-name user-select-none" style="cursor: pointer" (click)="sortBy('name')">
-          {{ 'COMMON.NAME' | translate }}
-          <i
-            class="bi small ms-1"
-            [class.bi-sort-alpha-down]="sortColumn() === 'name' && sortDirection() === 'asc'"
-            [class.bi-sort-alpha-up-alt]="sortColumn() === 'name' && sortDirection() === 'desc'"
-            [class.bi-arrow-down-up]="sortColumn() !== 'name'"
-          ></i>
+        <th class="col-name" [attr.aria-sort]="ariaSort('name')">
+          <button
+            type="button"
+            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
+            (click)="sortBy('name')"
+          >
+            {{ 'COMMON.NAME' | translate }}
+            <i
+              aria-hidden="true"
+              class="bi small ms-1"
+              [class.bi-sort-alpha-down]="sortColumn() === 'name' && sortDirection() === 'asc'"
+              [class.bi-sort-alpha-up-alt]="sortColumn() === 'name' && sortDirection() === 'desc'"
+              [class.bi-arrow-down-up]="sortColumn() !== 'name'"
+            ></i>
+          </button>
         </th>
-        <th class="col-type user-select-none" style="cursor: pointer" (click)="sortBy('type')">
-          {{ 'COMMON.TYPE' | translate }}
-          <i
-            class="bi small ms-1"
-            [class.bi-sort-alpha-down]="sortColumn() === 'type' && sortDirection() === 'asc'"
-            [class.bi-sort-alpha-up-alt]="sortColumn() === 'type' && sortDirection() === 'desc'"
-            [class.bi-arrow-down-up]="sortColumn() !== 'type'"
-          ></i>
+        <th class="col-type" [attr.aria-sort]="ariaSort('type')">
+          <button
+            type="button"
+            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
+            (click)="sortBy('type')"
+          >
+            {{ 'COMMON.TYPE' | translate }}
+            <i
+              aria-hidden="true"
+              class="bi small ms-1"
+              [class.bi-sort-alpha-down]="sortColumn() === 'type' && sortDirection() === 'asc'"
+              [class.bi-sort-alpha-up-alt]="sortColumn() === 'type' && sortDirection() === 'desc'"
+              [class.bi-arrow-down-up]="sortColumn() !== 'type'"
+            ></i>
+          </button>
         </th>
-        <th class="col-ttl user-select-none" style="cursor: pointer" (click)="sortBy('ttl')">
-          TTL
-          <i
-            class="bi small ms-1"
-            [class.bi-sort-numeric-down]="sortColumn() === 'ttl' && sortDirection() === 'asc'"
-            [class.bi-sort-numeric-up-alt]="sortColumn() === 'ttl' && sortDirection() === 'desc'"
-            [class.bi-arrow-down-up]="sortColumn() !== 'ttl'"
-          ></i>
+        <th class="col-ttl" [attr.aria-sort]="ariaSort('ttl')">
+          <button
+            type="button"
+            class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
+            (click)="sortBy('ttl')"
+          >
+            TTL
+            <i
+              aria-hidden="true"
+              class="bi small ms-1"
+              [class.bi-sort-numeric-down]="sortColumn() === 'ttl' && sortDirection() === 'asc'"
+              [class.bi-sort-numeric-up-alt]="sortColumn() === 'ttl' && sortDirection() === 'desc'"
+              [class.bi-arrow-down-up]="sortColumn() !== 'ttl'"
+            ></i>
+          </button>
         </th>
         <th>{{ 'ZONE_DETAIL.CONTENT' | translate }}</th>
         <th class="text-end col-actions">{{ 'COMMON.ACTIONS' | translate }}</th>
@@ -211,8 +232,8 @@
 
 <!-- ── Modal: Add Record ─────────────────────────────────────────────────────── -->
 @if (showRecordModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeRecordModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeRecordModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeRecordModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -220,7 +241,12 @@
             <i class="bi bi-plus-circle me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.ADD_RECORD_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeRecordModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeRecordModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onAddRecord()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -325,8 +351,8 @@
 
 <!-- ── Modal: Edit Record ────────────────────────────────────────────────────────── -->
 @if (showEditModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeEditModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeEditModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeEditModal()">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -334,7 +360,12 @@
             <i class="bi bi-pencil-square me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.EDIT_RECORD_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeEditModal()"
+          ></button>
         </div>
         <div class="modal-body">
           @if (editError()) {

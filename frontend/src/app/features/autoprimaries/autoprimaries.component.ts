@@ -6,9 +6,10 @@ import { Autoprimary } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-autoprimaries',
-  imports: [FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './autoprimaries.component.html',
 })
 export class AutoprimariesComponent {

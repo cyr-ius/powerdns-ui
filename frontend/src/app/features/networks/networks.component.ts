@@ -6,9 +6,10 @@ import { Network } from '../../shared/models/pdns.model';
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-networks',
-  imports: [FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './networks.component.html',
 })
 export class NetworksComponent implements OnInit {

@@ -126,8 +126,8 @@
 
 <!-- Create user modal -->
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="showCreateModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showCreateModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showCreateModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -135,7 +135,11 @@
             <i class="bi bi-person-plus me-2 text-primary"></i
             >{{ 'USERS.CREATE_TITLE' | translate }}
           </h5>
-          <button class="btn-close" (click)="showCreateModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showCreateModal.set(false)"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateSubmit()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -222,8 +226,8 @@
 
 <!-- Reset password modal -->
 @if (showResetModal()) {
-  <div class="modal-backdrop-overlay" (click)="showResetModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showResetModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showResetModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -231,7 +235,11 @@
             <i class="bi bi-key me-2 text-primary"></i
             >{{ 'USERS.RESET_PASSWORD_TITLE' | translate: { username: resetTarget()?.username } }}
           </h5>
-          <button class="btn-close" (click)="showResetModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showResetModal.set(false)"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onResetSubmit()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -306,8 +314,8 @@
 
 <!-- Delete confirm modal -->
 @if (deleteTarget()) {
-  <div class="modal-backdrop-overlay" (click)="deleteTarget.set(null)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="deleteTarget.set(null)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="deleteTarget.set(null)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header border-0">
@@ -315,7 +323,11 @@
             <i class="bi bi-exclamation-triangle me-2"></i
             >{{ 'USERS.CONFIRM_DELETION' | translate }}
           </h5>
-          <button class="btn-close" (click)="deleteTarget.set(null)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="deleteTarget.set(null)"
+          ></button>
         </div>
         <div class="modal-body">
           {{ 'USERS.DELETE_CONFIRM' | translate: { username: deleteTarget()?.username } }}

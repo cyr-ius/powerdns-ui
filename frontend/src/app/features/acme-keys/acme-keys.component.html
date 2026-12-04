@@ -115,8 +115,8 @@
 </div>
 
 @if (reassignTarget(); as target) {
-  <div class="modal-backdrop-overlay" (click)="closeReassign()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeReassign()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeReassign()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -124,7 +124,11 @@
             <i class="bi bi-person-gear me-2 text-primary"></i
             >{{ 'APIKEYS.REASSIGN_TITLE' | translate: { name: target.name } }}
           </h5>
-          <button class="btn-close" (click)="closeReassign()"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeReassign()"
+          ></button>
         </div>
         <div class="modal-body">
           @if (reassignError()) {

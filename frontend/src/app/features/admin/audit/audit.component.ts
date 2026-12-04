@@ -30,9 +30,10 @@ const RESOURCE_LABELS: Record<string, string> = {
   oidc_settings: 'OIDC',
 };
 
+import { ModalDirective } from '../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-admin-audit',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.css',
 })

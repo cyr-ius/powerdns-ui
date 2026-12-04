@@ -10,9 +10,10 @@ import {
 import { ZoneDetailStore } from '../zone-detail.store';
 
 /** ACME keys tab: API keys allowed to answer ACME challenges in the zone. */
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-acme-keys',
-  imports: [FormField, TranslatePipe, DatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe, DatePipe],
   templateUrl: './zone-acme-keys.component.html',
   styleUrl: './zone-acme-keys.component.css',
   host: { class: 'd-block' },

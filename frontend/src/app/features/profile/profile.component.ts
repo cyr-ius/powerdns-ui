@@ -15,9 +15,17 @@ import { passwordMeetsPolicy } from '../../shared/utils/password-policy';
 
 type Tab = 'info' | 'appearance' | 'password' | 'apikeys';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-profile',
-  imports: [DatePipe, RouterLink, FormField, TranslatePipe, PasswordPolicyComponent],
+  imports: [
+    ModalDirective,
+    DatePipe,
+    RouterLink,
+    FormField,
+    TranslatePipe,
+    PasswordPolicyComponent,
+  ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
 })

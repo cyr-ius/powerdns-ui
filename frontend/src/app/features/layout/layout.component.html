@@ -82,7 +82,7 @@
 <div class="pdns-app-body">
   <!-- Sidebar overlay (mobile) -->
   @if (sidebarOpen()) {
-    <div class="pdns-sidebar-overlay" (click)="closeSidebar()"></div>
+    <div class="pdns-sidebar-overlay" aria-hidden="true" (click)="closeSidebar()"></div>
   }
 
   <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
@@ -306,8 +306,8 @@
 
 <!-- ── Session expirée ───────────────────────────────────────────────────── -->
 @if (auth.sessionExpired()) {
-  <div class="modal-backdrop-overlay"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true"></div>
+  <div class="modal d-block" tabindex="-1" appModal>
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header border-0 pb-0">

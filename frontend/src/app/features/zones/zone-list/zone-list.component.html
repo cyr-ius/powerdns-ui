@@ -104,8 +104,8 @@
 </div>
 
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeCreateModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeCreateModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeCreateModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -113,7 +113,12 @@
             <i class="bi bi-plus-circle me-2 text-primary"></i
             >{{ 'ZONES.CREATE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeCreateModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeCreateModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreate()">
           <button type="submit" class="d-none" aria-hidden="true"></button>

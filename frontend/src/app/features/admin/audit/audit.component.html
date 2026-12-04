@@ -361,15 +361,19 @@
 
 <!-- ── Email modal ────────────────────────────────────────────────────────── -->
 @if (showEmailModal()) {
-  <div class="modal-backdrop-overlay" (click)="showEmailModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showEmailModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showEmailModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-envelope me-2 text-primary"></i>{{ 'AUDIT.EMAIL_TITLE' | translate }}
           </h5>
-          <button class="btn-close" (click)="showEmailModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showEmailModal.set(false)"
+          ></button>
         </div>
         <form (submit)="saveEmail(); $event.preventDefault()">
           <div class="modal-body">
@@ -518,15 +522,19 @@
 
 <!-- ── Syslog modal ───────────────────────────────────────────────────────── -->
 @if (showSyslogModal()) {
-  <div class="modal-backdrop-overlay" (click)="showSyslogModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showSyslogModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showSyslogModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-broadcast me-2 text-warning"></i>{{ 'AUDIT.SYSLOG_TITLE' | translate }}
           </h5>
-          <button class="btn-close" (click)="showSyslogModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showSyslogModal.set(false)"
+          ></button>
         </div>
         <form (submit)="saveSyslog(); $event.preventDefault()">
           <div class="modal-body">

@@ -4,9 +4,10 @@ import { AdminService } from '../../../core/services/admin.service';
 import { RecordType } from '../../../shared/models/admin.model';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ModalDirective } from '../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-admin-record-types',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './record-types.component.html',
 })
 export class AdminRecordTypesComponent implements OnInit {

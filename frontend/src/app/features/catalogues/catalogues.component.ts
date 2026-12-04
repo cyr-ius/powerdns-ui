@@ -8,9 +8,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 type CatalogTab = 'producer' | 'consumer';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-catalogues',
-  imports: [FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './catalogues.component.html',
   styleUrl: './catalogues.component.css',
 })

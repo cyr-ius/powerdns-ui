@@ -17,9 +17,10 @@ import { ServerPage } from '../../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
+import { ModalDirective } from '../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-list',
-  imports: [RouterLink, FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, RouterLink, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './zone-list.component.html',
   styleUrl: './zone-list.component.css',
 })

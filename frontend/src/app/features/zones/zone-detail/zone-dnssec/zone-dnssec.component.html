@@ -26,7 +26,12 @@
 @if (keyError()) {
   <div class="alert alert-danger m-3 py-2 d-flex align-items-center gap-2">
     <i class="bi bi-exclamation-triangle-fill"></i>{{ keyError() }}
-    <button type="button" class="btn-close btn-sm ms-auto" (click)="keyError.set(null)"></button>
+    <button
+      type="button"
+      class="btn-close btn-sm ms-auto"
+      [attr.aria-label]="'COMMON.CLOSE' | translate"
+      (click)="keyError.set(null)"
+    ></button>
   </div>
 }
 
@@ -193,8 +198,8 @@
 
 <!-- ── Modal: Generate DNSSEC Key ─────────────────────────────────────────────────── -->
 @if (showKeyModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeKeyModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeKeyModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeKeyModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -202,7 +207,12 @@
             <i class="bi bi-shield-lock me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.DNSSEC_KEY_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeKeyModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeKeyModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateKey()">
           <button type="submit" class="d-none" aria-hidden="true"></button>

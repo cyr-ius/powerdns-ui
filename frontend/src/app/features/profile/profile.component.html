@@ -506,15 +506,20 @@
 
 <!-- ── Create modal ───────────────────────────────────────────────────────── -->
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeCreateModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeCreateModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeCreateModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-key me-2 text-primary"></i>{{ 'TOKENS.CREATE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeCreateModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeCreateModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreate()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -603,8 +608,8 @@
 
 <!-- ── Created key display modal ─────────────────────────────────────────── -->
 @if (createdKey()) {
-  <div class="modal-backdrop-overlay"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true"></div>
+  <div class="modal d-block" tabindex="-1" appModal>
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -648,15 +653,20 @@ curl -H "Authorization: Bearer {{
 
 <!-- ── Edit key modal ─────────────────────────────────────────────────────── -->
 @if (editingKeyData()) {
-  <div class="modal-backdrop-overlay" (click)="closeEditModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeEditModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeEditModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi bi-pencil me-2 text-primary"></i>{{ 'TOKENS.EDIT_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeEditModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onEditKey()">
           <button type="submit" class="d-none" aria-hidden="true"></button>

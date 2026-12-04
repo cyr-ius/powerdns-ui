@@ -6,9 +6,10 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ServerPage } from '../../shared/utils/server-page';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-views',
-  imports: [FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './views.component.html',
 })
 export class ViewsComponent {

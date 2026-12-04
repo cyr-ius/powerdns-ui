@@ -12,7 +12,12 @@
           </span>
         }
       </span>
-      <button type="button" class="btn-close btn-sm" (click)="showSoaPanel.set(false)"></button>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+        (click)="showSoaPanel.set(false)"
+      ></button>
     </div>
     <div class="card-body p-0">
       @if (isCheckingSoa()) {
@@ -95,7 +100,12 @@
         <i class="bi bi-envelope-check me-2 text-secondary"></i
         >{{ 'ZONE_DETAIL.EMAIL_CHECK_TITLE' | translate }}
       </span>
-      <button type="button" class="btn-close btn-sm" (click)="showEmailPanel.set(false)"></button>
+      <button
+        type="button"
+        class="btn-close btn-sm"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+        (click)="showEmailPanel.set(false)"
+      ></button>
     </div>
     <div class="card-body">
       @if (isCheckingEmail()) {

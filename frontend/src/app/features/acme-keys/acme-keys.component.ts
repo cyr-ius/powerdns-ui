@@ -6,9 +6,10 @@ import { AdminService } from '../../core/services/admin.service';
 import { AcmeApiKey, AcmeKeysService } from '../../core/services/acme-keys.service';
 import { AdminUser } from '../../shared/models/admin.model';
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-acme-keys',
-  imports: [DatePipe, TranslatePipe, FormField],
+  imports: [ModalDirective, DatePipe, TranslatePipe, FormField],
   templateUrl: './acme-keys.component.html',
   styleUrl: './acme-keys.component.css',
 })

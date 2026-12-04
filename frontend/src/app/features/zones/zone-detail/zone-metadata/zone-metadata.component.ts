@@ -28,9 +28,10 @@ const METADATA_KINDS = [
 ];
 
 /** Metadata tab: raw view and edition of the zone metadata. */
+import { ModalDirective } from '../../../../shared/directives/modal.directive';
 @Component({
   selector: 'app-zone-metadata',
-  imports: [FormField, TranslatePipe],
+  imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './zone-metadata.component.html',
   styleUrl: './zone-metadata.component.css',
   host: { class: 'd-block' },

@@ -58,8 +58,8 @@
 
 <!-- ── Modal: Add Metadata ─────────────────────────────────────────────────────── -->
 @if (showMetaModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeMetaModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeMetaModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeMetaModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -67,7 +67,12 @@
             <i class="bi bi-tag me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.ADD_METADATA_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeMetaModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeMetaModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onSaveMeta()">
           <button type="submit" class="d-none" aria-hidden="true"></button>

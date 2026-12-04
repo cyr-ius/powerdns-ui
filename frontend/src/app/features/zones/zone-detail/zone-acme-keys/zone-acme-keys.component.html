@@ -19,6 +19,7 @@
     <button
       type="button"
       class="btn-close btn-sm ms-auto"
+      [attr.aria-label]="'COMMON.CLOSE' | translate"
       (click)="acmeKeysError.set(null)"
     ></button>
   </div>
@@ -88,8 +89,8 @@
 
 <!-- ── Modal: Créer une clé ACME ─────────────────────────────────────────────────── -->
 @if (showAcmeCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="closeAcmeCreateModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeAcmeCreateModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeAcmeCreateModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -97,7 +98,12 @@
             <i class="bi bi-shield-plus me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.ACME_KEY_CREATE_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeAcmeCreateModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeAcmeCreateModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateAcmeKey()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -177,8 +183,8 @@
 
 <!-- ── Modal: Modifier une clé ACME ──────────────────────────────────────────── -->
 @if (editingAcmeKey()) {
-  <div class="modal-backdrop-overlay" (click)="closeAcmeEditModal()"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="closeAcmeEditModal()"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="closeAcmeEditModal()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -186,7 +192,12 @@
             <i class="bi bi-pencil me-2 text-primary"></i
             >{{ 'ZONE_DETAIL.ACME_KEY_EDIT_TITLE' | translate }}
           </h5>
-          <button type="button" class="btn-close" (click)="closeAcmeEditModal()"></button>
+          <button
+            type="button"
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="closeAcmeEditModal()"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onEditAcmeKey()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -250,8 +261,8 @@
 
 <!-- ── Modal: Clé ACME créée (affichage secret) ──────────────────────────────── -->
 @if (showAcmeSecretModal() && createdAcmeKey()) {
-  <div class="modal-backdrop-overlay"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true"></div>
+  <div class="modal d-block" tabindex="-1" appModal>
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">

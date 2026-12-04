@@ -15,9 +15,10 @@ const TSIG_ALGORITHMS = [
   'hmac-md5',
 ];
 
+import { ModalDirective } from '../../shared/directives/modal.directive';
 @Component({
   selector: 'app-tsigkeys',
-  imports: [FormField, TranslatePipe, PaginationComponent],
+  imports: [ModalDirective, FormField, TranslatePipe, PaginationComponent],
   templateUrl: './tsigkeys.component.html',
   styleUrl: './tsigkeys.component.css',
 })

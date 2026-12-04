@@ -86,8 +86,8 @@
 
 <!-- Create account modal -->
 @if (showCreateModal()) {
-  <div class="modal-backdrop-overlay" (click)="showCreateModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showCreateModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showCreateModal.set(false)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -95,7 +95,11 @@
             <i class="bi bi-folder-plus me-2 text-primary"></i
             >{{ 'ACCOUNTS.CREATE_TITLE' | translate }}
           </h5>
-          <button class="btn-close" (click)="showCreateModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showCreateModal.set(false)"
+          ></button>
         </div>
         <form (submit)="$event.preventDefault(); onCreateSubmit()">
           <button type="submit" class="d-none" aria-hidden="true"></button>
@@ -154,8 +158,8 @@
 
 <!-- Assign zones modal -->
 @if (showZonesModal()) {
-  <div class="modal-backdrop-overlay" (click)="showZonesModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showZonesModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showZonesModal.set(false)">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -163,7 +167,11 @@
             <i class="bi bi-globe2 me-2 text-primary"></i>
             {{ 'ACCOUNTS.MANAGE_ZONES_TITLE' | translate: { name: zonesTarget()?.name } }}
           </h5>
-          <button class="btn-close" (click)="showZonesModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showZonesModal.set(false)"
+          ></button>
         </div>
         <div class="modal-body">
           @if (zonesError()) {
@@ -221,8 +229,8 @@
 
 <!-- Assign users modal -->
 @if (showAssignModal()) {
-  <div class="modal-backdrop-overlay" (click)="showAssignModal.set(false)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="showAssignModal.set(false)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="showAssignModal.set(false)">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content shadow">
         <div class="modal-header">
@@ -230,7 +238,11 @@
             <i class="bi bi-people me-2 text-primary"></i
             >{{ 'ACCOUNTS.ASSIGN_USERS_TITLE' | translate: { name: assignTarget()?.name } }}
           </h5>
-          <button class="btn-close" (click)="showAssignModal.set(false)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="showAssignModal.set(false)"
+          ></button>
         </div>
         <div class="modal-body">
           @if (allUsers().length === 0) {
@@ -283,15 +295,19 @@
 
 <!-- Delete confirm modal -->
 @if (deleteTarget()) {
-  <div class="modal-backdrop-overlay" (click)="deleteTarget.set(null)"></div>
-  <div class="modal d-block" tabindex="-1">
+  <div class="modal-backdrop-overlay" aria-hidden="true" (click)="deleteTarget.set(null)"></div>
+  <div class="modal d-block" tabindex="-1" appModal (dismiss)="deleteTarget.set(null)">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow">
         <div class="modal-header border-0">
           <h5 class="modal-title text-danger">
             <i class="bi bi-exclamation-triangle me-2"></i>{{ 'COMMON.CONFIRM_DELETE' | translate }}
           </h5>
-          <button class="btn-close" (click)="deleteTarget.set(null)"></button>
+          <button
+            class="btn-close"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
+            (click)="deleteTarget.set(null)"
+          ></button>
         </div>
         <div class="modal-body">
           {{ 'ACCOUNTS.DELETE_CONFIRM' | translate: { name: deleteTarget()?.name } }}
