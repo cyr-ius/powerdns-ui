@@ -57,7 +57,7 @@ services:
       - "${DOCKER_PUBLISH_ADDRESS:-127.0.0.1}:8080:8080"
 
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     restart: unless-stopped
     depends_on:
       db:
@@ -118,7 +118,7 @@ services:
   # matches the server version. Root only to write into the new (root-owned) volume.
   pdns-schema:
     <<: *hardening
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.7
     user: root
     entrypoint: ["cp", "/usr/local/share/doc/pdns/schema.pgsql.sql", "/initdb/"]
     volumes:
