@@ -40,7 +40,7 @@ _PDNS_GITHUB_BASE = (
 # Default local candidates when --schema is not provided.
 _DEFAULT_SCHEMA_CANDIDATES = [
     Path("/var/lib/powerdns/schema.sql"),
-    Path(__file__).resolve().parents[3] / "docker" / "pdns_schema.sql",
+    Path(__file__).resolve().parents[2] / "docker" / "pdns_schema.sql",
 ]
 
 

@@ -50,7 +50,8 @@ COPY backend ./backend
 
 # PowerDNS MySQL schema, pinned to a release tag and checked by its digest so
 # the build is reproducible. Keep it in line with the pdns image of the compose:
-# a new tag needs its new digest.
+# a new tag needs its new digest, and docker/pdns_schema.sql (the schema of the
+# script outside the image) its new content; a test checks both match.
 ADD --checksum=sha256:fb4a8408d69c7d25c7bd491cdcc620d6b5195a32e00ca544e0be6fdca53382a4 --chmod=644 \
     https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.7/modules/gmysqlbackend/schema.mysql.sql \
     /var/lib/powerdns/schema.sql
