@@ -1,5 +1,45 @@
 # Changelog
 
+## [3.0.0](https://github.com/cyr-ius/powerdns-ui/compare/2.6.2...3.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* PDNS_AUTH_API_KEY is required, and the password of the initial admin is no longer printed in the logs: generate it with `python -m app.cli reset-password admin` in the container.
+
+### Features
+
+* add the features expected by the project standard ([712f81b](https://github.com/cyr-ius/powerdns-ui/commit/712f81baa2c24018440cd45e07cc46c2b0d6ec11))
+* align the backend with the security standards ([224098d](https://github.com/cyr-ius/powerdns-ui/commit/224098d1c94e997e5e2a3b95977b69942716b5a1))
+* **api:** bound the size of every request field ([09aee35](https://github.com/cyr-ius/powerdns-ui/commit/09aee3584e77ffc047490e5625a8ea11ddf36fcf))
+* **api:** paginate the lists relayed from PowerDNS ([92d3dfd](https://github.com/cyr-ius/powerdns-ui/commit/92d3dfd3fa9fd14348862a1581a42915a38bc7f8))
+* follow the standard variable names and close the quick standard gaps ([90d2359](https://github.com/cyr-ius/powerdns-ui/commit/90d2359728d19898b49f38b70b48644383dfb9d2))
+* **frontend:** make the modals keyboard accessible and test the core services ([8d9c6fd](https://github.com/cyr-ius/powerdns-ui/commit/8d9c6fd103559120fa9cebc89330ce9644be72ec))
+* **frontend:** paginate the TSIG keys, autoprimaries, networks, views and catalogs ([d3bffb0](https://github.com/cyr-ius/powerdns-ui/commit/d3bffb0487096c370dbc99cae1d1b7ce04de5188))
+* **frontend:** show the 72-byte limit in the password policy ([fab6d37](https://github.com/cyr-ius/powerdns-ui/commit/fab6d3726c0adffafc44f48ca3c05c75f13f3dc4))
+
+
+### Bug Fixes
+
+* **api:** never send the OIDC client secret and the SMTP password to the browser ([a27cae9](https://github.com/cyr-ius/powerdns-ui/commit/a27cae9be3621d886ce820a6aa11120e0c1a529b))
+* **api:** reuse a stored connector secret only for the same destination ([7831f4a](https://github.com/cyr-ius/powerdns-ui/commit/7831f4a83475355737b282158d8d8abd8fafbbe6))
+* **auth:** refuse passwords longer than 72 bytes instead of failing with 500 ([f5edbb8](https://github.com/cyr-ius/powerdns-ui/commit/f5edbb83cb3e858dba609de628f16c6e8a8308a4))
+* **auth:** revoke the personal access tokens of a deleted user ([d403085](https://github.com/cyr-ius/powerdns-ui/commit/d4030854358f49b8dbfe3ef615ccd0f3ccc162b1))
+* **ci:** pass a PowerDNS API key to the smoke test of the image ([aa4c6f9](https://github.com/cyr-ius/powerdns-ui/commit/aa4c6f93eb15040d0d94cacb0fae82521d52a61d))
+* **compose:** restrict the PowerDNS API to private networks in the examples ([e07ff83](https://github.com/cyr-ius/powerdns-ui/commit/e07ff836bc4c8bcec3e17cc46d50f4fa00793184))
+* **docker:** take the PowerDNS schema of 5.1.7, the version of the compose ([a6417b2](https://github.com/cyr-ius/powerdns-ui/commit/a6417b2472866b30713b0757e5d29d5ad94a1733))
+* format the startup logs and name the loggers after their modules ([c82a329](https://github.com/cyr-ius/powerdns-ui/commit/c82a329458242ae7adadd2caaf56909988957d21))
+* **frontend:** give every modal its backdrop ([4a00376](https://github.com/cyr-ius/powerdns-ui/commit/4a00376dae00f0915cb4516f503d42c77a505a11))
+* **frontend:** suggest the reverse zone that covers the whole network ([3711d26](https://github.com/cyr-ius/powerdns-ui/commit/3711d2697520e94173453b91a52e657971e1389b))
+* **scripts:** find the bundled PowerDNS schema outside the image ([c707e71](https://github.com/cyr-ius/powerdns-ui/commit/c707e71a0fb1ba5e6b5a850a0c1eeddb89dddbf0))
+
+
+### Documentation
+
+* add the French documentation ([b0bced5](https://github.com/cyr-ius/powerdns-ui/commit/b0bced5ca87eba76dbd815a9a2c84a477560c582))
+* **api:** add the docstrings of the schemas and models ([f69b17b](https://github.com/cyr-ius/powerdns-ui/commit/f69b17bea18df481226d5cdc390736afa784ac48))
+* **api:** add the docstrings of the services, routers and tests ([348becd](https://github.com/cyr-ius/powerdns-ui/commit/348becd11a37af69c1f9b9241bc03a1cefe402a1))
+
 ## [2.6.2](https://github.com/cyr-ius/powerdns-ui/compare/2.6.1...2.6.2) (2026-11-29)
 
 
