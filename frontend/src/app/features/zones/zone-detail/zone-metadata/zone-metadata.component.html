@@ -40,7 +40,7 @@
               <code class="text-primary">{{ meta.kind }}</code>
             </td>
             <td class="font-monospace small">
-              @for (v of meta.metadata; track $index) {
+              @for (v of meta.metadata; track v) {
                 <div>{{ v }}</div>
               }
             </td>

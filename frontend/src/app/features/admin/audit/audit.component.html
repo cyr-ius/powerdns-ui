@@ -331,7 +331,7 @@
         </div>
       } @else {
         <div class="pdns-log-console">
-          @for (entry of filteredPdnsLogs(); track $index) {
+          @for (entry of filteredPdnsLogs(); track entry.raw) {
             <div class="pdns-log-line {{ pdnsLevelClass(entry.prio) }}">
               <span class="pdns-log-time">{{ entry.timestamp ?? '—' }}</span>
               @if (entry.prio) {

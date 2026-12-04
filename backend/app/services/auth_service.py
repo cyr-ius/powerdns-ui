@@ -179,12 +179,23 @@ def _oidc_cfg(override: dict[str, Any] | None) -> dict[str, Any]:
     return override or {}
 
 
+_DISCOVERY_PATH = "/.well-known/openid-configuration"
+
+
+def discovery_document_url(issuer_or_url: str) -> str:
+    """Return the discovery document URL of an issuer, or the URL itself when already one."""
+    url = issuer_or_url.strip()
+    if url.endswith(_DISCOVERY_PATH):
+        return url
+    return url.rstrip("/") + _DISCOVERY_PATH
+
+
 async def _get_oidc_discovery(cfg: dict[str, Any]) -> dict[str, Any]:
     """Return the discovery document of the provider, cached after the first call."""
     global _oidc_discovery_cache
     if _oidc_discovery_cache is None:
         async with httpx.AsyncClient(timeout=OIDC_HTTP_TIMEOUT) as client:
-            resp = await client.get(cfg["discovery_url"])
+            resp = await client.get(discovery_document_url(cfg["discovery_url"]))
             resp.raise_for_status()
             _oidc_discovery_cache = resp.json()
     return _oidc_discovery_cache

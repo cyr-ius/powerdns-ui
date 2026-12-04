@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminService } from '../../core/services/admin.service';
 import { AcmeApiKey, AcmeKeysService } from '../../core/services/acme-keys.service';
@@ -8,7 +8,7 @@ import { AdminUser } from '../../shared/models/admin.model';
 
 @Component({
   selector: 'app-acme-keys',
-  imports: [DatePipe, TranslatePipe, FormsModule],
+  imports: [DatePipe, TranslatePipe, FormField],
   templateUrl: './acme-keys.component.html',
   styleUrl: './acme-keys.component.css',
 })
@@ -24,7 +24,13 @@ export class AcmeKeysComponent implements OnInit {
 
   // Reassign owner modal
   readonly reassignTarget = signal<AcmeApiKey | null>(null);
-  readonly reassignUserId = signal<number | null>(null);
+  // A select holds strings: '' while no owner is chosen.
+  readonly reassignModel = signal({ userId: '' });
+  readonly reassignForm = form(this.reassignModel);
+  readonly reassignUserId = computed(() => {
+    const id = this.reassignModel().userId;
+    return id === '' ? null : Number(id);
+  });
   readonly isReassigning = signal(false);
   readonly reassignError = signal<string | null>(null);
 
@@ -61,7 +67,7 @@ export class AcmeKeysComponent implements OnInit {
 
   openReassign(key: AcmeApiKey): void {
     this.reassignTarget.set(key);
-    this.reassignUserId.set(key.user_id ?? null);
+    this.reassignModel.set({ userId: key.user_id == null ? '' : String(key.user_id) });
     this.reassignError.set(null);
   }
 

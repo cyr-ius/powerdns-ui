@@ -2,6 +2,7 @@
 
 import secrets
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.database import async_session
@@ -38,3 +39,18 @@ def test_theme_is_remembered_per_user() -> None:
         assert client.put("/api/auth/me/theme", json={"theme": "dark"}).status_code == 204
         assert client.put("/api/auth/me/theme", json={"theme": "pink"}).status_code == 422
         assert client.get("/api/auth/me").json()["theme"] == "dark"
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        "https://idp.example.test/realms/ops",
+        "https://idp.example.test/realms/ops/",
+        "https://idp.example.test/realms/ops/.well-known/openid-configuration",
+    ],
+)
+def test_oidc_issuer_or_discovery_url(configured: str) -> None:
+    """OIDC_ISSUER takes an issuer; the former full discovery URL still works."""
+    assert auth_service.discovery_document_url(configured) == (
+        "https://idp.example.test/realms/ops/.well-known/openid-configuration"
+    )

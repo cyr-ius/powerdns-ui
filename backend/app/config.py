@@ -6,8 +6,9 @@ import secrets
 import tempfile
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -16,14 +17,30 @@ GITHUB_REPOSITORY = "cyr-ius/powerdns-ui"
 DOCUMENTATION_URL = "https://cyr-ius.github.io/powerdns-ui/"
 
 
+def _env(name: str, legacy: str) -> AliasChoices:
+    """Read a setting from its standard variable, or from its former name."""
+    return AliasChoices(name, legacy)
+
+
 class Settings(BaseSettings):
-    """Application settings; every field can be set by the environment variable of its name."""
+    """Application settings; every field can be set by the environment variable of its name.
+
+    A few variables were renamed to follow the standard names; their former name
+    is still read (see ``_env``). The field names are kept: the ``oidc_`` and
+    ``smtp_`` fields are copied by name onto the database rows (``env_overrides``).
+    """
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+        validate_by_name=True,
     )
 
-    access_token_expire_minutes: int = 480
+    access_token_expire_minutes: int = Field(
+        default=480, validation_alias=_env("token_expire_minutes", "access_token_expire_minutes")
+    )
     admin_username: str = "admin"
     algorithm: str = "HS256"
     api_keys_enabled: bool = True
@@ -38,6 +55,8 @@ class Settings(BaseSettings):
     data_dir: Path = Path("/var/lib/powerdns-ui")
     # Empty: a SQLite database in data_dir.
     database_url: str = ""
+    # Logs every SQL statement (debugging only: it is very verbose).
+    database_echo: bool = False
     log_level: str = "INFO"
     # Required: no default secret, the application refuses to start without it.
     # Checked by a field validator rather than left without default: a missing
@@ -46,6 +65,8 @@ class Settings(BaseSettings):
     pdns_auth_api_url: str = "http://pdns:8081"
     # Empty: a random key is generated once and kept in data_dir (see get_settings).
     secret_key: SecretStr = SecretStr("")
+    # Where the generated key is kept; empty: data_dir/.secret_key.
+    secret_key_file: Path | None = None
     swagger_enabled: bool = False
     # Asks GitHub for the latest release (outgoing call, through HTTPS_PROXY).
     update_check_enabled: bool = True
@@ -60,10 +81,17 @@ class Settings(BaseSettings):
     oidc_enabled: bool = False
     oidc_client_id: str = ""
     oidc_client_secret: SecretStr = SecretStr("")
-    oidc_discovery_url: str = ""
+    # The issuer, or the full URL of its discovery document (former OIDC_DISCOVERY_URL).
+    oidc_discovery_url: str = Field(
+        default="", validation_alias=_env("oidc_issuer", "oidc_discovery_url")
+    )
     oidc_redirect_uri: str = ""
-    oidc_scopes: str = "openid email profile"
-    oidc_local_login_disabled: bool = False
+    oidc_scopes: str = Field(
+        default="openid email profile", validation_alias=_env("oidc_scope", "oidc_scopes")
+    )
+    oidc_local_login_disabled: bool = Field(
+        default=False, validation_alias=_env("oidc_only", "oidc_local_login_disabled")
+    )
     # RP-initiated logout: when set, the browser is sent to the provider's
     # end_session_endpoint on logout so the SSO session is terminated too, not
     # just ours. Leave empty to only perform the local logout.
@@ -74,10 +102,16 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
-    smtp_from_email: str = ""
-    smtp_recipient_email: str = ""
+    smtp_from_email: str = Field(default="", validation_alias=_env("smtp_from", "smtp_from_email"))
+    smtp_recipient_email: str = Field(
+        default="", validation_alias=_env("smtp_recipients", "smtp_recipient_email")
+    )
     smtp_use_tls: bool = False
     smtp_use_starttls: bool = True
+    # SMTP_SECURITY sets both flags above. Not named smtp_*: it has no column of its own.
+    mail_security: Literal["none", "starttls", "tls"] | None = Field(
+        default=None, validation_alias="smtp_security"
+    )
     smtp_alert_actions: str = ""  # Comma-separated filters, e.g. "login,logout,delete".
     smtp_alert_resources: str = ""
     smtp_alert_statuses: str = ""
@@ -90,7 +124,10 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_max_requests: int = 300
     rate_limit_window_seconds: int = 60
-    rate_limit_login_max_attempts: int = 10
+    rate_limit_login_max_attempts: int = Field(
+        default=10,
+        validation_alias=_env("rate_limit_auth_max_requests", "rate_limit_login_max_attempts"),
+    )
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
 
@@ -109,10 +146,19 @@ class Settings(BaseSettings):
             self.database_url = f"sqlite+aiosqlite:///{self.data_dir}/database.db"
         return self
 
+    @model_validator(mode="after")
+    def _apply_mail_security(self) -> Settings:
+        """Turn SMTP_SECURITY into the two SMTP flags; it wins over SMTP_USE_*."""
+        if self.mail_security is not None:
+            # An assignment marks the field as set: it is then pinned in the UI.
+            self.smtp_use_tls = self.mail_security == "tls"
+            self.smtp_use_starttls = self.mail_security == "starttls"
+        return self
+
     @property
-    def secret_key_file(self) -> Path:
+    def key_file(self) -> Path:
         """Return the file that keeps the generated signing key."""
-        return self.data_dir / ".secret_key"
+        return self.secret_key_file or self.data_dir / ".secret_key"
 
 
 def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
@@ -166,9 +212,7 @@ def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
 def get_settings() -> Settings:
     """Return the cached settings, with a resolved signing key."""
     s = Settings()
-    s.secret_key = SecretStr(
-        _resolve_secret_key(s.secret_key.get_secret_value(), s.secret_key_file)
-    )
+    s.secret_key = SecretStr(_resolve_secret_key(s.secret_key.get_secret_value(), s.key_file))
     return s
 
 

@@ -91,7 +91,7 @@
             <td style="max-width: 280px">
               @if (key.ds && key.ds.length > 0) {
                 <div class="d-flex flex-column gap-1">
-                  @for (ds of key.ds; track $index) {
+                  @for (ds of key.ds; track ds) {
                     <div class="d-flex align-items-center gap-1">
                       <code class="small text-break flex-grow-1" style="font-size: 0.68rem">{{
                         ds

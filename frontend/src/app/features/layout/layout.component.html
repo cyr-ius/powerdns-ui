@@ -26,14 +26,14 @@
     </a>
   </div>
 
-  <form class="pdns-topbar-search" (ngSubmit)="onSearch()">
+  <form class="pdns-topbar-search" role="search" (submit)="$event.preventDefault(); onSearch()">
     <i class="bi bi-search pdns-search-icon"></i>
     <input
       type="search"
       class="pdns-search-input"
       [placeholder]="'NAV.SEARCH_PLACEHOLDER' | translate"
-      [(ngModel)]="searchQuery"
-      name="globalSearch"
+      [formField]="searchForm.query"
+      [attr.aria-label]="'NAV.SEARCH_PLACEHOLDER' | translate"
     />
   </form>
 

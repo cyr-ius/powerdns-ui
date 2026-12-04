@@ -115,7 +115,9 @@ export class ZoneRecordsComponent {
   readonly showEditModal = signal(false);
   readonly editingRRset = signal<RRset | null>(null);
   readonly editTtl = signal(3600);
-  readonly editRecords = signal<{ content: string; disabled: boolean }[]>([]);
+  // Each line has a local id so that typing in it never re-creates the input.
+  readonly editRecords = signal<{ id: number; content: string; disabled: boolean }[]>([]);
+  private nextEditRecordId = 0;
   readonly editError = signal<string | null>(null);
   readonly isSubmittingEdit = signal(false);
 
@@ -237,7 +239,13 @@ export class ZoneRecordsComponent {
   openEditModal(rrset: RRset): void {
     this.editingRRset.set(rrset);
     this.editTtl.set(rrset.ttl);
-    this.editRecords.set(rrset.records.map(r => ({ ...r })));
+    this.editRecords.set(
+      rrset.records.map(r => ({
+        id: this.nextEditRecordId++,
+        content: r.content,
+        disabled: r.disabled,
+      }))
+    );
     this.editError.set(null);
     this.showEditModal.set(true);
   }
@@ -263,7 +271,10 @@ export class ZoneRecordsComponent {
   }
 
   addEditRecord(): void {
-    this.editRecords.update(records => [...records, { content: '', disabled: false }]);
+    this.editRecords.update(records => [
+      ...records,
+      { id: this.nextEditRecordId++, content: '', disabled: false },
+    ]);
   }
 
   async onSaveEdit(): Promise<void> {
@@ -283,7 +294,7 @@ export class ZoneRecordsComponent {
             name: rrset.name,
             type: rrset.type,
             ttl: this.editTtl(),
-            records: this.editRecords(),
+            records: this.editRecords().map(({ content, disabled }) => ({ content, disabled })),
           },
         ],
       });

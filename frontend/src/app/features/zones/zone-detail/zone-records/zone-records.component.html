@@ -81,7 +81,7 @@
           </td>
           <td class="text-muted small text-nowrap">{{ rrset.ttl }}s</td>
           <td class="font-monospace small record-content">
-            @for (rec of rrset.records; track $index) {
+            @for (rec of rrset.records; track rec.content) {
               <div class="d-flex align-items-center gap-1" [class.text-muted]="rec.disabled">
                 <span [class.text-decoration-line-through]="rec.disabled">{{ rec.content }}</span>
                 @if (rec.disabled) {
@@ -374,7 +374,7 @@
               'ZONE_DETAIL.VALUES' | translate
             }}</label>
             <div class="d-flex flex-column gap-2">
-              @for (rec of editRecords(); track $index) {
+              @for (rec of editRecords(); track rec.id) {
                 <div class="input-group">
                   <input
                     type="text"

@@ -12,7 +12,11 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import settings
 
-engine = create_async_engine(settings.database_url, echo=False)
+# DATABASE_ECHO logs the statements, never their values: some rows hold secrets
+# (SMTP and OIDC connectors), and the hashes of passwords and tokens.
+engine = create_async_engine(
+    settings.database_url, echo=settings.database_echo, hide_parameters=True
+)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 # Import all models so SQLModel.metadata is complete (Alembic autogenerate)

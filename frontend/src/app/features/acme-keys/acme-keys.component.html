@@ -133,12 +133,12 @@
           <p class="text-muted small mb-3">{{ 'APIKEYS.REASSIGN_HELP' | translate }}</p>
           <select
             class="form-select"
-            [ngModel]="reassignUserId()"
-            (ngModelChange)="reassignUserId.set($event)"
+            [formField]="reassignForm.userId"
+            [attr.aria-label]="'APIKEYS.SELECT_OWNER' | translate"
           >
-            <option [ngValue]="null" disabled>{{ 'APIKEYS.SELECT_OWNER' | translate }}</option>
+            <option value="" disabled>{{ 'APIKEYS.SELECT_OWNER' | translate }}</option>
             @for (user of allUsers(); track user.id) {
-              <option [ngValue]="user.id">{{ user.username }}</option>
+              <option [value]="user.id">{{ user.username }}</option>
             }
           </select>
         </div>

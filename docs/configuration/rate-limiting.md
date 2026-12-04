@@ -7,7 +7,7 @@ The backend applies a **fixed-window rate limiter** to every `/api/*` route. The
 Two independent budgets are enforced per client IP:
 
 - a **global** budget — `RATE_LIMIT_MAX_REQUESTS` requests per `RATE_LIMIT_WINDOW_SECONDS`;
-- a stricter **login** budget on `RATE_LIMIT_LOGIN_PATH` — `RATE_LIMIT_LOGIN_MAX_ATTEMPTS` attempts per `RATE_LIMIT_LOGIN_WINDOW_SECONDS`, to slow credential brute-forcing.
+- a stricter **login** budget on `RATE_LIMIT_LOGIN_PATH` — `RATE_LIMIT_AUTH_MAX_REQUESTS` attempts per `RATE_LIMIT_LOGIN_WINDOW_SECONDS`, to slow credential brute-forcing.
 
 Throttled requests receive `429 Too Many Requests` with a `Retry-After` header before reaching any route handler. The counters are kept in the database (table `ratelimitcounter`) and expired ones are swept periodically.
 

@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppInfoService } from '../../core/services/app-info.service';
@@ -14,7 +14,7 @@ const AUTO_COLLAPSE_WIDTH = 1200;
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormField, TranslatePipe],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css',
 })
@@ -25,7 +25,8 @@ export class LayoutComponent implements OnInit, OnDestroy {
   readonly appInfo = inject(AppInfoService);
   private readonly router = inject(Router);
 
-  searchQuery = '';
+  readonly searchModel = signal({ query: '' });
+  readonly searchForm = form(this.searchModel);
 
   /** Off-canvas drawer, mobile only. */
   readonly sidebarOpen = signal(false);
@@ -72,10 +73,10 @@ export class LayoutComponent implements OnInit, OnDestroy {
   }
 
   onSearch(): void {
-    const q = this.searchQuery.trim();
+    const q = this.searchModel().query.trim();
     if (q) {
       void this.router.navigate(['/search'], { queryParams: { q } });
-      this.searchQuery = '';
+      this.searchModel.set({ query: '' });
       this.closeSidebar();
     }
   }

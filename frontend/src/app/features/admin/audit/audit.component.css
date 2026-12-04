@@ -1,7 +1,7 @@
 .pdns-log-console {
-  background: #0d1117;
-  color: #c9d1d9;
-  font-family: 'Consolas', 'Monaco', monospace;
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  font-family: var(--bs-font-monospace);
   font-size: 0.8rem;
   padding: 1rem;
   max-height: 600px;
@@ -15,7 +15,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.15rem 0;
-  border-bottom: 1px solid #21262d;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
 .pdns-log-line:last-child {
@@ -23,7 +23,7 @@
 }
 
 .pdns-log-time {
-  color: #8b949e;
+  color: var(--bs-secondary-color);
   white-space: nowrap;
   min-width: 110px;
 }
@@ -35,48 +35,48 @@
   white-space: nowrap;
   padding: 0.05rem 0.4rem;
   border-radius: 3px;
-  background: #30363d;
-  color: #c9d1d9;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
 }
 
 .level-error .pdns-log-level {
-  background: #f85149;
-  color: #1c1c1c;
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
 }
 
 .level-warning .pdns-log-level {
-  background: #d29922;
-  color: #1c1c1c;
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
 }
 
 .level-notice .pdns-log-level {
-  background: #58a6ff;
-  color: #0d1117;
+  background: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
 }
 
 .level-debug .pdns-log-level {
-  background: #21262d;
-  color: #8b949e;
+  background: var(--bs-body-bg);
+  color: var(--bs-secondary-color);
 }
 
 .pdns-log-subsystem {
-  color: #79c0ff;
+  color: var(--bs-primary-text-emphasis);
   white-space: nowrap;
 }
 
 .pdns-log-msg {
-  color: #c9d1d9;
+  color: var(--bs-body-color);
   word-break: break-word;
   flex: 1 1 auto;
 }
 
 .pdns-log-field {
-  color: #8b949e;
+  color: var(--bs-secondary-color);
   margin-left: 0.5rem;
 }
 
 .pdns-log-count {
-  color: #8b949e;
+  color: var(--bs-secondary-color);
   white-space: nowrap;
   font-size: 0.75rem;
 }

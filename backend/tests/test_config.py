@@ -45,7 +45,51 @@ def test_database_defaults_to_sqlite_in_the_data_dir(
 
     assert settings.data_dir == tmp_path
     assert settings.database_url == f"sqlite+aiosqlite:///{tmp_path}/database.db"
-    assert settings.secret_key_file == tmp_path / ".secret_key"
+    assert settings.key_file == tmp_path / ".secret_key"
+
+
+@pytest.mark.parametrize(
+    ("variable", "field", "value", "expected"),
+    [
+        ("TOKEN_EXPIRE_MINUTES", "access_token_expire_minutes", "60", 60),
+        ("ACCESS_TOKEN_EXPIRE_MINUTES", "access_token_expire_minutes", "60", 60),
+        ("OIDC_ISSUER", "oidc_discovery_url", "https://idp.test", "https://idp.test"),
+        ("OIDC_DISCOVERY_URL", "oidc_discovery_url", "https://idp.test", "https://idp.test"),
+        ("OIDC_SCOPE", "oidc_scopes", "openid", "openid"),
+        ("OIDC_ONLY", "oidc_local_login_disabled", "true", True),
+        ("SMTP_FROM", "smtp_from_email", "ui@example.test", "ui@example.test"),
+        ("SMTP_RECIPIENTS", "smtp_recipient_email", "ops@example.test", "ops@example.test"),
+        ("RATE_LIMIT_AUTH_MAX_REQUESTS", "rate_limit_login_max_attempts", "3", 3),
+        ("RATE_LIMIT_LOGIN_MAX_ATTEMPTS", "rate_limit_login_max_attempts", "3", 3),
+    ],
+)
+def test_standard_and_former_variable_names(
+    monkeypatch: pytest.MonkeyPatch, variable: str, field: str, value: str, expected: object
+) -> None:
+    """A renamed setting is read from its standard name and from its former one."""
+    monkeypatch.setenv(variable, value)
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert getattr(settings, field) == expected
+    assert field in settings.model_fields_set
+
+
+@pytest.mark.parametrize(
+    ("security", "use_tls", "use_starttls"),
+    [("none", False, False), ("starttls", False, True), ("tls", True, False)],
+)
+def test_smtp_security_pins_both_flags(
+    monkeypatch: pytest.MonkeyPatch, security: str, use_tls: bool, use_starttls: bool
+) -> None:
+    """SMTP_SECURITY sets both SMTP flags, which the UI then shows locked."""
+    monkeypatch.setenv("SMTP_SECURITY", security)
+    monkeypatch.setenv("SMTP_USE_TLS", "true")
+    monkeypatch.setattr(app.config, "settings", Settings(_env_file=None))  # type: ignore[call-arg]
+
+    overrides = env_overrides("smtp_")
+    assert overrides["use_tls"] is use_tls
+    assert overrides["use_starttls"] is use_starttls
+    assert "security" not in overrides
 
 
 def test_env_overrides_give_the_clear_secret(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -69,3 +113,10 @@ def test_generated_secret_key_is_private_and_reused(tmp_path: Path) -> None:
     assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     assert _resolve_secret_key("", key_file) == first
     assert _resolve_secret_key("explicit", key_file) == "explicit"
+
+
+def test_sql_logs_never_show_the_values() -> None:
+    """DATABASE_ECHO logs statements only: some values are secrets or hashes."""
+    from app.database import engine
+
+    assert engine.sync_engine.hide_parameters
