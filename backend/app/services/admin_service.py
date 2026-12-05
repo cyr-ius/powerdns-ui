@@ -30,9 +30,11 @@ async def list_users(db: AsyncSession) -> list[dict[str, Any]]:
     return output
 
 
-async def count_admins(db: AsyncSession) -> int:
-    """Return the number of super admins."""
-    result = await db.exec(select(User).where(User.is_admin == True))  # noqa: E712
+async def count_active_admins(db: AsyncSession) -> int:
+    """Return the number of active super admins: a disabled one cannot sign in."""
+    result = await db.exec(
+        select(User).where(User.is_admin == True, User.is_active == True)  # noqa: E712
+    )
     return len(result.all())
 
 
@@ -68,7 +70,7 @@ async def check_user_change(
     """
     if not (demoting or deactivating):
         return
-    if user.is_admin and await count_admins(db) <= 1:
+    if user.is_admin and user.is_active and await count_active_admins(db) <= 1:
         action = "demote" if demoting else "deactivate"
         raise ConflictError(f"Cannot {action} the last super admin")
     if (
