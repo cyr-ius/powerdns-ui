@@ -3,14 +3,12 @@
 from typing import Any
 
 import dns.exception
-import dns.name
-import dns.rdatatype
-import dns.zone
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 
 from app.dependencies import AuditLoggerDep
 from app.routers.zones.access import SERVER, pdns_error_handler, zone_access
+from app.services import zone_file_service
 from app.services.pdns_service import pdns_request, pdns_request_text
 
 router = APIRouter()
@@ -69,54 +67,18 @@ async def import_zone(
         raise HTTPException(status_code=413, detail=detail)
     try:
         content = raw.decode("utf-8")
-        imported_rrsets = _parse_zone_file(zone_id, content)
+        imported_rrsets = zone_file_service.parse_zone_file(zone_id, content)
     except (UnicodeDecodeError, dns.exception.DNSException) as exc:
         # The message describes the uploaded file (line, record), not the server.
         await audit.failure("import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"})
         raise HTTPException(status_code=422, detail=f"Invalid zone file: {exc}") from exc
     try:
-        current_zone = await pdns_request("GET", f"{SERVER}/zones/{zone_id}")
-        current_rrsets = current_zone.get("rrsets", [])
-        # SOA and NS are managed by PowerDNS — never touch them during import.
-        safe_rrsets = [r for r in imported_rrsets if r["type"] not in ("SOA", "NS")]
-        imported_keys = {(r["name"], r["type"]) for r in safe_rrsets}
-        patch: list[dict[str, Any]] = [{"changetype": "REPLACE", **r} for r in safe_rrsets]
-        for rrset in current_rrsets:
-            if rrset["type"] in ("SOA", "NS"):
-                continue
-            if (rrset["name"], rrset["type"]) not in imported_keys:
-                patch.append(
-                    {
-                        "changetype": "DELETE",
-                        "name": rrset["name"],
-                        "type": rrset["type"],
-                    }
-                )
-        await pdns_request("PATCH", f"{SERVER}/zones/{zone_id}", json={"rrsets": patch})
+        await zone_file_service.replace_zone_records(zone_id, imported_rrsets)
         await audit.success("import", "zone", zone_id)
     except httpx.HTTPStatusError as exc:
         http_exc = pdns_error_handler(exc)
         await audit.failure("import", "zone", zone_id, {"detail": http_exc.detail})
         raise http_exc from exc
-
-
-def _parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
-    """Parse a zone file into PowerDNS RRsets."""
-    origin = dns.name.from_text(zone_name)
-    zone = dns.zone.from_text(content, origin=origin, check_origin=False)
-    rrsets = []
-    for rel_name, node in zone.nodes.items():
-        fqdn = str(rel_name.derelativize(origin))
-        for rdataset in node.rdatasets:
-            rrsets.append(
-                {
-                    "name": fqdn,
-                    "type": dns.rdatatype.to_text(rdataset.rdtype),
-                    "ttl": rdataset.ttl,
-                    "records": [{"content": r.to_text(), "disabled": False} for r in rdataset],
-                }
-            )
-    return rrsets
 
 
 @router.get("/{zone_id}/export", dependencies=[Depends(zone_access("viewer"))])
