@@ -217,7 +217,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
         handler.close()
         syslog_logger.removeHandler(handler)
     except Exception as exc:
-        logger.warning("Impossible d'envoyer vers syslog : %s", exc)
+        logger.warning("Cannot send the audit event to syslog: %s", exc)
 
 
 def parse_filter_list(raw: str) -> list[str]:
@@ -416,7 +416,7 @@ def _send_audit_email(cfg: SmtpSettings, entry: AuditLog) -> None:
             "\n".join(body_lines),
         )
     except Exception as exc:
-        logger.warning("Impossible d'envoyer l'email d'audit : %s", exc)
+        logger.warning("Cannot send the audit email: %s", exc)
 
 
 async def list_audit_logs(

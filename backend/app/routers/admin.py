@@ -57,11 +57,11 @@ async def create_user(
             "create",
             "user",
             payload.username,
-            {"detail": "Nom d'utilisateur déjà utilisé"},
+            {"detail": "A user with this name already exists"},
         )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Nom d'utilisateur déjà utilisé",
+            detail="A user with this name already exists",
         )
     await ensure_password_policy(audit, "create", payload.username, payload.password)
     user = await admin_service.create_local_user(
