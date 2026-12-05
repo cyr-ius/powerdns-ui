@@ -40,6 +40,7 @@ export type Tab =
     ZoneAcmeKeysComponent,
   ],
   templateUrl: './zone-detail.component.html',
+  styleUrl: './zone-detail.component.css',
   providers: [ZoneDetailStore],
 })
 export class ZoneDetailComponent implements OnInit {

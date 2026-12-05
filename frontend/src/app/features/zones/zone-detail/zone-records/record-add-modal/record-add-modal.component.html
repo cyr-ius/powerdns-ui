@@ -27,6 +27,7 @@
               >{{ 'ZONE_DETAIL.NAME_FQDN' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              aria-describedby="record-add-modal-record-form-name-error"
               #nameInput
               type="text"
               class="form-control font-monospace"
@@ -35,7 +36,7 @@
               [formField]="recordForm.name"
             />
             @if (recordForm.name().touched() && recordForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="record-add-modal-record-form-name-error" class="invalid-feedback">
                 {{ recordForm.name().errors()[0].message }}
               </div>
             }
@@ -59,6 +60,7 @@
               >{{ 'ZONE_DETAIL.CONTENT' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              aria-describedby="record-add-modal-record-form-content-error"
               type="text"
               class="form-control font-monospace"
               [class.is-invalid]="
@@ -68,7 +70,7 @@
               [formField]="recordForm.content"
             />
             @if (recordForm.content().touched() && recordForm.content().errors().length) {
-              <div class="invalid-feedback">
+              <div id="record-add-modal-record-form-content-error" class="invalid-feedback">
                 {{ recordForm.content().errors()[0].message }}
               </div>
             }

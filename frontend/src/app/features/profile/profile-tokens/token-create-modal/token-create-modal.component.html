@@ -25,6 +25,7 @@
               >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              aria-describedby="token-create-modal-create-form-name-error"
               type="text"
               class="form-control"
               [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
@@ -32,7 +33,7 @@
               [formField]="createForm.name"
             />
             @if (createForm.name().touched() && createForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="token-create-modal-create-form-name-error" class="invalid-feedback">
                 {{ createForm.name().errors()[0].message | translate }}
               </div>
             }

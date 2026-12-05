@@ -34,6 +34,7 @@
             <div class="mb-3">
               <label class="form-label fw-medium">{{ 'AUDIT.EMAIL_RECIPIENT' | translate }}</label>
               <input
+                aria-describedby="audit-email-modal-email-form-recipient-email-error"
                 type="email"
                 class="form-control"
                 [formField]="emailForm.recipient_email"
@@ -42,7 +43,10 @@
               @if (
                 emailForm.recipient_email().touched() && emailForm.recipient_email().errors().length
               ) {
-                <div class="invalid-feedback d-block">
+                <div
+                  id="audit-email-modal-email-form-recipient-email-error"
+                  class="invalid-feedback d-block"
+                >
                   {{ emailForm.recipient_email().errors()[0].message | translate }}
                 </div>
               }

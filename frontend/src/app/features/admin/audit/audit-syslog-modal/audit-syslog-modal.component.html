@@ -35,22 +35,34 @@
               <div class="col-8">
                 <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_HOST' | translate }}</label>
                 <input
+                  aria-describedby="audit-syslog-modal-syslog-form-host-error"
                   type="text"
                   class="form-control"
                   [formField]="syslogForm.host"
                   placeholder="localhost"
                 />
                 @if (syslogForm.host().touched() && syslogForm.host().errors().length) {
-                  <div class="invalid-feedback d-block">
+                  <div
+                    id="audit-syslog-modal-syslog-form-host-error"
+                    class="invalid-feedback d-block"
+                  >
                     {{ syslogForm.host().errors()[0].message | translate }}
                   </div>
                 }
               </div>
               <div class="col-4">
                 <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_PORT' | translate }}</label>
-                <input type="number" class="form-control" [formField]="syslogForm.port" />
+                <input
+                  type="number"
+                  class="form-control"
+                  [formField]="syslogForm.port"
+                  aria-describedby="audit-syslog-modal-syslog-form-port-error"
+                />
                 @if (syslogForm.port().touched() && syslogForm.port().errors().length) {
-                  <div class="invalid-feedback d-block">
+                  <div
+                    id="audit-syslog-modal-syslog-form-port-error"
+                    class="invalid-feedback d-block"
+                  >
                     {{ syslogForm.port().errors()[0].message | translate }}
                   </div>
                 }

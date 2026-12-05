@@ -12,6 +12,7 @@ import { ModalDirective } from '../../../../shared/directives/modal.directive';
   selector: 'app-token-create-modal',
   imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './token-create-modal.component.html',
+  styleUrl: './token-create-modal.component.css',
 })
 export class TokenCreateModalComponent {
   private readonly tokensSvc = inject(TokensService);

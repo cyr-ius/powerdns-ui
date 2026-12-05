@@ -119,6 +119,7 @@
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="zone-acme-keys-acme-create-form-name-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -128,7 +129,9 @@
                 [formField]="acmeCreateForm.name"
               />
               @if (acmeCreateForm.name().touched() && acmeCreateForm.name().errors().length) {
-                <div class="invalid-feedback">{{ acmeCreateForm.name().errors()[0].message }}</div>
+                <div id="zone-acme-keys-acme-create-form-name-error" class="invalid-feedback">
+                  {{ acmeCreateForm.name().errors()[0].message }}
+                </div>
               }
               <div class="form-text">{{ 'ZONE_DETAIL.ACME_KEY_NAME_HELP' | translate }}</div>
             </div>
@@ -213,6 +216,7 @@
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="zone-acme-keys-acme-edit-form-name-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -222,7 +226,9 @@
                 [formField]="acmeEditForm.name"
               />
               @if (acmeEditForm.name().touched() && acmeEditForm.name().errors().length) {
-                <div class="invalid-feedback">{{ acmeEditForm.name().errors()[0].message }}</div>
+                <div id="zone-acme-keys-acme-edit-form-name-error" class="invalid-feedback">
+                  {{ acmeEditForm.name().errors()[0].message }}
+                </div>
               }
             </div>
             <div class="mb-0">

@@ -13,6 +13,7 @@ import { TableSort } from '../../../shared/utils/table-sort';
   selector: 'app-catalog-consumers',
   imports: [TranslatePipe, PaginationComponent, SortHeaderComponent, TableSearchComponent],
   templateUrl: './catalog-consumers.component.html',
+  styleUrl: './catalog-consumers.component.css',
 })
 export class CatalogConsumersComponent {
   private readonly catalogsApi = inject(CataloguesService);

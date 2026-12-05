@@ -12,6 +12,7 @@ let nextRecordId = 0;
   selector: 'app-rrset-edit-modal',
   imports: [ModalDirective, TranslatePipe],
   templateUrl: './rrset-edit-modal.component.html',
+  styleUrl: './rrset-edit-modal.component.css',
 })
 export class RrsetEditModalComponent {
   private readonly pdns = inject(PdnsService);

@@ -33,7 +33,12 @@
       (click)="loadPdnsLogs()"
       [disabled]="pdnsLoading()"
     >
-      <i class="bi bi-arrow-clockwise me-1"></i>{{ 'COMMON.REFRESH' | translate }}
+      @if (pdnsLoading()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      } @else {
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+      }
+      {{ 'COMMON.REFRESH' | translate }}
     </button>
   </div>
 </div>

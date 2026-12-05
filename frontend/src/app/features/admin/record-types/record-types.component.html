@@ -125,6 +125,7 @@
               >{{ 'RECORD_TYPES.TYPE_NAME' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              aria-describedby="record-types-create-form-name-error"
               type="text"
               class="form-control font-monospace text-uppercase"
               placeholder="ex: HTTPS, SSHFP…"
@@ -132,7 +133,9 @@
               [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
             />
             @if (createForm.name().touched() && createForm.name().errors().length) {
-              <div class="invalid-feedback">{{ createForm.name().errors()[0].message }}</div>
+              <div id="record-types-create-form-name-error" class="invalid-feedback">
+                {{ createForm.name().errors()[0].message }}
+              </div>
             }
           </div>
           <div class="mb-3">

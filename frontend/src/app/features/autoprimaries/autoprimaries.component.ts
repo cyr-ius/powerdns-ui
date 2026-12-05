@@ -21,6 +21,7 @@ import { TableSort } from '../../shared/utils/table-sort';
     TableSearchComponent,
   ],
   templateUrl: './autoprimaries.component.html',
+  styleUrl: './autoprimaries.component.css',
 })
 export class AutoprimariesComponent {
   private readonly autoprimariesApi = inject(AutoprimariesService);

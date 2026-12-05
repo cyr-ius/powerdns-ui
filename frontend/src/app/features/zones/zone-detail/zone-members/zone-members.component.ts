@@ -12,6 +12,7 @@ import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
   selector: 'app-zone-members',
   imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './zone-members.component.html',
+  styleUrl: './zone-members.component.css',
   host: { class: 'd-block' },
 })
 export class ZoneMembersComponent {

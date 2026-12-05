@@ -117,6 +117,7 @@
                 <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="autoprimaries-create-form-ip-error"
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="createForm.ip().touched() && createForm.ip().errors().length"
@@ -124,7 +125,9 @@
                 [formField]="createForm.ip"
               />
               @if (createForm.ip().touched() && createForm.ip().errors().length) {
-                <div class="invalid-feedback">{{ createForm.ip().errors()[0].message }}</div>
+                <div id="autoprimaries-create-form-ip-error" class="invalid-feedback">
+                  {{ createForm.ip().errors()[0].message }}
+                </div>
               }
             </div>
             <div class="mb-3">
@@ -133,6 +136,7 @@
                 <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="autoprimaries-create-form-nameserver-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -142,7 +146,7 @@
                 [formField]="createForm.nameserver"
               />
               @if (createForm.nameserver().touched() && createForm.nameserver().errors().length) {
-                <div class="invalid-feedback">
+                <div id="autoprimaries-create-form-nameserver-error" class="invalid-feedback">
                   {{ createForm.nameserver().errors()[0].message }}
                 </div>
               }

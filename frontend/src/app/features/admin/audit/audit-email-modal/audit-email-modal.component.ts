@@ -11,6 +11,7 @@ import { actionLabel, resourceLabel } from '../audit-labels';
   selector: 'app-audit-email-modal',
   imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './audit-email-modal.component.html',
+  styleUrl: './audit-email-modal.component.css',
 })
 export class AuditEmailModalComponent {
   private readonly auditService = inject(AuditService);

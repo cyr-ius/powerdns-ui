@@ -36,6 +36,7 @@ const ALL_DNS_TYPES = [
   selector: 'app-record-add-modal',
   imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './record-add-modal.component.html',
+  styleUrl: './record-add-modal.component.css',
 })
 export class RecordAddModalComponent {
   private readonly pdns = inject(PdnsService);

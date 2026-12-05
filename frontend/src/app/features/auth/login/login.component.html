@@ -23,6 +23,7 @@
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-person"></i></span>
               <input
+                aria-describedby="login-login-form-username-error"
                 id="username"
                 type="text"
                 class="form-control"
@@ -35,7 +36,7 @@
               />
             </div>
             @if (loginForm.username().touched() && loginForm.username().errors().length) {
-              <div class="invalid-feedback d-block">
+              <div id="login-login-form-username-error" class="invalid-feedback d-block">
                 {{ loginForm.username().errors()[0].message }}
               </div>
             }
@@ -48,6 +49,7 @@
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-lock"></i></span>
               <input
+                aria-describedby="login-login-form-password-error"
                 id="password"
                 type="password"
                 class="form-control"
@@ -60,7 +62,7 @@
               />
             </div>
             @if (loginForm.password().touched() && loginForm.password().errors().length) {
-              <div class="invalid-feedback d-block">
+              <div id="login-login-form-password-error" class="invalid-feedback d-block">
                 {{ loginForm.password().errors()[0].message }}
               </div>
             }

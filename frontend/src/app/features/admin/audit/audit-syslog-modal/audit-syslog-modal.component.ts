@@ -10,6 +10,7 @@ import { SyslogSettings } from '../../../../shared/models/audit.model';
   selector: 'app-audit-syslog-modal',
   imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './audit-syslog-modal.component.html',
+  styleUrl: './audit-syslog-modal.component.css',
 })
 export class AuditSyslogModalComponent {
   private readonly auditService = inject(AuditService);

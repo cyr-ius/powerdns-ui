@@ -75,6 +75,7 @@
                 <span class="text-danger ms-1">*</span>
               </label>
               <input
+                aria-describedby="mail-smtp-form-host-error"
                 type="text"
                 class="form-control"
                 [formField]="smtpForm.host"
@@ -82,7 +83,7 @@
                 autocomplete="off"
               />
               @if (smtpForm.host().touched() && smtpForm.host().errors().length) {
-                <div class="invalid-feedback">
+                <div id="mail-smtp-form-host-error" class="invalid-feedback">
                   {{ smtpForm.host().errors()[0].message | translate }}
                 </div>
               }
@@ -92,9 +93,14 @@
                 {{ 'MAIL.PORT' | translate }}
                 <span class="text-danger ms-1">*</span>
               </label>
-              <input type="number" class="form-control" [formField]="smtpForm.port" />
+              <input
+                type="number"
+                class="form-control"
+                [formField]="smtpForm.port"
+                aria-describedby="mail-smtp-form-port-error"
+              />
               @if (smtpForm.port().touched() && smtpForm.port().errors().length) {
-                <div class="invalid-feedback">
+                <div id="mail-smtp-form-port-error" class="invalid-feedback">
                   {{ smtpForm.port().errors()[0].message | translate }}
                 </div>
               }
@@ -187,6 +193,7 @@
               <span class="text-danger ms-1">*</span>
             </label>
             <input
+              aria-describedby="mail-smtp-form-recipient-email-error"
               type="email"
               class="form-control"
               [formField]="smtpForm.recipient_email"
@@ -195,7 +202,7 @@
             @if (
               smtpForm.recipient_email().touched() && smtpForm.recipient_email().errors().length
             ) {
-              <div class="invalid-feedback">
+              <div id="mail-smtp-form-recipient-email-error" class="invalid-feedback">
                 {{ smtpForm.recipient_email().errors()[0].message | translate }}
               </div>
             } @else {

@@ -117,6 +117,7 @@
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="accounts-create-form-name-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -127,7 +128,9 @@
               />
               <div class="form-text">{{ 'ACCOUNTS.NAME_HELP' | translate }}</div>
               @if (createForm.name().touched() && createForm.name().errors().length) {
-                <div class="invalid-feedback">{{ createForm.name().errors()[0].message }}</div>
+                <div id="accounts-create-form-name-error" class="invalid-feedback">
+                  {{ createForm.name().errors()[0].message }}
+                </div>
               }
             </div>
             <div class="mb-0">

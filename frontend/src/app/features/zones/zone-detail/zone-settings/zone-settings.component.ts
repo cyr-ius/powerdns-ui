@@ -9,6 +9,7 @@ import { ZoneDetailStore } from '../zone-detail.store';
   selector: 'app-zone-settings',
   imports: [FormField, TranslatePipe],
   templateUrl: './zone-settings.component.html',
+  styleUrl: './zone-settings.component.css',
   host: { class: 'd-block' },
 })
 export class ZoneSettingsComponent {

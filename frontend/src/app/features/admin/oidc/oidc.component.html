@@ -80,6 +80,7 @@
           <div class="mb-3">
             <label class="form-label fw-medium">{{ 'OIDC.CLIENT_ID' | translate }}</label>
             <input
+              aria-describedby="oidc-oidc-form-client-id-error"
               type="text"
               class="form-control font-monospace"
               [formField]="oidcForm.client_id"
@@ -87,7 +88,7 @@
               autocomplete="off"
             />
             @if (oidcForm.client_id().touched() && oidcForm.client_id().errors().length) {
-              <div class="invalid-feedback">
+              <div id="oidc-oidc-form-client-id-error" class="invalid-feedback">
                 {{ oidcForm.client_id().errors()[0].message }}
               </div>
             }
@@ -100,10 +101,10 @@
               class="form-control font-monospace"
               [formField]="oidcForm.client_secret"
               autocomplete="new-password"
-              aria-describedby="oidc-client-secret-help"
+              aria-describedby="oidc-client-secret-help oidc-oidc-form-client-secret-error"
             />
             @if (oidcForm.client_secret().touched() && oidcForm.client_secret().errors().length) {
-              <div class="invalid-feedback">
+              <div id="oidc-oidc-form-client-secret-error" class="invalid-feedback">
                 {{ oidcForm.client_secret().errors()[0].message }}
               </div>
             }
@@ -117,6 +118,7 @@
           <div class="mb-3">
             <label class="form-label fw-medium">{{ 'OIDC.DISCOVERY_URL' | translate }}</label>
             <input
+              aria-describedby="oidc-oidc-form-discovery-url-error"
               type="url"
               class="form-control font-monospace"
               [formField]="oidcForm.discovery_url"
@@ -126,7 +128,7 @@
               {{ 'OIDC.DISCOVERY_URL_HELP' | translate }}
             </div>
             @if (oidcForm.discovery_url().touched() && oidcForm.discovery_url().errors().length) {
-              <div class="invalid-feedback">
+              <div id="oidc-oidc-form-discovery-url-error" class="invalid-feedback">
                 {{ oidcForm.discovery_url().errors()[0].message }}
               </div>
             }
@@ -135,6 +137,7 @@
           <div class="mb-3">
             <label class="form-label fw-medium">{{ 'OIDC.REDIRECT_URI' | translate }}</label>
             <input
+              aria-describedby="oidc-oidc-form-redirect-uri-error"
               type="url"
               class="form-control font-monospace"
               [formField]="oidcForm.redirect_uri"
@@ -144,7 +147,7 @@
               {{ 'OIDC.REDIRECT_URI_HELP' | translate }}
             </div>
             @if (oidcForm.redirect_uri().touched() && oidcForm.redirect_uri().errors().length) {
-              <div class="invalid-feedback">
+              <div id="oidc-oidc-form-redirect-uri-error" class="invalid-feedback">
                 {{ oidcForm.redirect_uri().errors()[0].message }}
               </div>
             }

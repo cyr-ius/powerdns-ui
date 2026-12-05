@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-admin-oidc',
   imports: [FormField, TranslatePipe],
   templateUrl: './oidc.component.html',
+  styleUrl: './oidc.component.css',
 })
 export class AdminOidcComponent implements OnInit {
   private readonly adminService = inject(AdminService);

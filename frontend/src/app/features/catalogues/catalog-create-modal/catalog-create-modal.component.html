@@ -28,6 +28,7 @@
               {{ 'CATALOGUES.CATALOG_NAME' | translate }} <span class="text-danger">*</span>
             </label>
             <input
+              aria-describedby="catalog-create-modal-create-form-name-error"
               type="text"
               class="form-control"
               [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
@@ -35,7 +36,7 @@
               [formField]="createForm.name"
             />
             @if (createForm.name().touched() && createForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="catalog-create-modal-create-form-name-error" class="invalid-feedback">
                 {{ createForm.name().errors()[0].message }}
               </div>
             }
@@ -52,6 +53,7 @@
               }
             </label>
             <input
+              aria-describedby="catalog-create-modal-create-form-servers-error"
               type="text"
               class="form-control font-monospace"
               [class.is-invalid]="
@@ -63,7 +65,7 @@
               [formField]="createForm.servers"
             />
             @if (createForm.servers().touched() && createForm.servers().errors().length) {
-              <div class="invalid-feedback">
+              <div id="catalog-create-modal-create-form-servers-error" class="invalid-feedback">
                 {{ createForm.servers().errors()[0].message }}
               </div>
             }

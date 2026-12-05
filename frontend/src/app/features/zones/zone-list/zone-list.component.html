@@ -160,6 +160,7 @@
                   >{{ 'ZONES.ZONE_NAME' | translate }} <span class="text-danger">*</span></label
                 >
                 <input
+                  aria-describedby="zone-list-create-form-name-error"
                   type="text"
                   class="form-control"
                   [class.is-invalid]="
@@ -169,7 +170,7 @@
                   [formField]="createForm.name"
                 />
                 @if (createForm.name().touched() && createForm.name().errors().length) {
-                  <div class="invalid-feedback">
+                  <div id="zone-list-create-form-name-error" class="invalid-feedback">
                     {{ createForm.name().errors()[0].message }}
                   </div>
                 }
@@ -180,6 +181,7 @@
                   {{ 'ZONES.CIDR_NETWORK' | translate }} <span class="text-danger">*</span>
                 </label>
                 <input
+                  aria-describedby="zone-list-reverse-cidr-error"
                   type="text"
                   class="form-control font-monospace"
                   [class.is-invalid]="reverseCidr().trim() && !reverseZoneName()"
@@ -188,7 +190,9 @@
                   (input)="reverseCidr.set($any($event.target).value)"
                 />
                 @if (reverseCidr().trim() && !reverseZoneName()) {
-                  <div class="invalid-feedback">{{ 'ZONES.CIDR_INVALID' | translate }}</div>
+                  <div id="zone-list-reverse-cidr-error" class="invalid-feedback">
+                    {{ 'ZONES.CIDR_INVALID' | translate }}
+                  </div>
                 }
                 <div class="form-text">{{ 'ZONES.CIDR_HELP' | translate }}</div>
               </div>
@@ -214,6 +218,7 @@
                 >{{ 'ZONES.NAMESERVERS' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="zone-list-create-form-nameservers-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -223,7 +228,7 @@
                 [formField]="createForm.nameservers"
               />
               @if (createForm.nameservers().touched() && createForm.nameservers().errors().length) {
-                <div class="invalid-feedback">
+                <div id="zone-list-create-form-nameservers-error" class="invalid-feedback">
                   {{ createForm.nameservers().errors()[0].message }}
                 </div>
               } @else {

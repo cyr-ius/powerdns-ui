@@ -11,7 +11,12 @@
     </p>
   </div>
   <button class="btn btn-outline-secondary btn-sm" (click)="load()" [disabled]="isLoading()">
-    <i class="bi bi-arrow-clockwise me-1"></i>{{ 'COMMON.REFRESH' | translate }}
+    @if (isLoading()) {
+      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+    } @else {
+      <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+    }
+    {{ 'COMMON.REFRESH' | translate }}
   </button>
 </div>
 

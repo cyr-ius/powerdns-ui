@@ -155,6 +155,7 @@
                 >{{ 'USERS.USERNAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="users-create-form-username-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -164,7 +165,7 @@
                 autocomplete="off"
               />
               @if (createForm.username().touched() && createForm.username().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-create-form-username-error" class="invalid-feedback">
                   {{ createForm.username().errors()[0].message | translate }}
                 </div>
               }
@@ -174,6 +175,7 @@
                 >{{ 'USERS.PASSWORD' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="users-create-form-password-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -183,7 +185,7 @@
                 autocomplete="new-password"
               />
               @if (createForm.password().touched() && createForm.password().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-create-form-password-error" class="invalid-feedback">
                   {{ createForm.password().errors()[0].message | translate }}
                 </div>
               }
@@ -255,6 +257,7 @@
                 >{{ 'USERS.NEW_PASSWORD' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="users-reset-form-password-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -264,7 +267,7 @@
                 autocomplete="new-password"
               />
               @if (resetForm.password().touched() && resetForm.password().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-reset-form-password-error" class="invalid-feedback">
                   {{ resetForm.password().errors()[0].message | translate }}
                 </div>
               }
@@ -279,6 +282,7 @@
                 <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="users-reset-form-confirm-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -288,7 +292,7 @@
                 autocomplete="new-password"
               />
               @if (resetForm.confirm().touched() && resetForm.confirm().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-reset-form-confirm-error" class="invalid-feedback">
                   {{ resetForm.confirm().errors()[0].message | translate }}
                 </div>
               }

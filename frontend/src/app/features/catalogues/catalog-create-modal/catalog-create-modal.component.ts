@@ -12,6 +12,7 @@ import { ModalDirective } from '../../../shared/directives/modal.directive';
   selector: 'app-catalog-create-modal',
   imports: [ModalDirective, FormField, TranslatePipe],
   templateUrl: './catalog-create-modal.component.html',
+  styleUrl: './catalog-create-modal.component.css',
 })
 export class CatalogCreateModalComponent {
   private readonly catalogsApi = inject(CataloguesService);

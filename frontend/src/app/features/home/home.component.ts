@@ -13,6 +13,7 @@ import { ServerInfo, Zone } from '../../shared/models/pdns.model';
   selector: 'app-home',
   imports: [RouterLink, DatePipe, TranslatePipe],
   templateUrl: './home.component.html',
+  styleUrl: './home.component.css',
 })
 export class HomeComponent implements OnInit {
   readonly auth = inject(AuthService);

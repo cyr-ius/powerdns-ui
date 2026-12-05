@@ -142,6 +142,7 @@
                 >{{ 'NETWORKS.NETWORK_CIDR' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="networks-add-form-network-error"
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="
@@ -151,7 +152,7 @@
                 [formField]="addForm.network"
               />
               @if (addForm.network().touched() && addForm.network().errors().length) {
-                <div class="invalid-feedback">
+                <div id="networks-add-form-network-error" class="invalid-feedback">
                   {{ addForm.network().errors()[0].message }}
                 </div>
               }
@@ -173,6 +174,7 @@
                 </select>
               } @else {
                 <input
+                  aria-describedby="networks-add-form-view-error"
                   type="text"
                   class="form-control"
                   [class.is-invalid]="addForm.view().touched() && addForm.view().errors().length"
@@ -181,7 +183,7 @@
                 />
               }
               @if (addForm.view().touched() && addForm.view().errors().length) {
-                <div class="invalid-feedback">
+                <div id="networks-add-form-view-error" class="invalid-feedback">
                   {{ addForm.view().errors()[0].message }}
                 </div>
               }

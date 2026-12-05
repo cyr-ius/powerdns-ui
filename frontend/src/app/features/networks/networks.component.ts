@@ -21,6 +21,7 @@ import { TableSort } from '../../shared/utils/table-sort';
     TableSearchComponent,
   ],
   templateUrl: './networks.component.html',
+  styleUrl: './networks.component.css',
 })
 export class NetworksComponent implements OnInit {
   private readonly viewsApi = inject(ViewsService);

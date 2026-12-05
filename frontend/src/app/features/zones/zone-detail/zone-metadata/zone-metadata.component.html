@@ -82,6 +82,7 @@
                 >{{ 'ZONE_DETAIL.META_TYPE' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="zone-metadata-meta-form-kind-error"
                 list="meta-kinds"
                 class="form-control font-monospace"
                 [class.is-invalid]="metaForm.kind().touched() && metaForm.kind().errors().length"
@@ -94,7 +95,7 @@
                 }
               </datalist>
               @if (metaForm.kind().touched() && metaForm.kind().errors().length) {
-                <div class="invalid-feedback">
+                <div id="zone-metadata-meta-form-kind-error" class="invalid-feedback">
                   {{ metaForm.kind().errors()[0].message }}
                 </div>
               }
@@ -105,6 +106,7 @@
                 <span class="text-danger">*</span></label
               >
               <input
+                aria-describedby="zone-metadata-meta-form-value-error"
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="metaForm.value().touched() && metaForm.value().errors().length"
@@ -112,7 +114,7 @@
                 [formField]="metaForm.value"
               />
               @if (metaForm.value().touched() && metaForm.value().errors().length) {
-                <div class="invalid-feedback">
+                <div id="zone-metadata-meta-form-value-error" class="invalid-feedback">
                   {{ metaForm.value().errors()[0].message }}
                 </div>
               }
