@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.0.0](https://github.com/cyr-ius/powerdns-ui/compare/3.1.0...4.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* the container listens on 8000 instead of 8080. Publish 8000 (for example "8000:8000") and update the OIDC redirect URI registered with the identity provider if it named port 8080.
+
+### Features
+
+* serve the container on port 8000 ([6ebc28d](https://github.com/cyr-ius/powerdns-ui/commit/6ebc28daa3715ca24b8a340d377df40be01f22ee))
+
+
+### Bug Fixes
+
+* **api:** count only the active super admins in the last admin rule ([4866c72](https://github.com/cyr-ius/powerdns-ui/commit/4866c72deb86d06aa53e6447c01e2adbdfc81d4a))
+* **api:** write the remaining messages and logs in English ([1fc79f0](https://github.com/cyr-ius/powerdns-ui/commit/1fc79f083d29b44651df1477b4b33163a3ae2f9b))
+* **ci:** run the backend checks on Python 3.15 ([3faf8a9](https://github.com/cyr-ius/powerdns-ui/commit/3faf8a9a1156a063fca0bd14d032a5b7908ac10e))
+* **ui:** link the form errors to their fields and show the refresh progress ([c8270d3](https://github.com/cyr-ius/powerdns-ui/commit/c8270d3e9d88a42b42379b063d8367a21fdc95a1))
+* **ui:** link the labels to their fields ([09a941a](https://github.com/cyr-ius/powerdns-ui/commit/09a941abae9c791f933e2111f052c4e55c18a966))
+
 ## [3.1.0](https://github.com/cyr-ius/powerdns-ui/compare/3.0.0...3.1.0) (2026-12-04)
 
 
