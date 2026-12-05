@@ -70,7 +70,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8080:8080
+      - 8000:8000
 
 volumes:
   powerdns_data:
@@ -81,7 +81,7 @@ volumes:
 docker compose up -d
 ```
 
-Generate the password of the `admin` account, then open **http://localhost:8080** and log in with it. You must change it at the first login.
+Generate the password of the `admin` account, then open **http://localhost:8000** and log in with it. You must change it at the first login.
 
 ```bash
 docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password admin

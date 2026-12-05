@@ -4,7 +4,7 @@ Le backend de PowerDNS UI est une application FastAPI, et la documentation inter
 
 ## Interface Swagger
 
-- **http://localhost:8080/api/docs**
+- **http://localhost:8000/api/docs**
 
 Le schéma OpenAPI déclare le schéma Bearer des [jetons d'accès personnels](features/acme-pat.md#personal-access-tokens-pat) : vous pouvez donc autoriser les requêtes « Try it out » de Swagger avec un jeton créé depuis votre profil.
 

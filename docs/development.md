@@ -11,7 +11,7 @@ From the repository root, where `pyproject.toml` is:
 
 ```bash
 uv sync --extra dev
-uv run uvicorn app.main:app --app-dir backend --reload --port 8080
+uv run uvicorn app.main:app --app-dir backend --reload --port 8000
 uv run pytest      # the tests run in parallel (pytest-xdist)
 ```
 
@@ -33,7 +33,7 @@ A published revision is never modified: fix it with a new one.
 ```bash
 cd frontend
 npm install
-npm run start   # proxy to localhost:8080
+npm run start   # proxy to localhost:8000
 ```
 
 ## This documentation site

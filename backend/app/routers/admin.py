@@ -296,7 +296,7 @@ async def get_oidc_settings(db: SessionDep) -> OidcSettingsResponse:
     db_cfg = await admin_service.get_oidc_settings(db)
     if db_cfg:
         return _oidc_response(db_cfg)
-    return _oidc_response(OidcSettings(redirect_uri="http://localhost:8080/api/auth/oidc/callback"))
+    return _oidc_response(OidcSettings(redirect_uri="http://localhost:8000/api/auth/oidc/callback"))
 
 
 @router.put("/oidc", response_model=OidcSettingsResponse)
