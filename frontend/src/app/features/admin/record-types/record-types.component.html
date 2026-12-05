@@ -121,10 +121,11 @@
             <div class="alert alert-danger py-2 small">{{ createError() }}</div>
           }
           <div class="mb-3">
-            <label class="form-label fw-medium"
+            <label for="record-types-create-form-name" class="form-label fw-medium"
               >{{ 'RECORD_TYPES.TYPE_NAME' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              id="record-types-create-form-name"
               aria-describedby="record-types-create-form-name-error"
               type="text"
               class="form-control font-monospace text-uppercase"
@@ -139,10 +140,14 @@
             }
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium">{{
+            <label for="record-types-create-form-applicable-to" class="form-label fw-medium">{{
               'RECORD_TYPES.APPLICABLE_TO' | translate
             }}</label>
-            <select class="form-select" [formField]="createForm.applicable_to">
+            <select
+              id="record-types-create-form-applicable-to"
+              class="form-select"
+              [formField]="createForm.applicable_to"
+            >
               @for (opt of applicableOptions; track opt.value) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }

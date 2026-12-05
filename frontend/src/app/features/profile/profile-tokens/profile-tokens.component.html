@@ -140,9 +140,12 @@
             <i class="bi bi-exclamation-triangle me-1"></i
             >{{ 'TOKENS.TOKEN_ONCE_WARNING' | translate }}
           </div>
-          <label class="form-label fw-medium">{{ 'TOKENS.YOUR_TOKEN' | translate }}</label>
+          <label for="profile-tokens-your-token" class="form-label fw-medium">{{
+            'TOKENS.YOUR_TOKEN' | translate
+          }}</label>
           <div class="input-group">
             <input
+              id="profile-tokens-your-token"
               type="text"
               class="form-control font-monospace"
               [value]="createdKey()"
@@ -191,11 +194,12 @@ curl -H "Authorization: Bearer {{
               <div class="alert alert-danger py-2 small">{{ editError() | translate }}</div>
             }
             <div class="mb-1">
-              <label class="form-label fw-medium">
+              <label for="profile-tokens-edit-form-comment" class="form-label fw-medium">
                 {{ 'TOKENS.COMMENT' | translate }}
                 <span class="text-muted small">{{ 'TOKENS.COMMENT_OPTIONAL' | translate }}</span>
               </label>
               <textarea
+                id="profile-tokens-edit-form-comment"
                 class="form-control"
                 rows="3"
                 [placeholder]="'TOKENS.COMMENT_PLACEHOLDER' | translate"

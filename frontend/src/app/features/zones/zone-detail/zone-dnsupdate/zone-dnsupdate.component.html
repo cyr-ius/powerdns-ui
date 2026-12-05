@@ -44,7 +44,7 @@
   >
     <!-- TSIG-ALLOW-DNSUPDATE -->
     <div class="mb-4">
-      <label class="form-label fw-medium">
+      <label for="zone-dnsupdate-tsig-allow-dnsupdate" class="form-label fw-medium">
         {{ 'ZONE_DETAIL.TSIG_ALLOW_DNSUPDATE' | translate }}
         <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
           >TSIG-ALLOW-DNSUPDATE</span
@@ -81,6 +81,7 @@
       @if (availableTsigForDnsupdate().length > 0) {
         <div class="input-group" style="max-width: 420px">
           <select
+            id="zone-dnsupdate-tsig-allow-dnsupdate"
             class="form-select"
             [value]="newTsigAllowDnsupdate()"
             (change)="newTsigAllowDnsupdate.set($any($event.target).value)"
@@ -124,7 +125,7 @@
 
     <!-- ALLOW-DNSUPDATE-FROM -->
     <div class="mb-4">
-      <label class="form-label fw-medium">
+      <label for="zone-dnsupdate-allow-dnsupdate-from" class="form-label fw-medium">
         {{ 'ZONE_DETAIL.ALLOW_DNSUPDATE_FROM' | translate }}
         <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
           >ALLOW-DNSUPDATE-FROM</span
@@ -158,6 +159,7 @@
       </div>
       <div class="input-group" style="max-width: 420px">
         <input
+          id="zone-dnsupdate-allow-dnsupdate-from"
           type="text"
           class="form-control font-monospace"
           placeholder="192.168.1.0/24"
@@ -178,7 +180,7 @@
 
     <!-- FORWARD-DNSUPDATE -->
     <div class="mb-4">
-      <label class="form-label fw-medium">
+      <label for="zone-dnsupdate-forward-dnsupdate" class="form-label fw-medium">
         {{ 'ZONE_DETAIL.FORWARD_DNSUPDATE' | translate }}
         <span class="badge bg-secondary-subtle text-secondary-emphasis fw-normal ms-1 small"
           >FORWARD-DNSUPDATE</span
@@ -189,6 +191,7 @@
       </div>
       <div class="input-group" style="max-width: 420px">
         <input
+          id="zone-dnsupdate-forward-dnsupdate"
           type="text"
           class="form-control font-monospace"
           placeholder="192.0.2.1"

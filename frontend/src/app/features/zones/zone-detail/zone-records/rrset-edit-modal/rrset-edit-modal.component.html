@@ -20,8 +20,11 @@
         }
         <div class="row g-3 mb-3">
           <div class="col-8">
-            <label class="form-label fw-medium">{{ 'ZONE_DETAIL.NAME_FQDN' | translate }}</label>
+            <label for="rrset-edit-modal-name-fqdn" class="form-label fw-medium">{{
+              'ZONE_DETAIL.NAME_FQDN' | translate
+            }}</label>
             <input
+              id="rrset-edit-modal-name-fqdn"
               type="text"
               class="form-control font-monospace bg-body-secondary"
               [value]="rrset().name"
@@ -29,8 +32,11 @@
             />
           </div>
           <div class="col-4">
-            <label class="form-label fw-medium">{{ 'COMMON.TYPE' | translate }}</label>
+            <label for="rrset-edit-modal-type" class="form-label fw-medium">{{
+              'COMMON.TYPE' | translate
+            }}</label>
             <input
+              id="rrset-edit-modal-type"
               type="text"
               class="form-control bg-body-secondary"
               [value]="rrset().type"
@@ -39,8 +45,11 @@
           </div>
         </div>
         <div class="mb-3">
-          <label class="form-label fw-medium">{{ 'ZONE_DETAIL.TTL' | translate }}</label>
+          <label for="rrset-edit-modal-ttl" class="form-label fw-medium">{{
+            'ZONE_DETAIL.TTL' | translate
+          }}</label>
           <input
+            id="rrset-edit-modal-ttl"
             type="number"
             class="form-control"
             [value]="editTtl()"
@@ -48,10 +57,14 @@
           />
         </div>
         <div class="mb-2">
-          <label class="form-label fw-medium d-block mb-2">{{
-            'ZONE_DETAIL.VALUES' | translate
-          }}</label>
-          <div class="d-flex flex-column gap-2">
+          <div id="rrset-edit-modal-values" class="form-label fw-medium d-block mb-2">
+            {{ 'ZONE_DETAIL.VALUES' | translate }}
+          </div>
+          <div
+            class="d-flex flex-column gap-2"
+            role="group"
+            aria-labelledby="rrset-edit-modal-values"
+          >
             @for (rec of editRecords(); track rec.id) {
               <div class="input-group">
                 <input

@@ -115,10 +115,11 @@
               <div class="alert alert-danger py-2 small">{{ acmeCreateError() | translate }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="zone-acme-keys-acme-create-form-name" class="form-label fw-medium"
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="zone-acme-keys-acme-create-form-name"
                 aria-describedby="zone-acme-keys-acme-create-form-name-error"
                 type="text"
                 class="form-control"
@@ -136,13 +137,14 @@
               <div class="form-text">{{ 'ZONE_DETAIL.ACME_KEY_NAME_HELP' | translate }}</div>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="zone-acme-keys-acme-create-form-secret" class="form-label fw-medium"
                 >{{ 'APIKEYS.SECRET' | translate }}
                 <span class="text-muted small">{{
                   'APIKEYS.SECRET_OPTIONAL' | translate
                 }}</span></label
               >
               <input
+                id="zone-acme-keys-acme-create-form-secret"
                 type="text"
                 class="form-control font-monospace"
                 [placeholder]="'APIKEYS.SECRET_PLACEHOLDER' | translate"
@@ -151,13 +153,14 @@
               <div class="form-text">{{ 'APIKEYS.SECRET_HELP' | translate }}</div>
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium"
+              <label for="zone-acme-keys-acme-create-form-comment" class="form-label fw-medium"
                 >{{ 'APIKEYS.COMMENT' | translate }}
                 <span class="text-muted small">{{
                   'APIKEYS.COMMENT_OPTIONAL' | translate
                 }}</span></label
               >
               <input
+                id="zone-acme-keys-acme-create-form-comment"
                 type="text"
                 class="form-control"
                 [placeholder]="'APIKEYS.COMMENT_PLACEHOLDER' | translate"
@@ -212,10 +215,11 @@
               <div class="alert alert-danger py-2 small">{{ acmeEditError() | translate }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="zone-acme-keys-acme-edit-form-name" class="form-label fw-medium"
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="zone-acme-keys-acme-edit-form-name"
                 aria-describedby="zone-acme-keys-acme-edit-form-name-error"
                 type="text"
                 class="form-control"
@@ -232,13 +236,14 @@
               }
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium"
+              <label for="zone-acme-keys-acme-edit-form-comment" class="form-label fw-medium"
                 >{{ 'APIKEYS.COMMENT' | translate }}
                 <span class="text-muted small">{{
                   'APIKEYS.COMMENT_OPTIONAL' | translate
                 }}</span></label
               >
               <input
+                id="zone-acme-keys-acme-edit-form-comment"
                 type="text"
                 class="form-control"
                 [placeholder]="'APIKEYS.COMMENT_PLACEHOLDER' | translate"
@@ -286,9 +291,12 @@
             <span class="small">{{ 'APIKEYS.KEY_ONCE_WARNING' | translate }}</span>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium small">{{ 'APIKEYS.YOUR_KEY' | translate }}</label>
+            <label for="zone-acme-keys-your-key" class="form-label fw-medium small">{{
+              'APIKEYS.YOUR_KEY' | translate
+            }}</label>
             <div class="input-group">
               <input
+                id="zone-acme-keys-your-key"
                 type="text"
                 class="form-control font-monospace small"
                 [value]="createdAcmeKey()!.key"
