@@ -93,8 +93,13 @@
           (click)="refreshHealth()"
           [disabled]="appInfoSvc.healthChecking()"
           [title]="'COMMON.REFRESH' | translate"
+          [attr.aria-label]="'COMMON.REFRESH' | translate"
         >
-          <i class="bi bi-arrow-clockwise"></i>
+          @if (appInfoSvc.healthChecking()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          }
         </button>
       </div>
       <div class="card-body">

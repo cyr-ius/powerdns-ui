@@ -10,6 +10,7 @@ import { ZoneMetadataEntries } from '../zone-metadata-entries';
   selector: 'app-zone-dnsupdate',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './zone-dnsupdate.component.html',
+  styleUrl: './zone-dnsupdate.component.css',
   providers: [ZoneMetadataEntries],
   host: { class: 'd-block' },
 })

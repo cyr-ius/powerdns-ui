@@ -46,7 +46,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8080:8080/tcp
+      - 8000:8000/tcp
 
 volumes:
   powerdns_data:
@@ -57,7 +57,7 @@ volumes:
 docker compose up -d
 ```
 
-Ouvrez ensuite **http://localhost:8080**.
+Ouvrez ensuite **http://localhost:8000**.
 
 !!! tip "Première connexion"
     Le compte `admin` est créé sans mot de passe : générez-en un avec la ligne de commande, puis connectez-vous avec. L'application vous demande de choisir votre propre mot de passe à la première connexion.

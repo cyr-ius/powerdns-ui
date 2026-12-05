@@ -84,8 +84,11 @@
     <div class="card-body py-2">
       <div class="row g-2 align-items-end">
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_USER' | translate }}</label>
+          <label for="audit-filter-user" class="form-label small mb-1">{{
+            'AUDIT.FILTER_USER' | translate
+          }}</label>
           <input
+            id="audit-filter-user"
             type="text"
             class="form-control form-control-sm"
             [placeholder]="'AUDIT.FILTER_PLACEHOLDER' | translate"
@@ -94,8 +97,11 @@
           />
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_ACTION' | translate }}</label>
+          <label for="audit-filter-action" class="form-label small mb-1">{{
+            'AUDIT.FILTER_ACTION' | translate
+          }}</label>
           <select
+            id="audit-filter-action"
             class="form-select form-select-sm"
             [value]="filterAction()"
             (change)="filterAction.set($any($event.target).value); applyFilters()"
@@ -113,8 +119,11 @@
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_RESOURCE' | translate }}</label>
+          <label for="audit-filter-resource" class="form-label small mb-1">{{
+            'AUDIT.FILTER_RESOURCE' | translate
+          }}</label>
           <select
+            id="audit-filter-resource"
             class="form-select form-select-sm"
             [value]="filterResource()"
             (change)="filterResource.set($any($event.target).value); applyFilters()"
@@ -128,8 +137,11 @@
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_STATUS' | translate }}</label>
+          <label for="audit-filter-status" class="form-label small mb-1">{{
+            'AUDIT.FILTER_STATUS' | translate
+          }}</label>
           <select
+            id="audit-filter-status"
             class="form-select form-select-sm"
             [value]="filterStatus()"
             (change)="filterStatus.set($any($event.target).value); applyFilters()"
@@ -140,8 +152,11 @@
           </select>
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_FROM' | translate }}</label>
+          <label for="audit-filter-from" class="form-label small mb-1">{{
+            'AUDIT.FILTER_FROM' | translate
+          }}</label>
           <input
+            id="audit-filter-from"
             type="datetime-local"
             class="form-control form-control-sm"
             [value]="filterDateFrom()"
@@ -149,8 +164,11 @@
           />
         </div>
         <div class="col-sm-2">
-          <label class="form-label small mb-1">{{ 'AUDIT.FILTER_TO' | translate }}</label>
+          <label for="audit-filter-to" class="form-label small mb-1">{{
+            'AUDIT.FILTER_TO' | translate
+          }}</label>
           <input
+            id="audit-filter-to"
             type="datetime-local"
             class="form-control form-control-sm"
             [value]="filterDateTo()"

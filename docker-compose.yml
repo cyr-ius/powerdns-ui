@@ -7,7 +7,7 @@
 #   docker compose up -d --build
 #   docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password  # admin password
 #
-# The UI listens on 127.0.0.1:8080 and the DNS server on 127.0.0.1:1053 (tcp/udp) only:
+# The UI listens on 127.0.0.1:8000 and the DNS server on 127.0.0.1:1053 (tcp/udp) only:
 #   dig @127.0.0.1 -p 1053 example.org SOA
 # To publish them on another address of the host, set DOCKER_PUBLISH_ADDRESS in .env.
 # The PowerDNS API (8081) and PostgreSQL stay on the internal network.
@@ -54,7 +54,7 @@ services:
     networks:
       - backend
     ports:
-      - "${DOCKER_PUBLISH_ADDRESS:-127.0.0.1}:8080:8080"
+      - "${DOCKER_PUBLISH_ADDRESS:-127.0.0.1}:8000:8000"
 
   pdns:
     image: powerdns/pdns-auth-51:5.1.7

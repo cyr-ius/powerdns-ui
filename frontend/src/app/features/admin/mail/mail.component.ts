@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-admin-mail',
   imports: [FormField, TranslatePipe],
   templateUrl: './mail.component.html',
+  styleUrl: './mail.component.css',
 })
 export class AdminMailComponent implements OnInit {
   private readonly auditService = inject(AuditService);

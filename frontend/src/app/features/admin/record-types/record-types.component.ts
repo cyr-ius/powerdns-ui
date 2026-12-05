@@ -12,6 +12,7 @@ import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
   selector: 'app-admin-record-types',
   imports: [ModalDirective, FormField, TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './record-types.component.html',
+  styleUrl: './record-types.component.css',
 })
 export class AdminRecordTypesComponent implements OnInit {
   private readonly adminService = inject(AdminService);

@@ -23,10 +23,12 @@
             </div>
           }
           <div class="mb-3">
-            <label class="form-label fw-medium"
+            <label for="record-add-modal-record-form-name" class="form-label fw-medium"
               >{{ 'ZONE_DETAIL.NAME_FQDN' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              id="record-add-modal-record-form-name"
+              aria-describedby="record-add-modal-record-form-name-error"
               #nameInput
               type="text"
               class="form-control font-monospace"
@@ -35,30 +37,45 @@
               [formField]="recordForm.name"
             />
             @if (recordForm.name().touched() && recordForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="record-add-modal-record-form-name-error" class="invalid-feedback">
                 {{ recordForm.name().errors()[0].message }}
               </div>
             }
           </div>
           <div class="row g-3 mb-3">
             <div class="col-6">
-              <label class="form-label fw-medium">{{ 'COMMON.TYPE' | translate }}</label>
-              <select class="form-select" [formField]="recordForm.type">
+              <label for="record-add-modal-record-form-type" class="form-label fw-medium">{{
+                'COMMON.TYPE' | translate
+              }}</label>
+              <select
+                id="record-add-modal-record-form-type"
+                class="form-select"
+                [formField]="recordForm.type"
+              >
                 @for (t of dnsTypes(); track t) {
                   <option [value]="t">{{ t }}</option>
                 }
               </select>
             </div>
             <div class="col-6">
-              <label class="form-label fw-medium">{{ 'ZONE_DETAIL.TTL' | translate }}</label>
-              <input type="number" class="form-control" [formField]="recordForm.ttl" />
+              <label for="record-add-modal-record-form-ttl" class="form-label fw-medium">{{
+                'ZONE_DETAIL.TTL' | translate
+              }}</label>
+              <input
+                id="record-add-modal-record-form-ttl"
+                type="number"
+                class="form-control"
+                [formField]="recordForm.ttl"
+              />
             </div>
           </div>
           <div class="mb-0">
-            <label class="form-label fw-medium"
+            <label for="record-add-modal-record-form-content" class="form-label fw-medium"
               >{{ 'ZONE_DETAIL.CONTENT' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              id="record-add-modal-record-form-content"
+              aria-describedby="record-add-modal-record-form-content-error"
               type="text"
               class="form-control font-monospace"
               [class.is-invalid]="
@@ -68,7 +85,7 @@
               [formField]="recordForm.content"
             />
             @if (recordForm.content().touched() && recordForm.content().errors().length) {
-              <div class="invalid-feedback">
+              <div id="record-add-modal-record-form-content-error" class="invalid-feedback">
                 {{ recordForm.content().errors()[0].message }}
               </div>
             }

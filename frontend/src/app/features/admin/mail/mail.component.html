@@ -70,11 +70,13 @@
           <!-- Host + Port -->
           <div class="row g-3 mb-3">
             <div class="col-8">
-              <label class="form-label fw-medium">
+              <label for="mail-smtp-form-host" class="form-label fw-medium">
                 {{ 'MAIL.HOST' | translate }}
                 <span class="text-danger ms-1">*</span>
               </label>
               <input
+                id="mail-smtp-form-host"
+                aria-describedby="mail-smtp-form-host-error"
                 type="text"
                 class="form-control"
                 [formField]="smtpForm.host"
@@ -82,19 +84,25 @@
                 autocomplete="off"
               />
               @if (smtpForm.host().touched() && smtpForm.host().errors().length) {
-                <div class="invalid-feedback">
+                <div id="mail-smtp-form-host-error" class="invalid-feedback">
                   {{ smtpForm.host().errors()[0].message | translate }}
                 </div>
               }
             </div>
             <div class="col-4">
-              <label class="form-label fw-medium">
+              <label for="mail-smtp-form-port" class="form-label fw-medium">
                 {{ 'MAIL.PORT' | translate }}
                 <span class="text-danger ms-1">*</span>
               </label>
-              <input type="number" class="form-control" [formField]="smtpForm.port" />
+              <input
+                id="mail-smtp-form-port"
+                type="number"
+                class="form-control"
+                [formField]="smtpForm.port"
+                aria-describedby="mail-smtp-form-port-error"
+              />
               @if (smtpForm.port().touched() && smtpForm.port().errors().length) {
-                <div class="invalid-feedback">
+                <div id="mail-smtp-form-port-error" class="invalid-feedback">
                   {{ smtpForm.port().errors()[0].message | translate }}
                 </div>
               }
@@ -129,8 +137,11 @@
 
           <!-- Username -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ 'MAIL.USERNAME' | translate }}</label>
+            <label for="mail-smtp-form-username" class="form-label fw-medium">{{
+              'MAIL.USERNAME' | translate
+            }}</label>
             <input
+              id="mail-smtp-form-username"
               type="text"
               class="form-control"
               [formField]="smtpForm.username"
@@ -141,9 +152,12 @@
 
           <!-- Password -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ 'MAIL.PASSWORD' | translate }}</label>
+            <label for="mail-smtp-form-password" class="form-label fw-medium">{{
+              'MAIL.PASSWORD' | translate
+            }}</label>
             <div class="input-group">
               <input
+                id="mail-smtp-form-password"
                 [type]="showPassword() ? 'text' : 'password'"
                 class="form-control"
                 [formField]="smtpForm.password"
@@ -168,8 +182,11 @@
 
           <!-- From email -->
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ 'MAIL.FROM_EMAIL' | translate }}</label>
+            <label for="mail-smtp-form-from-email" class="form-label fw-medium">{{
+              'MAIL.FROM_EMAIL' | translate
+            }}</label>
             <input
+              id="mail-smtp-form-from-email"
               type="email"
               class="form-control"
               [formField]="smtpForm.from_email"
@@ -182,11 +199,13 @@
 
           <!-- Recipient email -->
           <div class="mb-4">
-            <label class="form-label fw-medium">
+            <label for="mail-smtp-form-recipient-email" class="form-label fw-medium">
               {{ 'MAIL.RECIPIENT_EMAIL' | translate }}
               <span class="text-danger ms-1">*</span>
             </label>
             <input
+              id="mail-smtp-form-recipient-email"
+              aria-describedby="mail-smtp-form-recipient-email-error"
               type="email"
               class="form-control"
               [formField]="smtpForm.recipient_email"
@@ -195,7 +214,7 @@
             @if (
               smtpForm.recipient_email().touched() && smtpForm.recipient_email().errors().length
             ) {
-              <div class="invalid-feedback">
+              <div id="mail-smtp-form-recipient-email-error" class="invalid-feedback">
                 {{ smtpForm.recipient_email().errors()[0].message | translate }}
               </div>
             } @else {

@@ -1,8 +1,41 @@
-"""Test settings: an isolated data directory, without the developer's .env."""
+"""Test settings: an isolated data directory, without the developer's .env or shell."""
 
+import ast
 import os
 import secrets
 import tempfile
+from pathlib import Path
+
+
+def _setting_variables() -> set[str]:
+    """Return every variable the settings read: field names and their aliases.
+
+    Read from the source of app/config.py, which builds the settings when it is
+    imported: they must be cleared before.
+    """
+    source = Path(__file__).resolve().parents[1] / "app" / "config.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    settings = next(
+        node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Settings"
+    )
+    names: set[str] = set()
+    for node in ast.walk(settings):
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+        elif isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_env":
+            names.update(arg.value for arg in node.args if isinstance(arg, ast.Constant))
+        elif isinstance(node, ast.keyword) and node.arg == "validation_alias":
+            if isinstance(node.value, ast.Constant):
+                names.add(node.value.value)
+    return {name.upper() for name in names}
+
+
+# A variable exported in the developer's shell (OIDC_ENABLED, SMTP_HOST...) must
+# not change the tests: a test that needs a setting sets it itself.
+_SETTING_VARIABLES = _setting_variables()
+for _name in list(os.environ):
+    if _name.upper() in _SETTING_VARIABLES:  # the settings ignore the case
+        del os.environ[_name]
 
 # Set before the app is imported: the settings and the database engine are
 # built at import time.

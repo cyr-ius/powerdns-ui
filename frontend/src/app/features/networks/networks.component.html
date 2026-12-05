@@ -138,10 +138,12 @@
               <div class="alert alert-danger py-2 small">{{ addError() }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="networks-add-form-network" class="form-label fw-medium"
                 >{{ 'NETWORKS.NETWORK_CIDR' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="networks-add-form-network"
+                aria-describedby="networks-add-form-network-error"
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="
@@ -151,17 +153,18 @@
                 [formField]="addForm.network"
               />
               @if (addForm.network().touched() && addForm.network().errors().length) {
-                <div class="invalid-feedback">
+                <div id="networks-add-form-network-error" class="invalid-feedback">
                   {{ addForm.network().errors()[0].message }}
                 </div>
               }
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium"
+              <label for="networks-add-form-view" class="form-label fw-medium"
                 >{{ 'NETWORKS.DNS_VIEW' | translate }} <span class="text-danger">*</span></label
               >
               @if (availableViews().length > 0) {
                 <select
+                  id="networks-add-form-view"
                   class="form-select"
                   [class.is-invalid]="addForm.view().touched() && addForm.view().errors().length"
                   [formField]="addForm.view"
@@ -173,6 +176,7 @@
                 </select>
               } @else {
                 <input
+                  aria-describedby="networks-add-form-view-error"
                   type="text"
                   class="form-control"
                   [class.is-invalid]="addForm.view().touched() && addForm.view().errors().length"
@@ -181,7 +185,7 @@
                 />
               }
               @if (addForm.view().touched() && addForm.view().errors().length) {
-                <div class="invalid-feedback">
+                <div id="networks-add-form-view-error" class="invalid-feedback">
                   {{ addForm.view().errors()[0].message }}
                 </div>
               }

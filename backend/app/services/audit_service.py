@@ -3,6 +3,7 @@
 import json
 import logging
 import logging.handlers
+import re
 import smtplib
 import socket
 import time
@@ -10,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from email.mime.text import MIMEText
 from typing import Any, Literal
 
+import httpx
 from sqlmodel import delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -18,6 +20,7 @@ from app.exceptions import SecretRequiredError
 from app.models.audit_log import AuditLog
 from app.models.smtp_settings import SmtpSettings
 from app.models.syslog_settings import SyslogSettings
+from app.services.pdns_service import pdns_request
 
 # Columns the audit log can be sorted by (each one is a column of AuditLog).
 AuditSortColumn = Literal[
@@ -214,10 +217,10 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
         handler.close()
         syslog_logger.removeHandler(handler)
     except Exception as exc:
-        logger.warning("Impossible d'envoyer vers syslog : %s", exc)
+        logger.warning("Cannot send the audit event to syslog: %s", exc)
 
 
-def _parse_filter_list(raw: str) -> list[str]:
+def parse_filter_list(raw: str) -> list[str]:
     """Decode a stored JSON list of alert filters; anything else is no filter."""
     if not raw:
         return []
@@ -230,9 +233,9 @@ def _parse_filter_list(raw: str) -> list[str]:
 
 def _matches_alert_filters(cfg: SmtpSettings, entry: AuditLog) -> bool:
     """Tell whether an audit entry passes the action, resource and status filters."""
-    actions = _parse_filter_list(cfg.alert_actions)
-    resources = _parse_filter_list(cfg.alert_resources)
-    statuses = _parse_filter_list(cfg.alert_statuses)
+    actions = parse_filter_list(cfg.alert_actions)
+    resources = parse_filter_list(cfg.alert_resources)
+    statuses = parse_filter_list(cfg.alert_statuses)
     if actions and entry.action not in actions:
         return False
     if resources and entry.resource_type not in resources:
@@ -413,7 +416,7 @@ def _send_audit_email(cfg: SmtpSettings, entry: AuditLog) -> None:
             "\n".join(body_lines),
         )
     except Exception as exc:
-        logger.warning("Impossible d'envoyer l'email d'audit : %s", exc)
+        logger.warning("Cannot send the audit email: %s", exc)
 
 
 async def list_audit_logs(
@@ -503,3 +506,70 @@ async def upsert_syslog_settings(db: AsyncSession, data: dict[str, Any]) -> Sysl
     await db.commit()
     await db.refresh(existing)
     return existing
+
+
+# ── PowerDNS logs ────────────────────────────────────────────────────────────
+
+_PDNS_SERVER = "/servers/localhost"
+
+# PowerDNS 5.x logfmt-style log lines, e.g.:
+#   Aug 02 19:55:03 msg="Packet denied" subsystem="receiver0" prio="Error"
+#   ts="1785693303.307" key="jerome-dyndns"   (one line)
+_LOG_TS_RE = re.compile(r"^(?P<ts>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<rest>.*)$")
+_LOG_KV_RE = re.compile(r'(?P<key>\w+)="(?P<qval>[^"]*)"|(?P<key2>\w+)=(?P<val>\S+)')
+
+
+def parse_pdns_log_line(raw: str) -> dict[str, Any]:
+    """Split a PowerDNS log line into its timestamp, fields and message."""
+    timestamp = None
+    rest = raw
+    if m := _LOG_TS_RE.match(raw):
+        timestamp = m.group("ts")
+        rest = m.group("rest")
+
+    fields = {}
+    for m in _LOG_KV_RE.finditer(rest):
+        key = m.group("key") or m.group("key2")
+        value = m.group("qval") if m.group("key") else m.group("val")
+        fields[key] = value
+
+    message = fields.pop("msg", None)
+    prio = fields.pop("prio", None)
+    subsystem = fields.pop("subsystem", None)
+    fields.pop("ts", None)
+
+    if message is None:
+        # Not a logfmt line (e.g. a backend's freeform banner) — use the text as-is.
+        message = rest.strip()
+        fields = {}
+
+    return {
+        "timestamp": timestamp,
+        "prio": prio,
+        "subsystem": subsystem,
+        "message": message,
+        "fields": fields,
+    }
+
+
+async def get_pdns_logs() -> list[dict[str, Any]]:
+    """Return the recent PowerDNS log messages, parsed; none when PowerDNS refuses."""
+    try:
+        stats = await pdns_request(
+            "GET", f"{_PDNS_SERVER}/statistics", params={"includerings": "true"}
+        )
+    except httpx.HTTPStatusError:
+        return []
+
+    for item in stats:
+        if item.get("name") == "logmessages" and item.get("type") == "RingStatisticItem":
+            entries = []
+            for e in item.get("value", []):
+                raw = e.get("name", "")
+                try:
+                    count = int(e.get("value", "0"))
+                except ValueError:
+                    count = 0
+                entries.append({"raw": raw, "count": count, **parse_pdns_log_line(raw)})
+            return entries
+    return []

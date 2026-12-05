@@ -15,8 +15,14 @@
   }
 
   <div class="mb-3">
-    <label class="form-label fw-medium">{{ 'ZONE_DETAIL.ZONE_TYPE' | translate }}</label>
-    <select class="form-select" [formField]="settingsForm.kind">
+    <label for="zone-settings-settings-form-kind" class="form-label fw-medium">{{
+      'ZONE_DETAIL.ZONE_TYPE' | translate
+    }}</label>
+    <select
+      id="zone-settings-settings-form-kind"
+      class="form-select"
+      [formField]="settingsForm.kind"
+    >
       <option value="Native">Native</option>
       <option value="Master">Master</option>
       <option value="Slave">Slave</option>
@@ -25,8 +31,11 @@
 
   @if (settingsModel().kind === 'Slave' || settingsModel().kind === 'Secondary') {
     <div class="mb-4">
-      <label class="form-label fw-medium">{{ 'ZONE_DETAIL.MASTER_SERVERS' | translate }}</label>
+      <label for="zone-settings-settings-form-masters" class="form-label fw-medium">{{
+        'ZONE_DETAIL.MASTER_SERVERS' | translate
+      }}</label>
       <input
+        id="zone-settings-settings-form-masters"
         type="text"
         class="form-control"
         placeholder="ns1.example.com, ns2.example.com"

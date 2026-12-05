@@ -133,10 +133,12 @@
               </div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="tsigkeys-create-form-name" class="form-label fw-medium"
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="tsigkeys-create-form-name"
+                aria-describedby="tsigkeys-create-form-name-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -147,25 +149,32 @@
               />
               <div class="form-text">{{ 'TSIGKEYS.NAME_HELP' | translate }}</div>
               @if (createForm.name().touched() && createForm.name().errors().length) {
-                <div class="invalid-feedback">
+                <div id="tsigkeys-create-form-name-error" class="invalid-feedback">
                   {{ createForm.name().errors()[0].message | translate }}
                 </div>
               }
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ 'TSIGKEYS.ALGORITHM' | translate }}</label>
-              <select class="form-select" [formField]="createForm.algorithm">
+              <label for="tsigkeys-create-form-algorithm" class="form-label fw-medium">{{
+                'TSIGKEYS.ALGORITHM' | translate
+              }}</label>
+              <select
+                id="tsigkeys-create-form-algorithm"
+                class="form-select"
+                [formField]="createForm.algorithm"
+              >
                 @for (a of algorithms; track a) {
                   <option [value]="a">{{ a }}</option>
                 }
               </select>
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium">
+              <label for="tsigkeys-create-form-secret" class="form-label fw-medium">
                 {{ 'TSIGKEYS.SECRET_BASE64' | translate }}
                 <span class="text-muted small">{{ 'TSIGKEYS.SECRET_OPTIONAL' | translate }}</span>
               </label>
               <input
+                id="tsigkeys-create-form-secret"
                 type="text"
                 class="form-control font-monospace"
                 [placeholder]="'TSIGKEYS.SECRET_PLACEHOLDER' | translate"

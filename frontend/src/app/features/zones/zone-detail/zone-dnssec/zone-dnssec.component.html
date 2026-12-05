@@ -221,29 +221,42 @@
               <div class="alert alert-danger py-2 small">{{ keyError() }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ 'ZONE_DETAIL.KEY_TYPE' | translate }}</label>
-              <select class="form-select" [formField]="keyForm.keytype">
+              <label for="zone-dnssec-key-form-keytype" class="form-label fw-medium">{{
+                'ZONE_DETAIL.KEY_TYPE' | translate
+              }}</label>
+              <select
+                id="zone-dnssec-key-form-keytype"
+                class="form-select"
+                [formField]="keyForm.keytype"
+              >
                 <option value="ksk">KSK — Key Signing Key</option>
                 <option value="zsk">ZSK — Zone Signing Key</option>
                 <option value="csk">CSK — Combined Signing Key</option>
               </select>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium">Algorithm</label>
-              <select class="form-select" [formField]="keyForm.algorithm">
+              <label for="zone-dnssec-key-form-algorithm" class="form-label fw-medium"
+                >Algorithm</label
+              >
+              <select
+                id="zone-dnssec-key-form-algorithm"
+                class="form-select"
+                [formField]="keyForm.algorithm"
+              >
                 @for (a of cryptoAlgorithms; track a) {
                   <option [value]="a">{{ a }}</option>
                 }
               </select>
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium"
+              <label for="zone-dnssec-key-form-bits" class="form-label fw-medium"
                 >{{ 'ZONE_DETAIL.KEY_SIZE' | translate }}
                 <span class="text-muted small">{{
                   'ZONE_DETAIL.KEY_SIZE_OPTIONAL' | translate
                 }}</span></label
               >
               <input
+                id="zone-dnssec-key-form-bits"
                 type="number"
                 class="form-control"
                 [placeholder]="'ZONE_DETAIL.KEY_DEFAULT_SIZE' | translate"

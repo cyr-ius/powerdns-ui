@@ -28,6 +28,7 @@ import { TableSort, matchesSearch } from '../../../shared/utils/table-sort';
     TableSearchComponent,
   ],
   templateUrl: './profile-tokens.component.html',
+  styleUrl: './profile-tokens.component.css',
 })
 export class ProfileTokensComponent {
   readonly appInfoSvc = inject(AppInfoService);

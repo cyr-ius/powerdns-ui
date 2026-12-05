@@ -3,7 +3,7 @@
 **PowerDNS UI** is a modern web management interface for the [PowerDNS Authoritative Server](https://www.powerdns.com/auth.html). It wraps the PowerDNS REST API with an Angular frontend, a FastAPI backend, and its own user/role/audit layer, so teams can manage zones, records, DNSSEC, catalog zones and more without touching the raw API or a CLI.
 
 [![License](https://img.shields.io/badge/License-MIT-blue)](license.md)
-![Python](https://img.shields.io/badge/Python-3.14%2B-blue)
+![Python](https://img.shields.io/badge/Python-3.15%2B-blue)
 ![Angular](https://img.shields.io/badge/Angular-22-green)
 
 [Get started :material-arrow-right:](getting-started.md){ .md-button .md-button--primary }
@@ -50,7 +50,7 @@ See the [Features](features/zones.md) section for a detailed walkthrough of each
 └───────────────┬─────────────────────┘
                 │ HTTP
 ┌───────────────▼─────────────────────┐
-│        FastAPI  (Python 3.14+)      │
+│        FastAPI  (Python 3.15+)      │
 │        SQLite  (SQLModel)           │
 └───────────────┬─────────────────────┘
                 │ REST API

@@ -7,6 +7,7 @@ import { passwordCriteria } from '../../utils/password-policy';
   selector: 'app-password-policy',
   imports: [TranslatePipe],
   templateUrl: './password-policy.component.html',
+  styleUrl: './password-policy.component.css',
   host: { class: 'd-block' },
 })
 export class PasswordPolicyComponent {

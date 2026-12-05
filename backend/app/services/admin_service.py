@@ -6,7 +6,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import env_overrides
-from app.exceptions import SecretRequiredError
+from app.exceptions import ConflictError, SecretRequiredError
 from app.models.account import Account, UserAccount, ZoneRole
 from app.models.acme_key import AcmeApiKey
 from app.models.oidc_settings import OidcSettings
@@ -30,9 +30,11 @@ async def list_users(db: AsyncSession) -> list[dict[str, Any]]:
     return output
 
 
-async def count_admins(db: AsyncSession) -> int:
-    """Return the number of super admins."""
-    result = await db.exec(select(User).where(User.is_admin == True))  # noqa: E712
+async def count_active_admins(db: AsyncSession) -> int:
+    """Return the number of active super admins: a disabled one cannot sign in."""
+    result = await db.exec(
+        select(User).where(User.is_admin == True, User.is_active == True)  # noqa: E712
+    )
     return len(result.all())
 
 
@@ -50,6 +52,56 @@ async def count_active_oidc_admins(db: AsyncSession) -> int:
         )
     )
     return len(result.all())
+
+
+async def _oidc_only(db: AsyncSession) -> bool:
+    """Tell whether local login is disabled, leaving OIDC as the only way in."""
+    cfg = await get_oidc_settings(db)
+    return bool(cfg and cfg.enabled and cfg.local_login_disabled)
+
+
+async def check_user_change(
+    db: AsyncSession, user: User, *, demoting: bool, deactivating: bool
+) -> None:
+    """Refuse to demote or deactivate the last admin able to sign in.
+
+    Raises ConflictError for the last super admin, and for the last OIDC admin
+    while local login is disabled (the only admins who can still sign in then).
+    """
+    if not (demoting or deactivating):
+        return
+    if user.is_admin and user.is_active and await count_active_admins(db) <= 1:
+        action = "demote" if demoting else "deactivate"
+        raise ConflictError(f"Cannot {action} the last super admin")
+    if (
+        user.is_oidc
+        and user.is_admin
+        and user.is_active
+        and await _oidc_only(db)
+        and await count_active_oidc_admins(db) <= 1
+    ):
+        action = "demote" if demoting else "deactivate"
+        raise ConflictError(f"Cannot {action} the last OIDC admin while local login is disabled")
+
+
+async def check_user_deletion(db: AsyncSession, user: User) -> None:
+    """Refuse to delete the last OIDC admin while local login is disabled."""
+    if (
+        user.is_oidc
+        and user.is_admin
+        and user.is_active
+        and await _oidc_only(db)
+        and await count_active_oidc_admins(db) <= 1
+    ):
+        raise ConflictError("Cannot delete the last OIDC admin while local login is disabled")
+
+
+async def check_oidc_settings_change(
+    db: AsyncSession, *, enabled: bool, local_login_disabled: bool
+) -> None:
+    """Refuse to disable local login when no active OIDC admin could sign in."""
+    if enabled and local_login_disabled and await count_active_oidc_admins(db) < 1:
+        raise ConflictError("Cannot disable local login without an active OIDC admin")
 
 
 async def list_users_basic(db: AsyncSession) -> list[dict[str, Any]]:

@@ -1,13 +1,10 @@
 """Audit routes (super admins only): audit log, PowerDNS logs, syslog and SMTP."""
 
-import json
 import logging
-import re
 import smtplib
 from datetime import datetime
 from typing import Annotated, Any
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.concurrency import run_in_threadpool
 
@@ -24,52 +21,10 @@ from app.schemas.audit import (
     SyslogSettingsUpdate,
 )
 from app.services import audit_service
-from app.services.pdns_service import pdns_request
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/audit", dependencies=[Depends(get_current_admin)])
-
-_SERVER = "/servers/localhost"
-
-# PowerDNS 5.x logfmt-style log lines, e.g.:
-#   Aug 02 19:55:03 msg="Packet denied" subsystem="receiver0" prio="Error"
-#   ts="1785693303.307" key="jerome-dyndns"   (one line)
-_LOG_TS_RE = re.compile(r"^(?P<ts>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<rest>.*)$")
-_LOG_KV_RE = re.compile(r'(?P<key>\w+)="(?P<qval>[^"]*)"|(?P<key2>\w+)=(?P<val>\S+)')
-
-
-def _parse_pdns_log_line(raw: str) -> dict[str, Any]:
-    """Split a PowerDNS log line into its timestamp, fields and message."""
-    timestamp = None
-    rest = raw
-    if m := _LOG_TS_RE.match(raw):
-        timestamp = m.group("ts")
-        rest = m.group("rest")
-
-    fields = {}
-    for m in _LOG_KV_RE.finditer(rest):
-        key = m.group("key") or m.group("key2")
-        value = m.group("qval") if m.group("key") else m.group("val")
-        fields[key] = value
-
-    message = fields.pop("msg", None)
-    prio = fields.pop("prio", None)
-    subsystem = fields.pop("subsystem", None)
-    fields.pop("ts", None)
-
-    if message is None:
-        # Not a logfmt line (e.g. a backend's freeform banner) — use the text as-is.
-        message = rest.strip()
-        fields = {}
-
-    return {
-        "timestamp": timestamp,
-        "prio": prio,
-        "subsystem": subsystem,
-        "message": message,
-        "fields": fields,
-    }
 
 
 @router.get("", response_model=list[AuditLogResponse])
@@ -126,25 +81,9 @@ async def count_audit_logs(
 
 
 @router.get("/pdns-logs", response_model=list[PdnsLogEntry])
-async def get_pdns_logs() -> list[Any]:
+async def get_pdns_logs() -> list[dict[str, Any]]:
     """Return the recent PowerDNS log messages, parsed."""
-    try:
-        stats = await pdns_request("GET", f"{_SERVER}/statistics", params={"includerings": "true"})
-    except httpx.HTTPStatusError:
-        return []
-
-    for item in stats:
-        if item.get("name") == "logmessages" and item.get("type") == "RingStatisticItem":
-            entries = []
-            for e in item.get("value", []):
-                raw = e.get("name", "")
-                try:
-                    count = int(e.get("value", "0"))
-                except ValueError:
-                    count = 0
-                entries.append({"raw": raw, "count": count, **_parse_pdns_log_line(raw)})
-            return entries
-    return []
+    return await audit_service.get_pdns_logs()
 
 
 @router.get("/syslog", response_model=SyslogSettingsResponse)
@@ -189,17 +128,6 @@ async def update_syslog_settings(
     )
 
 
-def _parse_filter_list(raw: str) -> list[str]:
-    """Decode a stored JSON list of alert filters."""
-    if not raw:
-        return []
-    try:
-        parsed = json.loads(raw)
-        return parsed if isinstance(parsed, list) else []
-    except json.JSONDecodeError, ValueError:
-        return []
-
-
 def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
     """Return the SMTP settings without the password."""
     return SmtpSettingsResponse(
@@ -212,9 +140,9 @@ def _smtp_response(cfg: SmtpSettings) -> SmtpSettingsResponse:
         recipient_email=cfg.recipient_email,
         use_tls=cfg.use_tls,
         use_starttls=cfg.use_starttls,
-        alert_actions=_parse_filter_list(cfg.alert_actions),
-        alert_resources=_parse_filter_list(cfg.alert_resources),
-        alert_statuses=_parse_filter_list(cfg.alert_statuses),
+        alert_actions=audit_service.parse_filter_list(cfg.alert_actions),
+        alert_resources=audit_service.parse_filter_list(cfg.alert_resources),
+        alert_statuses=audit_service.parse_filter_list(cfg.alert_statuses),
         env_locked=audit_service.smtp_env_locked_fields(),
     )
 

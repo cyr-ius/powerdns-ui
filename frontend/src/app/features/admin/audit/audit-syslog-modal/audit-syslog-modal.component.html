@@ -33,52 +33,79 @@
           <fieldset [disabled]="!syslogModel().enabled" [class.opacity-50]="!syslogModel().enabled">
             <div class="row g-3">
               <div class="col-8">
-                <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_HOST' | translate }}</label>
+                <label for="audit-syslog-modal-syslog-form-host" class="form-label fw-medium">{{
+                  'AUDIT.SYSLOG_HOST' | translate
+                }}</label>
                 <input
+                  id="audit-syslog-modal-syslog-form-host"
+                  aria-describedby="audit-syslog-modal-syslog-form-host-error"
                   type="text"
                   class="form-control"
                   [formField]="syslogForm.host"
                   placeholder="localhost"
                 />
                 @if (syslogForm.host().touched() && syslogForm.host().errors().length) {
-                  <div class="invalid-feedback d-block">
+                  <div
+                    id="audit-syslog-modal-syslog-form-host-error"
+                    class="invalid-feedback d-block"
+                  >
                     {{ syslogForm.host().errors()[0].message | translate }}
                   </div>
                 }
               </div>
               <div class="col-4">
-                <label class="form-label fw-medium">{{ 'AUDIT.SYSLOG_PORT' | translate }}</label>
-                <input type="number" class="form-control" [formField]="syslogForm.port" />
+                <label for="audit-syslog-modal-syslog-form-port" class="form-label fw-medium">{{
+                  'AUDIT.SYSLOG_PORT' | translate
+                }}</label>
+                <input
+                  id="audit-syslog-modal-syslog-form-port"
+                  type="number"
+                  class="form-control"
+                  [formField]="syslogForm.port"
+                  aria-describedby="audit-syslog-modal-syslog-form-port-error"
+                />
                 @if (syslogForm.port().touched() && syslogForm.port().errors().length) {
-                  <div class="invalid-feedback d-block">
+                  <div
+                    id="audit-syslog-modal-syslog-form-port-error"
+                    class="invalid-feedback d-block"
+                  >
                     {{ syslogForm.port().errors()[0].message | translate }}
                   </div>
                 }
               </div>
               <div class="col-6">
-                <label class="form-label fw-medium">{{
+                <label for="audit-syslog-modal-syslog-form-protocol" class="form-label fw-medium">{{
                   'AUDIT.SYSLOG_PROTOCOL' | translate
                 }}</label>
-                <select class="form-select" [formField]="syslogForm.protocol">
+                <select
+                  id="audit-syslog-modal-syslog-form-protocol"
+                  class="form-select"
+                  [formField]="syslogForm.protocol"
+                >
                   <option value="udp">UDP</option>
                   <option value="tcp">TCP</option>
                 </select>
               </div>
               <div class="col-6">
-                <label class="form-label fw-medium">{{
+                <label for="audit-syslog-modal-syslog-form-facility" class="form-label fw-medium">{{
                   'AUDIT.SYSLOG_FACILITY' | translate
                 }}</label>
-                <select class="form-select" [formField]="syslogForm.facility">
+                <select
+                  id="audit-syslog-modal-syslog-form-facility"
+                  class="form-select"
+                  [formField]="syslogForm.facility"
+                >
                   @for (f of facilities; track f) {
                     <option [value]="f">{{ f }}</option>
                   }
                 </select>
               </div>
               <div class="col-12">
-                <label class="form-label fw-medium">{{
+                <label for="audit-syslog-modal-syslog-form-app-name" class="form-label fw-medium">{{
                   'AUDIT.SYSLOG_APP_NAME' | translate
                 }}</label>
                 <input
+                  id="audit-syslog-modal-syslog-form-app-name"
                   type="text"
                   class="form-control"
                   [formField]="syslogForm.app_name"

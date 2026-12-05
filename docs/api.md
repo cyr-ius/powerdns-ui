@@ -4,7 +4,7 @@ PowerDNS UI's backend is a FastAPI application, and interactive API documentatio
 
 ## Swagger UI
 
-- **http://localhost:8080/api/docs**
+- **http://localhost:8000/api/docs**
 
 The OpenAPI schema declares the Bearer scheme used by [Personal Access Tokens](features/acme-pat.md#personal-access-tokens-pat), so you can authorize Swagger UI's "Try it out" requests with a token generated from your profile.
 

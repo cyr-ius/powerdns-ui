@@ -94,10 +94,12 @@
     }
     <div class="row g-3 align-items-end">
       <div class="col-md-6">
-        <label class="form-label fw-medium">{{ 'STATISTICS.ZONE_DNS' | translate }}</label>
+        <label for="statistics-flush-form-zone" class="form-label fw-medium">{{
+          'STATISTICS.ZONE_DNS' | translate
+        }}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-globe2"></i></span>
-          <select class="form-select" [formField]="flushForm.zone">
+          <select id="statistics-flush-form-zone" class="form-select" [formField]="flushForm.zone">
             <option value="">
               @if (zonesLoading()) {
                 {{ 'COMMON.LOADING' | translate }}

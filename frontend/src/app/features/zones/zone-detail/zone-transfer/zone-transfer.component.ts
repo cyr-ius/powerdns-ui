@@ -10,6 +10,7 @@ import { ZoneMetadataEntries } from '../zone-metadata-entries';
   selector: 'app-zone-transfer',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './zone-transfer.component.html',
+  styleUrl: './zone-transfer.component.css',
   providers: [ZoneMetadataEntries],
   host: { class: 'd-block' },
 })

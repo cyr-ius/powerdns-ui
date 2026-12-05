@@ -7,6 +7,7 @@ import { AppInfoService } from '../../core/services/app-info.service';
   selector: 'app-about',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './about.component.html',
+  styleUrl: './about.component.css',
 })
 export class AboutComponent implements OnInit {
   readonly appInfoSvc = inject(AppInfoService);

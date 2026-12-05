@@ -13,6 +13,7 @@ import { passwordMeetsPolicy } from '../../../shared/utils/password-policy';
   selector: 'app-profile-password',
   imports: [FormField, TranslatePipe, PasswordPolicyComponent],
   templateUrl: './profile-password.component.html',
+  styleUrl: './profile-password.component.css',
 })
 export class ProfilePasswordComponent {
   readonly auth = inject(AuthService);

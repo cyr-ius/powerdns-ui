@@ -156,10 +156,12 @@
 
             @if (createMode() === 'standard') {
               <div class="mb-3">
-                <label class="form-label fw-medium"
+                <label for="zone-list-create-form-name" class="form-label fw-medium"
                   >{{ 'ZONES.ZONE_NAME' | translate }} <span class="text-danger">*</span></label
                 >
                 <input
+                  id="zone-list-create-form-name"
+                  aria-describedby="zone-list-create-form-name-error"
                   type="text"
                   class="form-control"
                   [class.is-invalid]="
@@ -169,17 +171,19 @@
                   [formField]="createForm.name"
                 />
                 @if (createForm.name().touched() && createForm.name().errors().length) {
-                  <div class="invalid-feedback">
+                  <div id="zone-list-create-form-name-error" class="invalid-feedback">
                     {{ createForm.name().errors()[0].message }}
                   </div>
                 }
               </div>
             } @else {
               <div class="mb-3">
-                <label class="form-label fw-medium">
+                <label for="zone-list-reverse-cidr" class="form-label fw-medium">
                   {{ 'ZONES.CIDR_NETWORK' | translate }} <span class="text-danger">*</span>
                 </label>
                 <input
+                  id="zone-list-reverse-cidr"
+                  aria-describedby="zone-list-reverse-cidr-error"
                   type="text"
                   class="form-control font-monospace"
                   [class.is-invalid]="reverseCidr().trim() && !reverseZoneName()"
@@ -188,7 +192,9 @@
                   (input)="reverseCidr.set($any($event.target).value)"
                 />
                 @if (reverseCidr().trim() && !reverseZoneName()) {
-                  <div class="invalid-feedback">{{ 'ZONES.CIDR_INVALID' | translate }}</div>
+                  <div id="zone-list-reverse-cidr-error" class="invalid-feedback">
+                    {{ 'ZONES.CIDR_INVALID' | translate }}
+                  </div>
                 }
                 <div class="form-text">{{ 'ZONES.CIDR_HELP' | translate }}</div>
               </div>
@@ -202,18 +208,26 @@
             }
 
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ 'COMMON.TYPE' | translate }}</label>
-              <select class="form-select" [formField]="createForm.kind">
+              <label for="zone-list-create-form-kind" class="form-label fw-medium">{{
+                'COMMON.TYPE' | translate
+              }}</label>
+              <select
+                id="zone-list-create-form-kind"
+                class="form-select"
+                [formField]="createForm.kind"
+              >
                 <option value="Native">Native</option>
                 <option value="Master">Master</option>
                 <option value="Slave">Slave</option>
               </select>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="zone-list-create-form-nameservers" class="form-label fw-medium"
                 >{{ 'ZONES.NAMESERVERS' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="zone-list-create-form-nameservers"
+                aria-describedby="zone-list-create-form-nameservers-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -223,7 +237,7 @@
                 [formField]="createForm.nameservers"
               />
               @if (createForm.nameservers().touched() && createForm.nameservers().errors().length) {
-                <div class="invalid-feedback">
+                <div id="zone-list-create-form-nameservers-error" class="invalid-feedback">
                   {{ createForm.nameservers().errors()[0].message }}
                 </div>
               } @else {
@@ -232,8 +246,14 @@
             </div>
             @if (accounts().length > 0) {
               <div class="mb-3">
-                <label class="form-label fw-medium">{{ 'COMMON.ACCOUNT' | translate }}</label>
-                <select class="form-select" [formField]="createForm.account">
+                <label for="zone-list-create-form-account" class="form-label fw-medium">{{
+                  'COMMON.ACCOUNT' | translate
+                }}</label>
+                <select
+                  id="zone-list-create-form-account"
+                  class="form-select"
+                  [formField]="createForm.account"
+                >
                   <option value="">{{ 'COMMON.NONE' | translate }}</option>
                   @for (acc of accounts(); track acc) {
                     <option [value]="acc">{{ acc }}</option>
@@ -243,8 +263,14 @@
             }
             @if (catalogues().length > 0) {
               <div class="mb-0">
-                <label class="form-label fw-medium">{{ 'ZONES.CATALOG' | translate }}</label>
-                <select class="form-select" [formField]="createForm.catalog">
+                <label for="zone-list-create-form-catalog" class="form-label fw-medium">{{
+                  'ZONES.CATALOG' | translate
+                }}</label>
+                <select
+                  id="zone-list-create-form-catalog"
+                  class="form-select"
+                  [formField]="createForm.catalog"
+                >
                   <option value="">{{ 'COMMON.NONE' | translate }}</option>
                   @for (cat of catalogues(); track cat.id) {
                     <option [value]="cat.name">{{ cat.name }}</option>
@@ -254,8 +280,14 @@
               </div>
             }
             <div class="mb-0 mt-3">
-              <label class="form-label fw-medium">{{ 'ZONES.SOA_EDIT_API' | translate }}</label>
-              <select class="form-select" [formField]="createForm.soaEditApi">
+              <label for="zone-list-create-form-soa-edit-api" class="form-label fw-medium">{{
+                'ZONES.SOA_EDIT_API' | translate
+              }}</label>
+              <select
+                id="zone-list-create-form-soa-edit-api"
+                class="form-select"
+                [formField]="createForm.soaEditApi"
+              >
                 <option value="">{{ 'ZONES.SOA_EDIT_API_DEFAULT' | translate }}</option>
                 <option value="DEFAULT">DEFAULT</option>
                 <option value="INCREASE">INCREASE</option>

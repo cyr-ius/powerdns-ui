@@ -50,9 +50,9 @@ async def reassign_acme_key_owner(
             "reassign_owner",
             "acme_key",
             str(key_id),
-            {"detail": "Clé ACME introuvable"},
+            {"detail": "ACME key not found"},
         )
-        raise HTTPException(status_code=404, detail="Clé ACME introuvable")
+        raise HTTPException(status_code=404, detail="ACME key not found")
     await audit.success("reassign_owner", "acme_key", str(key_id), {"new_owner": user.username})
     return {
         **acme_service.key_to_response(key),
@@ -70,6 +70,6 @@ async def delete_acme_key(
     """Delete any ACME key."""
     deleted = await acme_service.delete_key_any(db, key_id)
     if not deleted:
-        await audit.failure("delete", "acme_key", str(key_id), {"detail": "Clé ACME introuvable"})
-        raise HTTPException(status_code=404, detail="Clé ACME introuvable")
+        await audit.failure("delete", "acme_key", str(key_id), {"detail": "ACME key not found"})
+        raise HTTPException(status_code=404, detail="ACME key not found")
     await audit.success("delete", "acme_key", str(key_id))

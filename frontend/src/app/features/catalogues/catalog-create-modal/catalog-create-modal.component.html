@@ -24,10 +24,12 @@
             <div class="alert alert-danger py-2 small">{{ createError() }}</div>
           }
           <div class="mb-3">
-            <label class="form-label fw-medium">
+            <label for="catalog-create-modal-create-form-name" class="form-label fw-medium">
               {{ 'CATALOGUES.CATALOG_NAME' | translate }} <span class="text-danger">*</span>
             </label>
             <input
+              id="catalog-create-modal-create-form-name"
+              aria-describedby="catalog-create-modal-create-form-name-error"
               type="text"
               class="form-control"
               [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
@@ -35,7 +37,7 @@
               [formField]="createForm.name"
             />
             @if (createForm.name().touched() && createForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="catalog-create-modal-create-form-name-error" class="invalid-feedback">
                 {{ createForm.name().errors()[0].message }}
               </div>
             }
@@ -44,7 +46,7 @@
             }
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium">
+            <label for="catalog-create-modal-create-form-servers" class="form-label fw-medium">
               @if (isConsumer()) {
                 {{ 'CATALOGUES.MASTER_SERVERS' | translate }} <span class="text-danger">*</span>
               } @else {
@@ -52,6 +54,8 @@
               }
             </label>
             <input
+              id="catalog-create-modal-create-form-servers"
+              aria-describedby="catalog-create-modal-create-form-servers-error"
               type="text"
               class="form-control font-monospace"
               [class.is-invalid]="
@@ -63,7 +67,7 @@
               [formField]="createForm.servers"
             />
             @if (createForm.servers().touched() && createForm.servers().errors().length) {
-              <div class="invalid-feedback">
+              <div id="catalog-create-modal-create-form-servers-error" class="invalid-feedback">
                 {{ createForm.servers().errors()[0].message }}
               </div>
             }
@@ -76,8 +80,14 @@
           </div>
           @if (accounts().length > 0) {
             <div class="mb-0">
-              <label class="form-label fw-medium">{{ 'COMMON.ACCOUNT' | translate }}</label>
-              <select class="form-select" [formField]="createForm.account">
+              <label for="catalog-create-modal-create-form-account" class="form-label fw-medium">{{
+                'COMMON.ACCOUNT' | translate
+              }}</label>
+              <select
+                id="catalog-create-modal-create-form-account"
+                class="form-select"
+                [formField]="createForm.account"
+              >
                 <option value="">{{ 'COMMON.NONE' | translate }}</option>
                 @for (acc of accounts(); track acc) {
                   <option [value]="acc">{{ acc }}</option>

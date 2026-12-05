@@ -21,10 +21,12 @@
           }
 
           <div class="mb-3">
-            <label class="form-label fw-medium"
+            <label for="token-create-modal-create-form-name" class="form-label fw-medium"
               >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
             >
             <input
+              id="token-create-modal-create-form-name"
+              aria-describedby="token-create-modal-create-form-name-error"
               type="text"
               class="form-control"
               [class.is-invalid]="createForm.name().touched() && createForm.name().errors().length"
@@ -32,18 +34,19 @@
               [formField]="createForm.name"
             />
             @if (createForm.name().touched() && createForm.name().errors().length) {
-              <div class="invalid-feedback">
+              <div id="token-create-modal-create-form-name-error" class="invalid-feedback">
                 {{ createForm.name().errors()[0].message | translate }}
               </div>
             }
             <div class="form-text">{{ 'TOKENS.NAME_HELP' | translate }}</div>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium">
+            <label for="token-create-modal-create-form-secret" class="form-label fw-medium">
               {{ 'TOKENS.SECRET' | translate }}
               <span class="text-muted small">{{ 'TOKENS.SECRET_OPTIONAL' | translate }}</span>
             </label>
             <input
+              id="token-create-modal-create-form-secret"
               type="text"
               class="form-control font-monospace"
               [placeholder]="'TOKENS.SECRET_PLACEHOLDER' | translate"
@@ -52,8 +55,14 @@
             <div class="form-text">{{ 'TOKENS.SECRET_HELP' | translate }}</div>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-medium">{{ 'TOKENS.DURATION_LABEL' | translate }}</label>
-            <select class="form-select" [formField]="createForm.duration">
+            <label for="token-create-modal-create-form-duration" class="form-label fw-medium">{{
+              'TOKENS.DURATION_LABEL' | translate
+            }}</label>
+            <select
+              id="token-create-modal-create-form-duration"
+              class="form-select"
+              [formField]="createForm.duration"
+            >
               @for (opt of durationOptions; track opt.value) {
                 <option [value]="opt.value">{{ opt.label | translate }}</option>
               }
@@ -61,11 +70,12 @@
             <div class="form-text">{{ 'TOKENS.DURATION_HELP' | translate }}</div>
           </div>
           <div class="mb-0">
-            <label class="form-label fw-medium">
+            <label for="token-create-modal-create-form-comment" class="form-label fw-medium">
               {{ 'TOKENS.COMMENT' | translate }}
               <span class="text-muted small">{{ 'TOKENS.COMMENT_OPTIONAL' | translate }}</span>
             </label>
             <textarea
+              id="token-create-modal-create-form-comment"
               class="form-control"
               rows="2"
               [placeholder]="'TOKENS.COMMENT_PLACEHOLDER' | translate"

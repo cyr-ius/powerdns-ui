@@ -112,11 +112,13 @@
               <div class="alert alert-danger py-2 small">{{ createError() }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="autoprimaries-create-form-ip" class="form-label fw-medium"
                 >{{ 'AUTOPRIMARIES.IP_ADDRESS' | translate }}
                 <span class="text-danger">*</span></label
               >
               <input
+                id="autoprimaries-create-form-ip"
+                aria-describedby="autoprimaries-create-form-ip-error"
                 type="text"
                 class="form-control font-monospace"
                 [class.is-invalid]="createForm.ip().touched() && createForm.ip().errors().length"
@@ -124,15 +126,19 @@
                 [formField]="createForm.ip"
               />
               @if (createForm.ip().touched() && createForm.ip().errors().length) {
-                <div class="invalid-feedback">{{ createForm.ip().errors()[0].message }}</div>
+                <div id="autoprimaries-create-form-ip-error" class="invalid-feedback">
+                  {{ createForm.ip().errors()[0].message }}
+                </div>
               }
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="autoprimaries-create-form-nameserver" class="form-label fw-medium"
                 >{{ 'AUTOPRIMARIES.DNS_SERVER' | translate }}
                 <span class="text-danger">*</span></label
               >
               <input
+                id="autoprimaries-create-form-nameserver"
+                aria-describedby="autoprimaries-create-form-nameserver-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -142,17 +148,18 @@
                 [formField]="createForm.nameserver"
               />
               @if (createForm.nameserver().touched() && createForm.nameserver().errors().length) {
-                <div class="invalid-feedback">
+                <div id="autoprimaries-create-form-nameserver-error" class="invalid-feedback">
                   {{ createForm.nameserver().errors()[0].message }}
                 </div>
               }
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium">
+              <label for="autoprimaries-create-form-account" class="form-label fw-medium">
                 {{ 'AUTOPRIMARIES.ACCOUNT_OPTIONAL' | translate }}
                 <span class="text-muted small">{{ 'COMMON.OPTIONAL' | translate }}</span>
               </label>
               <input
+                id="autoprimaries-create-form-account"
                 type="text"
                 class="form-control"
                 placeholder="my-account"

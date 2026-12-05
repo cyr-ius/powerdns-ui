@@ -1,6 +1,6 @@
 # 🌐 PowerDNS UI
 
-![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.14%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
+![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.15%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
 
 [ci::status]: https://img.shields.io/github/actions/workflow/status/cyr-ius/powerdns-ui/publish.yml?logo=github
 [ci::github]: https://github.com/cyr-ius/powerdns-ui/actions
@@ -70,7 +70,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8080:8080
+      - 8000:8000
 
 volumes:
   powerdns_data:
@@ -81,7 +81,7 @@ volumes:
 docker compose up -d
 ```
 
-Generate the password of the `admin` account, then open **http://localhost:8080** and log in with it. You must change it at the first login.
+Generate the password of the `admin` account, then open **http://localhost:8000** and log in with it. You must change it at the first login.
 
 ```bash
 docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password admin

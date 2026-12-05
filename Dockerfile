@@ -64,11 +64,11 @@ ARG VERSION
 ENV APP_VERSION=${VERSION:-"1.0.0"}
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8080/api/health || exit 1
+    CMD curl -f http://localhost:8000/api/health || exit 1
 
 VOLUME [ "/var/lib/powerdns-ui" ]
 
-EXPOSE 8080/tcp
+EXPOSE 8000/tcp
 
 # Uvicorn reads WEB_CONCURRENCY as its worker count. Raise it for more load:
 # the rate limits, sessions and signing key are shared through the database
@@ -80,4 +80,4 @@ ENV WEB_CONCURRENCY=1
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

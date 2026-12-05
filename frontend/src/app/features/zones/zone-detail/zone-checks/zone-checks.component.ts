@@ -8,6 +8,7 @@ import { ZoneDetailStore } from '../zone-detail.store';
   selector: 'app-zone-checks',
   imports: [TranslatePipe, NgTemplateOutlet],
   templateUrl: './zone-checks.component.html',
+  styleUrl: './zone-checks.component.css',
   host: { class: 'd-block' },
 })
 export class ZoneChecksComponent {

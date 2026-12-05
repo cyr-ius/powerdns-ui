@@ -32,8 +32,14 @@
 
           <fieldset [disabled]="!emailModel().enabled" [class.opacity-50]="!emailModel().enabled">
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ 'AUDIT.EMAIL_RECIPIENT' | translate }}</label>
+              <label
+                for="audit-email-modal-email-form-recipient-email"
+                class="form-label fw-medium"
+                >{{ 'AUDIT.EMAIL_RECIPIENT' | translate }}</label
+              >
               <input
+                id="audit-email-modal-email-form-recipient-email"
+                aria-describedby="audit-email-modal-email-form-recipient-email-error"
                 type="email"
                 class="form-control"
                 [formField]="emailForm.recipient_email"
@@ -42,7 +48,10 @@
               @if (
                 emailForm.recipient_email().touched() && emailForm.recipient_email().errors().length
               ) {
-                <div class="invalid-feedback d-block">
+                <div
+                  id="audit-email-modal-email-form-recipient-email-error"
+                  class="invalid-feedback d-block"
+                >
                   {{ emailForm.recipient_email().errors()[0].message | translate }}
                 </div>
               }
@@ -58,10 +67,17 @@
             </p>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                'AUDIT.FILTER_ACTION' | translate
-              }}</label>
-              <div class="d-flex flex-wrap gap-2">
+              <div
+                id="audit-email-modal-alert-action"
+                class="form-label small fw-semibold text-uppercase text-muted"
+              >
+                {{ 'AUDIT.FILTER_ACTION' | translate }}
+              </div>
+              <div
+                class="d-flex flex-wrap gap-2"
+                role="group"
+                aria-labelledby="audit-email-modal-alert-action"
+              >
                 @for (a of alertActions; track a) {
                   <div class="form-check form-check-inline">
                     <input
@@ -80,10 +96,17 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                'AUDIT.FILTER_RESOURCE' | translate
-              }}</label>
-              <div class="d-flex flex-wrap gap-2">
+              <div
+                id="audit-email-modal-alert-resource"
+                class="form-label small fw-semibold text-uppercase text-muted"
+              >
+                {{ 'AUDIT.FILTER_RESOURCE' | translate }}
+              </div>
+              <div
+                class="d-flex flex-wrap gap-2"
+                role="group"
+                aria-labelledby="audit-email-modal-alert-resource"
+              >
                 @for (r of alertResources; track r) {
                   <div class="form-check form-check-inline">
                     <input
@@ -102,10 +125,17 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold text-uppercase text-muted">{{
-                'AUDIT.FILTER_STATUS' | translate
-              }}</label>
-              <div class="d-flex flex-wrap gap-2">
+              <div
+                id="audit-email-modal-alert-status"
+                class="form-label small fw-semibold text-uppercase text-muted"
+              >
+                {{ 'AUDIT.FILTER_STATUS' | translate }}
+              </div>
+              <div
+                class="d-flex flex-wrap gap-2"
+                role="group"
+                aria-labelledby="audit-email-modal-alert-status"
+              >
                 @for (s of alertStatuses; track s) {
                   <div class="form-check form-check-inline">
                     <input

@@ -70,7 +70,7 @@ async def update_zone_acme_key(
         db, key_id, zone_name, payload.comment, payload.name
     )
     if updated is None:
-        raise HTTPException(status_code=404, detail="Clé ACME introuvable")
+        raise HTTPException(status_code=404, detail="ACME key not found")
     await audit.success("update", "acme_key", updated.name)
     return acme_service.key_to_response(updated)
 
@@ -87,5 +87,5 @@ async def delete_zone_acme_key(
     zone_name = access.zone.get("name", zone_id)
     deleted = await acme_service.delete_zone_key(db, key_id, zone_name)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Clé ACME introuvable")
+        raise HTTPException(status_code=404, detail="ACME key not found")
     await audit.success("delete", "acme_key", str(key_id), {"zone": zone_name})

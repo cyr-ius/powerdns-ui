@@ -32,7 +32,7 @@ jobs:
       image: powerdns-ui
       title: "PowerDNS UI"
       description: "PowerDNS UI - Secure DNS management"
-      smoke-port: 8080
+      smoke-port: 8000
       # PDNS_AUTH_API_KEY is required to start; /api/health never calls PowerDNS
       smoke-args: -e PDNS_AUTH_API_KEY=smoke-test-not-a-secret
       push: ${{ inputs.push == true }}

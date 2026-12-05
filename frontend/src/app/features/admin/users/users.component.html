@@ -151,10 +151,12 @@
               <div class="alert alert-danger py-2 small">{{ createError() | translate }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="users-create-form-username" class="form-label fw-medium"
                 >{{ 'USERS.USERNAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="users-create-form-username"
+                aria-describedby="users-create-form-username-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -164,16 +166,18 @@
                 autocomplete="off"
               />
               @if (createForm.username().touched() && createForm.username().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-create-form-username-error" class="invalid-feedback">
                   {{ createForm.username().errors()[0].message | translate }}
                 </div>
               }
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="users-create-form-password" class="form-label fw-medium"
                 >{{ 'USERS.PASSWORD' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="users-create-form-password"
+                aria-describedby="users-create-form-password-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -183,15 +187,22 @@
                 autocomplete="new-password"
               />
               @if (createForm.password().touched() && createForm.password().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-create-form-password-error" class="invalid-feedback">
                   {{ createForm.password().errors()[0].message | translate }}
                 </div>
               }
               <app-password-policy [password]="createModel().password" />
             </div>
             <div class="mb-3">
-              <label class="form-label fw-medium">{{ 'USERS.EMAIL' | translate }}</label>
-              <input type="email" class="form-control" [formField]="createForm.email" />
+              <label for="users-create-form-email" class="form-label fw-medium">{{
+                'USERS.EMAIL' | translate
+              }}</label>
+              <input
+                id="users-create-form-email"
+                type="email"
+                class="form-control"
+                [formField]="createForm.email"
+              />
             </div>
             <div class="form-check mb-0">
               <input
@@ -251,10 +262,12 @@
               <div class="alert alert-danger py-2 small">{{ resetError() | translate }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="users-reset-form-password" class="form-label fw-medium"
                 >{{ 'USERS.NEW_PASSWORD' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="users-reset-form-password"
+                aria-describedby="users-reset-form-password-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -264,7 +277,7 @@
                 autocomplete="new-password"
               />
               @if (resetForm.password().touched() && resetForm.password().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-reset-form-password-error" class="invalid-feedback">
                   {{ resetForm.password().errors()[0].message | translate }}
                 </div>
               }
@@ -274,11 +287,13 @@
               />
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium"
+              <label for="users-reset-form-confirm" class="form-label fw-medium"
                 >{{ 'USERS.CONFIRM_PASSWORD' | translate }}
                 <span class="text-danger">*</span></label
               >
               <input
+                id="users-reset-form-confirm"
+                aria-describedby="users-reset-form-confirm-error"
                 type="password"
                 class="form-control"
                 [class.is-invalid]="
@@ -288,7 +303,7 @@
                 autocomplete="new-password"
               />
               @if (resetForm.confirm().touched() && resetForm.confirm().errors().length) {
-                <div class="invalid-feedback">
+                <div id="users-reset-form-confirm-error" class="invalid-feedback">
                   {{ resetForm.confirm().errors()[0].message | translate }}
                 </div>
               }

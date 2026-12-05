@@ -113,10 +113,12 @@
               <div class="alert alert-danger py-2 small">{{ createError() }}</div>
             }
             <div class="mb-3">
-              <label class="form-label fw-medium"
+              <label for="accounts-create-form-name" class="form-label fw-medium"
                 >{{ 'COMMON.NAME' | translate }} <span class="text-danger">*</span></label
               >
               <input
+                id="accounts-create-form-name"
+                aria-describedby="accounts-create-form-name-error"
                 type="text"
                 class="form-control"
                 [class.is-invalid]="
@@ -127,12 +129,17 @@
               />
               <div class="form-text">{{ 'ACCOUNTS.NAME_HELP' | translate }}</div>
               @if (createForm.name().touched() && createForm.name().errors().length) {
-                <div class="invalid-feedback">{{ createForm.name().errors()[0].message }}</div>
+                <div id="accounts-create-form-name-error" class="invalid-feedback">
+                  {{ createForm.name().errors()[0].message }}
+                </div>
               }
             </div>
             <div class="mb-0">
-              <label class="form-label fw-medium">{{ 'COMMON.DESCRIPTION' | translate }}</label>
+              <label for="accounts-create-form-description" class="form-label fw-medium">{{
+                'COMMON.DESCRIPTION' | translate
+              }}</label>
               <input
+                id="accounts-create-form-description"
                 type="text"
                 class="form-control"
                 [formField]="createForm.description"
