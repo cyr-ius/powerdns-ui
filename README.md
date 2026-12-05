@@ -1,6 +1,6 @@
 # 🌐 PowerDNS UI
 
-![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.14%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
+![License](https://img.shields.io/github/license/cyr-ius/powerdns-ui?label=License&color=blue) ![Python](https://img.shields.io/badge/Python-3.15%2B-blue?logo=python) ![Angular](https://img.shields.io/badge/Angular-22-blue?logo=angular) [![ci::status]][ci::github] [![docker::pulls]][docker::hub] [![documentation::badge]][documentation::web]
 
 [ci::status]: https://img.shields.io/github/actions/workflow/status/cyr-ius/powerdns-ui/publish.yml?logo=github
 [ci::github]: https://github.com/cyr-ius/powerdns-ui/actions

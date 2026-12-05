@@ -10,7 +10,7 @@ description = "PowerDNS UI"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "fastapi[standard]==0.165.0",
     "pydantic[email]",
@@ -58,7 +58,7 @@ addopts = "-n auto"
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.format]
 # A published Alembic revision is never modified, not even its layout.

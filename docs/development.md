@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Python 3.14+, [uv](https://docs.astral.sh/uv/)
+- Python 3.15+, [uv](https://docs.astral.sh/uv/)
 - Node.js 22+
 
 ## Backend
