@@ -1,7 +1,3 @@
-.pdns-log-table {
-  max-height: 600px;
-}
-
 .pdns-log-table thead th {
   position: sticky;
   top: 0;

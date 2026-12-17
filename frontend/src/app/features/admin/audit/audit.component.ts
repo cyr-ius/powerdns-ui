@@ -8,6 +8,7 @@ import { AuditPdnsLogsComponent } from './audit-pdns-logs/audit-pdns-logs.compon
 import { AuditSyslogModalComponent } from './audit-syslog-modal/audit-syslog-modal.component';
 import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
 import { TableSort } from '../../../shared/utils/table-sort';
+import { FillViewportDirective } from '../../../shared/directives/fill-viewport.directive';
 
 type Tab = 'audit' | 'pdns';
 
@@ -20,6 +21,7 @@ type Tab = 'audit' | 'pdns';
     AuditEmailModalComponent,
     AuditSyslogModalComponent,
     SortHeaderComponent,
+    FillViewportDirective,
   ],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.css',

@@ -13,6 +13,7 @@ import { PdnsLogEntry } from '../../../../shared/models/audit.model';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
 import { TableSearchComponent } from '../../../../shared/components/table-search/table-search.component';
+import { FillViewportDirective } from '../../../../shared/directives/fill-viewport.directive';
 import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
 
 /** Severity rank of a PowerDNS log level: the higher, the more severe. */
@@ -40,7 +41,13 @@ interface PdnsLogRow {
 /** PowerDNS logs tab: the recent log messages of the server, in a sortable, filterable table. */
 @Component({
   selector: 'app-audit-pdns-logs',
-  imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent, PaginationComponent],
+  imports: [
+    TranslatePipe,
+    SortHeaderComponent,
+    TableSearchComponent,
+    PaginationComponent,
+    FillViewportDirective,
+  ],
   templateUrl: './audit-pdns-logs.component.html',
   styleUrl: './audit-pdns-logs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
