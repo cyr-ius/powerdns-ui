@@ -1,5 +1,13 @@
 {
   "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "cliArgs",
+      "type": "promptString",
+      "description": "CLI command and arguments (python -m app.cli ...); e.g. reset-password [USERNAME], --help",
+      "default": "reset-password"
+    }
+  ],
   "compounds": [
     {
       "name": "Full Stack",
@@ -14,6 +22,16 @@
       "module": "uvicorn",
       "args": ["app.main:app", "--reload", "--log-level", "debug"],
       "jinja": true,
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Backend: CLI",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.cli",
+      "args": "${input:cliArgs}",
       "cwd": "${workspaceFolder}/backend",
       "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal"
