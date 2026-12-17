@@ -8,6 +8,7 @@ services:
       - ${HOME}/.claude:/home/vscode/.claude:cached
       - powerdns-ui-dev-data:/workspaces/powerdns-ui/.data_env:cached
     environment:
+      - GITHUB_PERSONAL_ACCESS_TOKEN
       - SWAGGER_ENABLED=true
       - PDNS_AUTH_API_URL=http://pdns:8081
       - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:-change-this-api-key-in-production}
