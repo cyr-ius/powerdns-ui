@@ -69,14 +69,14 @@ async def get_server_status(
     Admins also get the security advisory of PowerDNS when it asks for an upgrade:
     it tells that the server is vulnerable, so it is kept for those who can act on it.
     """
-    status = await pdns_service.get_server_status()
-    status["url"] = pdns_service.public_api_url() if current_user.is_admin else None
-    status["security"] = (
+    server_status = await pdns_service.get_server_status()
+    server_status["url"] = pdns_service.public_api_url() if current_user.is_admin else None
+    server_status["security"] = (
         await audit_service.get_pdns_security()
-        if current_user.is_admin and status["connected"]
+        if current_user.is_admin and server_status["connected"]
         else None
     )
-    return status
+    return server_status
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
