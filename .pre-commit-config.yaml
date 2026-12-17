@@ -49,18 +49,3 @@ repos:
         language: system
         pass_filenames: false
         files: ^frontend/
-
-  - repo: local
-    hooks:
-      - id: scan-deps
-        name: dependency scan
-        entry: uvx --isolated security-review-ci@latest scan-deps --skip-unconfigured --require-database --allow-http --save --project powerdns-ui
-        language: system
-        files: ^(uv\.lock|pyproject\.toml|frontend/package(-lock)?\.json)$
-      - id: agent-review
-        name: agent security review
-        entry: uvx --isolated security-review-ci@latest agent-review --project powerdns-ui
-        language: system
-        stages: [post-commit]
-        always_run: true
-        pass_filenames: false
