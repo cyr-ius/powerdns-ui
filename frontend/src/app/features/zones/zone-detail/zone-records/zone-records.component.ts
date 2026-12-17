@@ -30,6 +30,7 @@ export class ZoneRecordsComponent {
 
   readonly zone = this.store.zone;
   readonly error = this.store.error;
+  readonly isLoading = this.store.isLoading.asReadonly();
   readonly canWrite = this.store.canWrite;
 
   // ── Sorting and pagination ────────────────────────────────────────────────
@@ -74,6 +75,11 @@ export class ZoneRecordsComponent {
 
   readonly showRecordModal = signal(false);
   readonly editingRRset = signal<RRset | null>(null);
+
+  /** Reloads the zone content from the server. */
+  async refresh(): Promise<void> {
+    await this.store.loadZone();
+  }
 
   openRecordModal(): void {
     this.showRecordModal.set(true);

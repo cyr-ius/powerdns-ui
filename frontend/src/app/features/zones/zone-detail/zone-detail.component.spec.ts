@@ -32,9 +32,9 @@ const METADATA = [
   { kind: 'ALLOW-DNSUPDATE-FROM', metadata: ['203.0.113.5'] },
 ];
 
-function setup() {
+function setup(getZone: () => Promise<typeof ZONE> = async () => ZONE) {
   const pdns = {
-    getZone: async () => ZONE,
+    getZone,
     getZones: async () => [ZONE],
     getZoneRole: async () => ({ role: 'admin' }),
     getConfig: async () => [{ name: 'dnsupdate', value: 'yes' }],
@@ -106,5 +106,31 @@ describe('ZoneDetailComponent', () => {
       expect(tab?.textContent).toContain(text);
       expect(page.querySelector('app-zone-records')).toBeNull();
     }
+  });
+
+  it('reloads the zone content from the refresh button', async () => {
+    let zone = ZONE;
+    const fixture = setup(async () => zone);
+    await settle(fixture);
+    const page = fixture.nativeElement as HTMLElement;
+    const records = () => page.querySelector('app-zone-records')?.textContent ?? '';
+    expect(records()).not.toContain('mail.example.org.');
+
+    zone = {
+      ...ZONE,
+      rrsets: [
+        ...ZONE.rrsets,
+        {
+          name: 'mail.example.org.',
+          type: 'A',
+          ttl: 3600,
+          records: [{ content: '192.0.2.25', disabled: false }],
+        },
+      ],
+    };
+    page.querySelector<HTMLButtonElement>('[data-testid="zone-records-refresh"]')!.click();
+    await settle(fixture);
+
+    expect(records()).toContain('mail.example.org.');
   });
 });
