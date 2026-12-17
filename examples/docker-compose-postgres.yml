@@ -70,13 +70,20 @@ services:
       retries: 10
 
   # One-shot: copies the PostgreSQL schema shipped with the PowerDNS image so
-  # that it matches the server version.
+  # that it matches the server version. Root only to write into the new
+  # (root-owned) volume: no network, no capability, read-only root filesystem.
   pdns-schema:
     image: powerdns/pdns-auth-51:5.1.5
     user: root
     entrypoint: ["cp", "/usr/local/share/doc/pdns/schema.pgsql.sql", "/initdb/"]
     volumes:
       - powerdns_initdb:/initdb
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   powerdns_data:

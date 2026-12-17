@@ -20,4 +20,4 @@ La page **Configuration du serveur** affiche la configuration active de PowerDNS
 
 ## Vidage du cache
 
-Les administrateurs peuvent vider le cache d'un domaine depuis les outils du serveur : les enregistrements en cache sont invalidés, et les requêtes suivantes reflètent aussitôt les dernières modifications de la zone, sans attendre l'expiration des TTL.
+Les super administrateurs, ainsi que les administrateurs du compte d'une zone pour cette zone, peuvent vider le cache d'un domaine depuis les outils du serveur : les enregistrements en cache sont invalidés, et les requêtes suivantes reflètent aussitôt les dernières modifications de la zone, sans attendre l'expiration des TTL.

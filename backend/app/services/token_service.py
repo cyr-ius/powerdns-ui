@@ -48,13 +48,11 @@ async def create_token(
     db: AsyncSession,
     user_id: int,
     name: str,
-    raw: str | None = None,
     comment: str | None = None,
     duration_days: int | None = None,
 ) -> tuple[PersonalAccessToken, str]:
-    """Create a token, generated when none is given; return it with its secret."""
-    if not raw:
-        raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
+    """Create a token with a generated secret; return it with that secret."""
+    raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     expires_at = datetime.now(UTC) + timedelta(days=duration_days) if duration_days else None
     token = PersonalAccessToken(
         user_id=user_id,

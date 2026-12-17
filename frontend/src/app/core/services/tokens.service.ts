@@ -36,14 +36,12 @@ export class TokensService {
   /** Creates a personal access token for the current user. */
   createToken(
     name: string,
-    token?: string,
     comment?: string,
     durationDays?: number | null
   ): Promise<PersonalAccessTokenCreated> {
     return firstValueFrom(
       this.http.post<PersonalAccessTokenCreated>('/api/tokens', {
         name,
-        token: token || undefined,
         comment: comment || undefined,
         duration_days: durationDays ?? null,
       })

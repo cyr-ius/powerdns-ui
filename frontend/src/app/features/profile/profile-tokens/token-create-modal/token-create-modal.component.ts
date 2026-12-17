@@ -33,7 +33,7 @@ export class TokenCreateModalComponent {
     { value: '', label: 'TOKENS.DURATION_UNLIMITED' },
   ];
 
-  readonly createModel = signal({ name: '', secret: '', comment: '', duration: '90' });
+  readonly createModel = signal({ name: '', comment: '', duration: '90' });
   readonly createForm = form(this.createModel, s => {
     required(s.name, { message: 'TOKENS.NAME_REQUIRED' });
   });
@@ -43,11 +43,10 @@ export class TokenCreateModalComponent {
       this.isCreating.set(true);
       this.createError.set(null);
       try {
-        const { name, secret, comment, duration } = this.createModel();
+        const { name, comment, duration } = this.createModel();
         this.created.emit(
           await this.tokensSvc.createToken(
             name,
-            secret.trim() || undefined,
             comment.trim() || undefined,
             duration ? Number(duration) : null
           )

@@ -18,7 +18,7 @@ services:
       - "--launch=gmysql"
       - "--gmysql-host=pdns-db"
       - "--gmysql-user=${MARIADB_USER:-powerdns}"
-      - "--gmysql-password=${MARIADB_PASSWORD:-pdns}"
+      - "--gmysql-password=${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}"
       - "--gmysql-dbname=${MARIADB_DATABASE:-powerdns}"
       - "--gmysql-dnssec=yes"
       - "--webserver=yes"
@@ -55,10 +55,10 @@ services:
     volumes:
       - powerdns_db:/var/lib/mysql:Z
     environment:
-      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:-root_password}
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD}
       - MARIADB_DATABASE=${MARIADB_DATABASE:-powerdns}
       - MARIADB_USER=${MARIADB_USER:-powerdns}
-      - MARIADB_PASSWORD=${MARIADB_PASSWORD:-pdns}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}
       - MARIADB_INNODB_FORCE_RECOVERY=3
     healthcheck:
       test: ["CMD-SHELL", "mariadb-admin ping -h localhost -uroot -p$$MARIADB_ROOT_PASSWORD"]
@@ -72,7 +72,7 @@ services:
         condition: service_healthy
     environment:
       - MARIADB_USER=${MARIADB_USER:-powerdns}
-      - MARIADB_PASSWORD=${MARIADB_PASSWORD:-pdns}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}
       - MARIADB_DATABASE=${MARIADB_DATABASE:-powerdns}
     command: ["python", "/app/backend/scripts/init_pdns_schema.py", "--host", "pdns-db"]
 

@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
+import { AuthService } from '../../core/services/auth.service';
 import { PdnsService } from '../../core/services/pdns.service';
 import {
   CacheFlushResult,
@@ -35,6 +36,7 @@ const KEY_STATS = [
 })
 export class StatisticsComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
+  protected readonly auth = inject(AuthService);
 
   readonly serverInfo = signal<ServerInfo | null>(null);
   readonly statistics = signal<StatisticItem[]>([]);
@@ -92,7 +94,12 @@ export class StatisticsComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadStats(), this.loadServerInfo(), this.loadZones()]);
+    await Promise.all([
+      this.loadStats(),
+      this.loadServerInfo(),
+      // The zone list only feeds the cache flush form, reserved to zone admins.
+      this.auth.isZoneAdmin() ? this.loadZones() : Promise.resolve(),
+    ]);
   }
 
   async loadZones(): Promise<void> {

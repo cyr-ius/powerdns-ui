@@ -16,11 +16,11 @@ describe('AcmeKeysService', () => {
       body: { user_id: 3 },
     },
     {
-      name: 'createZoneAcmeKey without a key of its own',
-      call: s => s.createZoneAcmeKey(ZONE, 'certbot', '', ''),
+      name: 'createZoneAcmeKey without a comment',
+      call: s => s.createZoneAcmeKey(ZONE, 'certbot', ''),
       method: 'POST',
       url: `/api/zones/${ENCODED}/acme-keys`,
-      body: { name: 'certbot', key: undefined, comment: undefined },
+      body: { name: 'certbot', comment: undefined },
     },
     {
       name: 'deleteZoneAcmeKey',

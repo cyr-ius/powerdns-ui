@@ -2,16 +2,21 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from app.schemas.types import Name, Secret, Text
+from app.schemas.types import Name, Text
 
 
 class AcmeApiKeyZoneCreate(BaseModel):
-    """Body of the creation of an ACME key for a zone; an empty key is generated."""
+    """Body of the creation of an ACME key for a zone: the key is always generated.
+
+    An unknown field (such as a key of the caller's own) is refused, rather than
+    silently ignored: a chosen key may be weak or already used by someone else.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     name: Name
-    key: Secret | None = None
     comment: Text | None = None
 
 

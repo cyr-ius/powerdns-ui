@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from app.dependencies import get_current_user
 from app.main import app
 from app.models.user import User
+from app.schemas.acme import AcmeApiKeyZoneCreate
 from app.schemas.admin import UserAccountAssign, ZoneRecordTypesUpdate
 from app.schemas.audit import SmtpSettingsUpdate
 from app.schemas.pdns import RRset, RRsetChange, ZoneCreate
@@ -83,6 +84,15 @@ def test_request_schemas_are_bounded(
     model.model_validate(valid)
     with pytest.raises(ValidationError):
         model.model_validate(too_big)
+
+
+@pytest.mark.parametrize(
+    ("model", "field"), [(TokenCreate, "token"), (AcmeApiKeyZoneCreate, "key")]
+)
+def test_a_secret_of_the_caller_is_refused(model: type[BaseModel], field: str) -> None:
+    """Tokens and ACME keys are always generated: a chosen (maybe weak) secret is refused."""
+    with pytest.raises(ValidationError):
+        model.model_validate({"name": "ci", field: "weak"})
 
 
 def test_rrsets_read_from_powerdns_keep_long_records() -> None:
