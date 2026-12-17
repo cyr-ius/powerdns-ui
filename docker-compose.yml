@@ -66,6 +66,7 @@ services:
       - "--no-config"
       - "--api=yes"
       - "--api-key=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}"
+      - "--primary=yes"
       - "--launch=gpgsql"
       - "--gpgsql-host=db"
       - "--gpgsql-port=5432"

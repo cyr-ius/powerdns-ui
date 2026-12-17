@@ -23,6 +23,7 @@ services:
     command:
       - "--api=yes"
       - "--api-key=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}"
+      - "--primary=yes"
       - "--webserver=yes"
       - "--webserver-address=0.0.0.0"
       - "--webserver-port=8081"

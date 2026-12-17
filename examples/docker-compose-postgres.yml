@@ -14,6 +14,7 @@ services:
       - "--no-config"
       - "--api=yes"
       - "--api-key=${PDNS_AUTH_API_KEY:?Set PDNS_AUTH_API_KEY}"
+      - "--primary=yes"
       - "--launch=gpgsql"
       - "--gpgsql-host=pdns-db"
       - "--gpgsql-port=5432"

@@ -14,6 +14,7 @@ services:
       - "--no-config"
       - "--api=yes"
       - "--api-key=${PDNS_AUTH_API_KEY:?Set PDNS_AUTH_API_KEY}"
+      - "--primary=yes"
       - "--launch=gmysql"
       - "--gmysql-host=pdns-db"
       - "--gmysql-user=${MARIADB_USER:-powerdns}"

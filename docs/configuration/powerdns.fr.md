@@ -17,6 +17,19 @@ api-key=<the value of PDNS_AUTH_API_KEY>
 
 `webserver-allow-from` doit inclure le réseau de PowerDNS UI (par exemple le réseau bridge de Docker Compose). Indiquez ce point d'accès à PowerDNS UI avec [`PDNS_AUTH_API_URL` et `PDNS_AUTH_API_KEY`](environment-variables.md).
 
+## Mode primaire (NOTIFY) {#primary-mode-notify}
+
+Le bouton **Notifier les esclaves** d'une zone `Master` demande à PowerDNS d'envoyer un `NOTIFY` à ses secondaires. PowerDNS n'envoie de notifications que s'il fonctionne en primaire : activez donc le mode primaire :
+
+```ini
+primary=yes
+```
+
+Ou en ligne de commande : `--primary=yes`. Sans cette option, le bouton **Notifier les esclaves** ne fonctionne pas : PowerDNS n'envoie aucun `NOTIFY`, et les secondaires ne récupèrent les changements qu'à leur prochain rafraîchissement SOA.
+
+!!! note
+    `primary=yes` est un réglage du **serveur** : il active le fonctionnement en primaire de PowerDNS (envoi des messages `NOTIFY`). Il n'a rien à voir avec le **type** d'une zone (`Master`/`Slave`, `Primary`/`Secondary`, `Native`), qui se définit zone par zone. Il ne change pas le type des zones existantes, et le même serveur peut toujours héberger des zones secondaires ou natives.
+
 ## Vues et réseaux DNS (backend LMDB uniquement) {#dns-views-and-networks-lmdb-backend-only}
 
 Les [vues DNS](../features/views-networks.md) et les [réseaux](../features/views-networks.md) sont une fonction de PowerDNS propre au backend LMDB (DNS split-horizon). Pour les utiliser, PowerDNS doit tourner avec le backend `lmdb` et les vues activées :
