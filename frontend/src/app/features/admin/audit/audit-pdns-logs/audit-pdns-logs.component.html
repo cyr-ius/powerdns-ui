@@ -115,7 +115,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of visibleRows(); track row.entry.raw) {
+            @for (row of pageRows(); track row.entry.raw) {
               <tr>
                 <td class="text-nowrap text-body-secondary" [title]="row.entry.date ?? ''">
                   {{ row.displayDate }}
@@ -144,6 +144,11 @@
           </tbody>
         </table>
       </div>
+      @if (visibleRows().length > pageSize) {
+        <div class="card-footer py-2">
+          <app-pagination [total]="visibleRows().length" [pageSize]="pageSize" [(page)]="page" />
+        </div>
+      }
     }
   </div>
 </div>

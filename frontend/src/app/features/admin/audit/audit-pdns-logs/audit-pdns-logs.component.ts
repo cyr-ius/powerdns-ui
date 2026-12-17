@@ -4,11 +4,13 @@ import {
   OnInit,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuditService } from '../../../../core/services/audit.service';
 import { PdnsLogEntry } from '../../../../shared/models/audit.model';
+import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
 import { TableSearchComponent } from '../../../../shared/components/table-search/table-search.component';
 import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
@@ -38,7 +40,7 @@ interface PdnsLogRow {
 /** PowerDNS logs tab: the recent log messages of the server, in a sortable, filterable table. */
 @Component({
   selector: 'app-audit-pdns-logs',
-  imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent],
+  imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent, PaginationComponent],
   templateUrl: './audit-pdns-logs.component.html',
   styleUrl: './audit-pdns-logs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,6 +106,15 @@ export class AuditPdnsLogsComponent implements OnInit {
         count: row => row.entry.count,
       }
     );
+  });
+
+  readonly pageSize = 100;
+  /** Current page, counted from 0: back to the first one when the rows shown change. */
+  readonly page = linkedSignal({ source: this.visibleRows, computation: () => 0 });
+  /** The rows of the current page. */
+  readonly pageRows = computed(() => {
+    const start = this.page() * this.pageSize;
+    return this.visibleRows().slice(start, start + this.pageSize);
   });
 
   async ngOnInit(): Promise<void> {
