@@ -1,4 +1,4 @@
-"""Tests of the audit log: retention and sorted listing."""
+"""Tests of the audit log: retention, sorted listing and PowerDNS log parsing."""
 
 import asyncio
 from datetime import UTC, datetime, timedelta
@@ -7,7 +7,7 @@ from sqlmodel import delete, select
 
 from app.database import async_session, engine, init_db
 from app.models.audit_log import AuditLog
-from app.services.audit_service import list_audit_logs, purge_audit_log
+from app.services.audit_service import list_audit_logs, parse_pdns_log_line, purge_audit_log
 
 
 def test_audit_log_retention_by_age_and_by_count() -> None:
@@ -67,3 +67,17 @@ def test_audit_log_list_sorts_by_a_column_in_both_directions() -> None:
     assert newest_first == ["bob", "carol", "alice"]
     assert by_name == ["alice", "bob", "carol"]
     assert by_name_desc == ["carol", "bob", "alice"]
+
+
+def test_pdns_log_line_gives_its_full_date() -> None:
+    """The `ts` field becomes an ISO date in UTC; a line without it has no date."""
+    line = parse_pdns_log_line(
+        'Aug 02 19:55:03 msg="Packet denied" subsystem="receiver0" prio="Error"'
+        ' ts="1785693303.307" key="dyndns"'
+    )
+    assert line["date"] == "2026-08-02T17:55:03.307000+00:00"
+    assert line["timestamp"] == "Aug 02 19:55:03"
+    assert line["prio"] == "Error"
+    assert line["fields"] == {"key": "dyndns"}
+    assert parse_pdns_log_line('msg="Hi" ts="not-a-number"')["date"] is None
+    assert parse_pdns_log_line("Freeform banner")["date"] is None

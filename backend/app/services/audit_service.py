@@ -519,6 +519,16 @@ _LOG_TS_RE = re.compile(r"^(?P<ts>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<res
 _LOG_KV_RE = re.compile(r'(?P<key>\w+)="(?P<qval>[^"]*)"|(?P<key2>\w+)=(?P<val>\S+)')
 
 
+def _epoch_to_iso(value: str | None) -> str | None:
+    """Turn the epoch seconds of a log line (`ts="1785693303.307"`) into an ISO date, in UTC."""
+    if value is None:
+        return None
+    try:
+        return datetime.fromtimestamp(float(value), tz=UTC).isoformat()
+    except ValueError, OverflowError, OSError:
+        return None
+
+
 def parse_pdns_log_line(raw: str) -> dict[str, Any]:
     """Split a PowerDNS log line into its timestamp, fields and message."""
     timestamp = None
@@ -536,7 +546,7 @@ def parse_pdns_log_line(raw: str) -> dict[str, Any]:
     message = fields.pop("msg", None)
     prio = fields.pop("prio", None)
     subsystem = fields.pop("subsystem", None)
-    fields.pop("ts", None)
+    date = _epoch_to_iso(fields.pop("ts", None))
 
     if message is None:
         # Not a logfmt line (e.g. a backend's freeform banner) — use the text as-is.
@@ -545,6 +555,7 @@ def parse_pdns_log_line(raw: str) -> dict[str, Any]:
 
     return {
         "timestamp": timestamp,
+        "date": date,
         "prio": prio,
         "subsystem": subsystem,
         "message": message,

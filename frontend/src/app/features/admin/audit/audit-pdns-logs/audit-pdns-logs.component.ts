@@ -1,14 +1,47 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuditService } from '../../../../core/services/audit.service';
 import { PdnsLogEntry } from '../../../../shared/models/audit.model';
+import { SortHeaderComponent } from '../../../../shared/components/sort-header/sort-header.component';
+import { TableSearchComponent } from '../../../../shared/components/table-search/table-search.component';
+import { TableSort, matchesSearch } from '../../../../shared/utils/table-sort';
 
-/** PowerDNS logs tab: the recent log messages of the server, with a text search. */
+/** Severity rank of a PowerDNS log level: the higher, the more severe. */
+const LEVEL_RANK: Readonly<Record<string, number>> = {
+  debug: 0,
+  info: 1,
+  notice: 2,
+  warning: 3,
+  error: 4,
+  critical: 5,
+  alert: 6,
+  emergency: 7,
+};
+
+/** A log line as the table shows it. */
+interface PdnsLogRow {
+  readonly entry: PdnsLogEntry;
+  /** Sort key of the date: the ISO date, else the short syslog timestamp. */
+  readonly sortDate: string | null;
+  /** Date shown in the table, in the browser's locale. */
+  readonly displayDate: string;
+  readonly fields: readonly { key: string; value: string }[];
+}
+
+/** PowerDNS logs tab: the recent log messages of the server, in a sortable, filterable table. */
 @Component({
   selector: 'app-audit-pdns-logs',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SortHeaderComponent, TableSearchComponent],
   templateUrl: './audit-pdns-logs.component.html',
   styleUrl: './audit-pdns-logs.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditPdnsLogsComponent implements OnInit {
   private readonly auditService = inject(AuditService);
@@ -17,10 +50,60 @@ export class AuditPdnsLogsComponent implements OnInit {
   readonly pdnsLoading = signal(false);
   readonly pdnsError = signal<string | null>(null);
   readonly pdnsSearch = signal('');
-  readonly filteredPdnsLogs = computed(() => {
-    const term = this.pdnsSearch().trim().toLowerCase();
-    if (!term) return this.pdnsLogs();
-    return this.pdnsLogs().filter(entry => entry.raw.toLowerCase().includes(term));
+  readonly filterLevel = signal('');
+  readonly filterSubsystem = signal('');
+
+  readonly sort = new TableSort(
+    'audit-pdns-logs',
+    ['date', 'prio', 'subsystem', 'message', 'count'],
+    { column: 'date', direction: 'desc' }
+  );
+
+  private readonly rows = computed<PdnsLogRow[]>(() =>
+    this.pdnsLogs().map(entry => ({
+      entry,
+      sortDate: entry.date ?? entry.timestamp,
+      displayDate: entry.date ? new Date(entry.date).toLocaleString() : (entry.timestamp ?? '—'),
+      fields: Object.entries(entry.fields).map(([key, value]) => ({ key, value })),
+    }))
+  );
+
+  /** The levels present in the logs, from the least to the most severe. */
+  readonly levels = computed(() =>
+    [...new Set(this.pdnsLogs().flatMap(e => (e.prio ? [e.prio] : [])))].sort(
+      (a, b) => this.levelRank(a) - this.levelRank(b)
+    )
+  );
+
+  /** The subsystems present in the logs, by name. */
+  readonly subsystems = computed(() =>
+    [...new Set(this.pdnsLogs().flatMap(e => (e.subsystem ? [e.subsystem] : [])))].sort()
+  );
+
+  readonly hasFilter = computed(
+    () => !!this.pdnsSearch().trim() || !!this.filterLevel() || !!this.filterSubsystem()
+  );
+
+  /** The rows matching the search and the filters, in the order of the sorted column. */
+  readonly visibleRows = computed(() => {
+    const level = this.filterLevel();
+    const subsystem = this.filterSubsystem();
+    const search = this.pdnsSearch();
+    return this.sort.sortRows(
+      this.rows().filter(
+        row =>
+          (!level || row.entry.prio === level) &&
+          (!subsystem || row.entry.subsystem === subsystem) &&
+          matchesSearch(search, [row.entry.raw, row.displayDate])
+      ),
+      {
+        date: row => row.sortDate,
+        prio: row => (row.entry.prio ? this.levelRank(row.entry.prio) : null),
+        subsystem: row => row.entry.subsystem,
+        message: row => row.entry.message,
+        count: row => row.entry.count,
+      }
+    );
   });
 
   async ngOnInit(): Promise<void> {
@@ -39,33 +122,22 @@ export class AuditPdnsLogsComponent implements OnInit {
     }
   }
 
-  onPdnsSearchInput(value: string): void {
-    this.pdnsSearch.set(value);
-  }
-
-  clearPdnsSearch(): void {
+  resetFilters(): void {
     this.pdnsSearch.set('');
+    this.filterLevel.set('');
+    this.filterSubsystem.set('');
   }
 
   pdnsLevelClass(prio: string | null): string {
-    switch ((prio ?? '').toLowerCase()) {
-      case 'error':
-      case 'critical':
-      case 'alert':
-      case 'emergency':
-        return 'level-error';
-      case 'warning':
-        return 'level-warning';
-      case 'notice':
-        return 'level-notice';
-      case 'debug':
-        return 'level-debug';
-      default:
-        return 'level-info';
-    }
+    const rank = this.levelRank(prio ?? '');
+    if (rank >= LEVEL_RANK['error']) return 'text-bg-danger';
+    if (rank === LEVEL_RANK['warning']) return 'text-bg-warning';
+    if (rank === LEVEL_RANK['notice']) return 'text-bg-info';
+    if (rank === LEVEL_RANK['debug']) return 'text-bg-light border';
+    return 'text-bg-secondary';
   }
 
-  pdnsFields(entry: PdnsLogEntry): { key: string; value: string }[] {
-    return Object.entries(entry.fields).map(([key, value]) => ({ key, value }));
+  private levelRank(prio: string): number {
+    return LEVEL_RANK[prio.toLowerCase()] ?? LEVEL_RANK['info'];
   }
 }
