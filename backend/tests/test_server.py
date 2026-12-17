@@ -14,11 +14,33 @@ from app.models.user import User
 from app.services import pdns_service
 from tests.conftest import add_member
 
+_ADVISORY = (
+    'msg="PowerDNS Security Update Mandatory" subsystem="secpoll" prio="Error" '
+    'status="Upgrade now, see '
+    'https://doc.powerdns.com/authoritative/security-advisories/powerdns-advisory-2026-14.html"'
+)
+
 
 def _get_status(
-    monkeypatch: pytest.MonkeyPatch, user: User | None, pdns_status: int
+    monkeypatch: pytest.MonkeyPatch,
+    user: User | None,
+    pdns_status: int,
+    security_status: str = "1",
 ) -> httpx.Response:
     def pdns(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/statistics"):
+            if request.url.params.get("includerings") == "true":
+                ring = [{"name": _ADVISORY, "value": "1"}] if security_status != "1" else []
+                return httpx.Response(
+                    200,
+                    json=[{"name": "logmessages", "type": "RingStatisticItem", "value": ring}],
+                )
+            return httpx.Response(
+                200,
+                json=[
+                    {"name": "security-status", "type": "StatisticItem", "value": security_status}
+                ],
+            )
         return httpx.Response(pdns_status, json={"version": "5.0.1"})
 
     # Credentials in the URL must never reach the browser.
@@ -43,10 +65,15 @@ def _get_status(
         (
             True,
             200,
-            {"connected": True, "version": "5.0.1", "url": "http://pdns.test:8081/"},
+            {
+                "connected": True,
+                "version": "5.0.1",
+                "url": "http://pdns.test:8081/",
+                "security": None,
+            },
         ),
-        (False, 200, {"connected": True, "version": "5.0.1", "url": None}),
-        (False, 503, {"connected": False, "version": None, "url": None}),
+        (False, 200, {"connected": True, "version": "5.0.1", "url": None, "security": None}),
+        (False, 503, {"connected": False, "version": None, "url": None, "security": None}),
     ],
 )
 def test_server_status(
@@ -60,6 +87,31 @@ def test_server_status(
     response = _get_status(monkeypatch, user, pdns_status)
     assert response.status_code == 200
     assert response.json() == expected
+
+
+@pytest.mark.parametrize(
+    ("is_admin", "expected"),
+    [
+        (
+            True,
+            {
+                "level": "mandatory",
+                "message": "Upgrade now, see https://doc.powerdns.com/authoritative/"
+                "security-advisories/powerdns-advisory-2026-14.html",
+                "url": "https://doc.powerdns.com/authoritative/"
+                "security-advisories/powerdns-advisory-2026-14.html",
+            },
+        ),
+        (False, None),
+    ],
+)
+def test_server_status_security_advisory(
+    monkeypatch: pytest.MonkeyPatch, is_admin: bool, expected: dict[str, str] | None
+) -> None:
+    """An upgrade asked by PowerDNS is reported, with its advisory, to admins only."""
+    user = User(id=1, username="user", is_admin=is_admin)
+    response = _get_status(monkeypatch, user, 200, security_status="3")
+    assert response.json()["security"] == expected
 
 
 def test_server_status_requires_authentication(

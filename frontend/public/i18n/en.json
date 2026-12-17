@@ -792,5 +792,12 @@
     "MATCH": "The passwords match",
     "MISMATCH": "The passwords do not match",
     "NOT_MET": "The password does not meet the policy"
+  },
+  "PDNS_SECURITY": {
+    "MANDATORY": "PowerDNS security update mandatory: upgrade PowerDNS now.",
+    "RECOMMENDED": "PowerDNS security update recommended: an upgrade of PowerDNS is available.",
+    "MANDATORY_SHORT": "Security update mandatory",
+    "RECOMMENDED_SHORT": "Security update recommended",
+    "ADVISORY": "Read the security advisory"
   }
 }

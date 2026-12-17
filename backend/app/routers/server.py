@@ -20,7 +20,7 @@ from app.schemas.pdns import (
     ServerStatus,
     StatisticItem,
 )
-from app.services import admin_service, pdns_service
+from app.services import admin_service, audit_service, pdns_service
 from app.services.pdns_service import pdns_error_detail, pdns_request
 
 router = APIRouter(prefix="/api", dependencies=[Depends(get_authorized_user)])
@@ -64,9 +64,18 @@ async def get_server_info() -> dict[str, Any]:
 async def get_server_status(
     current_user: CurrentUser,
 ) -> dict[str, Any]:
-    """Return whether the PowerDNS API answers, its version and, for admins, its URL."""
+    """Return whether the PowerDNS API answers, its version and, for admins, its URL.
+
+    Admins also get the security advisory of PowerDNS when it asks for an upgrade:
+    it tells that the server is vulnerable, so it is kept for those who can act on it.
+    """
     status = await pdns_service.get_server_status()
     status["url"] = pdns_service.public_api_url() if current_user.is_admin else None
+    status["security"] = (
+        await audit_service.get_pdns_security()
+        if current_user.is_admin and status["connected"]
+        else None
+    )
     return status
 
 

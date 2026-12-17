@@ -28,10 +28,18 @@ export interface GithubRelease {
   name: string;
 }
 
+/** Upgrade asked by PowerDNS (security-status), with its advisory; admins only. */
+export interface PdnsSecurity {
+  level: 'recommended' | 'mandatory';
+  message: string | null;
+  url: string | null;
+}
+
 export interface PdnsStatus {
   connected: boolean;
   version: string | null;
   url: string | null;
+  security: PdnsSecurity | null;
 }
 
 export interface HealthStatus {
@@ -52,6 +60,7 @@ export class AppInfoService {
   readonly healthChecking = signal(false);
   readonly healthy = computed(() => this.health()?.status === 'healthy');
   readonly pdnsStatus = signal<PdnsStatus | null>(null);
+  readonly pdnsSecurity = computed(() => this.pdnsStatus()?.security ?? null);
 
   // Personal access tokens are hidden entirely when the backend disables them.
   readonly apiKeysEnabled = computed(() => this.appInfo()?.api_keys_enabled ?? false);
