@@ -1,5 +1,33 @@
 # Changelog
 
+## [5.0.0](https://github.com/cyr-ius/powerdns-ui/compare/4.0.0...5.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** POST /api/tokens no longer accepts `token`, and POST /api/zones/{zone_id}/acme-keys no longer accepts `key`: both answer 422.
+
+### Features
+
+* **devcontainer:** add GITHUB_PERSONAL_ACCESS_TOKEN to environment variables ([2c8913d](https://github.com/cyr-ius/powerdns-ui/commit/2c8913d6dbc2879767b68c98a13a9affd9af7448))
+* **ui:** add a refresh button to the zone records ([5eced9a](https://github.com/cyr-ius/powerdns-ui/commit/5eced9ad1dd2c677e83b98caccfaf00f16f71204))
+* **ui:** let the audit tables fill the height of the window ([559ca25](https://github.com/cyr-ius/powerdns-ui/commit/559ca25df4f27c038be920f5ba3ca53313e1341b))
+* **ui:** paginate the PDNS logs table ([3b0e3a4](https://github.com/cyr-ius/powerdns-ui/commit/3b0e3a4c90a12317d3636a166d56fc05cd722e75))
+* **ui:** show the PDNS logs in a sortable, filterable table with their date ([cfda47f](https://github.com/cyr-ius/powerdns-ui/commit/cfda47fa0ea5a69efce9f241e5b928f5ce015fad))
+* **ui:** warn the admins when PowerDNS asks for a security update ([404eb82](https://github.com/cyr-ius/powerdns-ui/commit/404eb827e46c3702961c604c9c9e505b618d9b2f))
+
+
+### Bug Fixes
+
+* **api:** generate every token and ACME key, restrict rings and cache flush ([f912f0b](https://github.com/cyr-ius/powerdns-ui/commit/f912f0b49cc033b451b4ba30d0ac613d4afc259e))
+* **pre-commit:** update security-review-ci version to 14.2.0 for dependency scan and agent review ([b4acc54](https://github.com/cyr-ius/powerdns-ui/commit/b4acc54343a500fa431a6716050d82f8bd0f5e6f))
+* **ui:** submit the password change form ([e9daf2c](https://github.com/cyr-ius/powerdns-ui/commit/e9daf2c1677ec2bb7a3ada85cb74453e503daf65))
+
+
+### Documentation
+
+* enable primary mode so the notify button works ([3a7bc24](https://github.com/cyr-ius/powerdns-ui/commit/3a7bc243af83aad393ccb764c6e935d7526c69de))
+
 ## [4.0.0](https://github.com/cyr-ius/powerdns-ui/compare/3.1.0...4.0.0) (2026-12-05)
 
 
