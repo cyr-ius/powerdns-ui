@@ -36,12 +36,10 @@ async def create_zone_key(
     zone_name: str,
     user_id: int,
     name: str,
-    raw: str | None = None,
     comment: str | None = None,
 ) -> tuple[AcmeApiKey, str]:
-    """Create an ACME key belonging to a specific zone."""
-    if not raw:
-        raw = "ak_" + secrets.token_urlsafe(32)
+    """Create an ACME key of a zone, with a generated secret; return it with that secret."""
+    raw = "ak_" + secrets.token_urlsafe(32)
     normalized = zone_name.rstrip(".") + "."
     key = AcmeApiKey(
         user_id=user_id,

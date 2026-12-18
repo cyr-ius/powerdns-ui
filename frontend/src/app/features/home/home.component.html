@@ -7,6 +7,32 @@
   </p>
 </div>
 
+@if (appInfoSvc.pdnsSecurity(); as security) {
+  <div
+    class="alert d-flex align-items-start gap-2"
+    [class.alert-danger]="security.level === 'mandatory'"
+    [class.alert-warning]="security.level === 'recommended'"
+    role="alert"
+  >
+    <i class="bi bi-shield-exclamation fs-5" aria-hidden="true"></i>
+    <div>
+      <strong>{{
+        (security.level === 'mandatory' ? 'PDNS_SECURITY.MANDATORY' : 'PDNS_SECURITY.RECOMMENDED')
+          | translate
+      }}</strong>
+      @if (security.message) {
+        <div class="small">{{ security.message }}</div>
+      }
+      @if (security.url) {
+        <a [href]="security.url" target="_blank" rel="noopener" class="alert-link small">
+          {{ 'PDNS_SECURITY.ADVISORY' | translate }}
+          <i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
+        </a>
+      }
+    </div>
+  </div>
+}
+
 @if (isLoading()) {
   <div class="text-center py-5">
     <div class="spinner-border text-primary" role="status"></div>

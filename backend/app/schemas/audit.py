@@ -52,6 +52,8 @@ class PdnsLogEntry(BaseModel):
     raw: str
     count: int
     timestamp: str | None = None
+    # Full date of the line (ISO 8601, UTC), from its `ts` field; None when absent.
+    date: str | None = None
     prio: str | None = None
     subsystem: str | None = None
     message: str

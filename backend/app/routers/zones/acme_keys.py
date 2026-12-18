@@ -48,7 +48,6 @@ async def create_zone_acme_key(
         zone_name,
         current_user.id,  # type: ignore[arg-type]
         payload.name,
-        payload.key or None,
         payload.comment,
     )
     await audit.success("create", "acme_key", payload.name, {"zone": zone_name})

@@ -344,6 +344,13 @@
     "PDNS_SEARCH_PLACEHOLDER": "Rechercher dans les journaux…",
     "PDNS_NO_MATCH": "Aucun journal ne correspond à la recherche",
     "PDNS_MATCH_COUNT": "{{ count }} / {{ total }} entrée(s)",
+    "PDNS_FILTER_LEVEL": "Niveau",
+    "PDNS_FILTER_SUBSYSTEM": "Sous-système",
+    "PDNS_RESET_FILTERS": "Réinitialiser",
+    "PDNS_COL_LEVEL": "Niveau",
+    "PDNS_COL_SUBSYSTEM": "Sous-système",
+    "PDNS_COL_MESSAGE": "Message",
+    "PDNS_COL_COUNT": "Occurrences",
     "PDNS_CONFIG_HINT": "Pour que les journaux soient structurés et correctement interprétés (horodatage, niveau, sous-système), le serveur PowerDNS doit avoir <code>logging-structured=yes</code>, <code>loglevel=6</code> (ou plus) et <code>loglevel-show=yes</code> dans sa configuration. Voir la <a href=\"https://doc.powerdns.com/authoritative/settings.html#logging-facility\" target=\"_blank\" rel=\"noopener\">documentation PowerDNS</a>.",
     "SYSLOG_TITLE": "Configuration Syslog",
     "SYSLOG_ACTIVATE": "Activer le transfert syslog",
@@ -626,10 +633,6 @@
     "COMMENT": "Descriptif",
     "COMMENT_OPTIONAL": "— optionnel",
     "COMMENT_PLACEHOLDER": "Brève description de l'utilisation de cette clé…",
-    "SECRET": "Secret",
-    "SECRET_OPTIONAL": "— optionnel",
-    "SECRET_PLACEHOLDER": "Laisser vide pour générer automatiquement",
-    "SECRET_HELP": "Si laissé vide, un secret aléatoire sera généré. Vous pouvez fournir votre propre clé.",
     "KEY_CREATED_TITLE": "Clé créée",
     "KEY_ONCE_WARNING": "Copiez cette clé maintenant — elle ne sera plus affichée.",
     "YOUR_KEY": "Votre clé",
@@ -662,10 +665,6 @@
     "CREATE_TITLE": "Nouveau jeton d'accès personnel",
     "NAME_REQUIRED": "Le nom est requis.",
     "NAME_HELP": "Un nom descriptif pour identifier ce jeton (ex : traefik-prod)",
-    "SECRET": "Secret",
-    "SECRET_OPTIONAL": "— optionnel",
-    "SECRET_PLACEHOLDER": "Laisser vide pour générer automatiquement",
-    "SECRET_HELP": "Si laissé vide, un secret aléatoire sera généré. Vous pouvez fournir votre propre jeton.",
     "DURATION_LABEL": "Durée de validité",
     "DURATION_HELP": "Le jeton cessera de fonctionner après cette durée. Choisissez « illimité » avec prudence.",
     "DURATION_7D": "7 jours",
@@ -793,5 +792,12 @@
     "MATCH": "Les mots de passe correspondent",
     "MISMATCH": "Les mots de passe ne correspondent pas",
     "NOT_MET": "Le mot de passe ne respecte pas la politique"
+  },
+  "PDNS_SECURITY": {
+    "MANDATORY": "Mise à jour de sécurité PowerDNS obligatoire : mettez PowerDNS à jour dès maintenant.",
+    "RECOMMENDED": "Mise à jour de sécurité PowerDNS recommandée : une nouvelle version de PowerDNS est disponible.",
+    "MANDATORY_SHORT": "Mise à jour de sécurité obligatoire",
+    "RECOMMENDED_SHORT": "Mise à jour de sécurité recommandée",
+    "ADVISORY": "Lire l'avis de sécurité"
   }
 }

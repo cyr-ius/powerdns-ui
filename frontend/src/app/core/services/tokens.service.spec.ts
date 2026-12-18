@@ -7,18 +7,18 @@ describe('TokensService', () => {
     { name: 'listAllTokens', call: s => s.listAllTokens(), method: 'GET', url: '/api/tokens/all' },
     {
       name: 'createToken without expiry',
-      call: s => s.createToken('ci', '', ''),
+      call: s => s.createToken('ci', ''),
       method: 'POST',
       url: '/api/tokens',
       // The server generates the token; no duration means a token without expiry.
-      body: { name: 'ci', token: undefined, comment: undefined, duration_days: null },
+      body: { name: 'ci', comment: undefined, duration_days: null },
     },
     {
       name: 'createToken for 90 days',
-      call: s => s.createToken('ci', undefined, 'deploy', 90),
+      call: s => s.createToken('ci', 'deploy', 90),
       method: 'POST',
       url: '/api/tokens',
-      body: { name: 'ci', token: undefined, comment: 'deploy', duration_days: 90 },
+      body: { name: 'ci', comment: 'deploy', duration_days: 90 },
     },
     {
       name: 'updateToken',

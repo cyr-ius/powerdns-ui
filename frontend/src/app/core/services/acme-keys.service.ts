@@ -50,16 +50,10 @@ export class AcmeKeysService {
   }
 
   /** Creates an ACME key for a zone (zone admin required). */
-  createZoneAcmeKey(
-    zoneId: string,
-    name: string,
-    key?: string,
-    comment?: string
-  ): Promise<AcmeApiKeyCreated> {
+  createZoneAcmeKey(zoneId: string, name: string, comment?: string): Promise<AcmeApiKeyCreated> {
     return firstValueFrom(
       this.http.post<AcmeApiKeyCreated>(`/api/zones/${encodeURIComponent(zoneId)}/acme-keys`, {
         name,
-        key: key || undefined,
         comment: comment || undefined,
       })
     );

@@ -1,0 +1,6 @@
+/* The table scrolls on its own, under its headers, so the page around it stays put. */
+.audit-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

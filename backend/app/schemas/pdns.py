@@ -1,5 +1,7 @@
 """Schemas of the PowerDNS objects relayed by the API (zones, records, keys...)."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.schemas.types import (
@@ -251,12 +253,22 @@ class ServerInfo(BaseModel):
     url: str | None = None
 
 
+class PdnsSecurity(BaseModel):
+    """Security advisory of PowerDNS: an upgrade is recommended or mandatory."""
+
+    level: Literal["recommended", "mandatory"]
+    message: str | None = None
+    url: str | None = None  # a page of doc.powerdns.com
+
+
 class ServerStatus(BaseModel):
     """Connection state of the PowerDNS API, shown on the About page."""
 
     connected: bool
     version: str | None = None
     url: str | None = None  # only returned to administrators
+    # Upgrade asked by PowerDNS (security-status); only returned to administrators.
+    security: PdnsSecurity | None = None
 
 
 # ── Autoprimaries ─────────────────────────────────────────────────────────────

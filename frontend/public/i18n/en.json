@@ -344,6 +344,13 @@
     "PDNS_SEARCH_PLACEHOLDER": "Search logs…",
     "PDNS_NO_MATCH": "No logs match your search",
     "PDNS_MATCH_COUNT": "{{ count }} / {{ total }} entries",
+    "PDNS_FILTER_LEVEL": "Level",
+    "PDNS_FILTER_SUBSYSTEM": "Subsystem",
+    "PDNS_RESET_FILTERS": "Reset",
+    "PDNS_COL_LEVEL": "Level",
+    "PDNS_COL_SUBSYSTEM": "Subsystem",
+    "PDNS_COL_MESSAGE": "Message",
+    "PDNS_COL_COUNT": "Occurrences",
     "PDNS_CONFIG_HINT": "For structured, correctly parsed logs (timestamp, level, subsystem), the PowerDNS server needs <code>logging-structured=yes</code>, <code>loglevel=6</code> (or higher) and <code>loglevel-show=yes</code> in its configuration. See the <a href=\"https://doc.powerdns.com/authoritative/settings.html#logging-facility\" target=\"_blank\" rel=\"noopener\">PowerDNS documentation</a>.",
     "SYSLOG_TITLE": "Syslog Configuration",
     "SYSLOG_ACTIVATE": "Activate syslog forwarding",
@@ -626,10 +633,6 @@
     "COMMENT": "Description",
     "COMMENT_OPTIONAL": "— optional",
     "COMMENT_PLACEHOLDER": "Short description of this key's purpose…",
-    "SECRET": "Secret",
-    "SECRET_OPTIONAL": "— optional",
-    "SECRET_PLACEHOLDER": "Leave blank to generate automatically",
-    "SECRET_HELP": "If left blank, a random secret will be generated. You can provide your own key.",
     "KEY_CREATED_TITLE": "Key Created",
     "KEY_ONCE_WARNING": "Copy this key now — it will not be shown again.",
     "YOUR_KEY": "Your Key",
@@ -662,10 +665,6 @@
     "CREATE_TITLE": "New Personal Access Token",
     "NAME_REQUIRED": "Name is required.",
     "NAME_HELP": "A descriptive name to identify this token (e.g. traefik-prod)",
-    "SECRET": "Secret",
-    "SECRET_OPTIONAL": "— optional",
-    "SECRET_PLACEHOLDER": "Leave blank to generate automatically",
-    "SECRET_HELP": "If left blank, a random secret will be generated. You can provide your own token.",
     "DURATION_LABEL": "Validity period",
     "DURATION_HELP": "The token will stop working after this period. Choose \"unlimited\" carefully.",
     "DURATION_7D": "7 days",
@@ -793,5 +792,12 @@
     "MATCH": "The passwords match",
     "MISMATCH": "The passwords do not match",
     "NOT_MET": "The password does not meet the policy"
+  },
+  "PDNS_SECURITY": {
+    "MANDATORY": "PowerDNS security update mandatory: upgrade PowerDNS now.",
+    "RECOMMENDED": "PowerDNS security update recommended: an upgrade of PowerDNS is available.",
+    "MANDATORY_SHORT": "Security update mandatory",
+    "RECOMMENDED_SHORT": "Security update recommended",
+    "ADVISORY": "Read the security advisory"
   }
 }

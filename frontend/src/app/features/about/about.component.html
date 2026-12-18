@@ -149,6 +149,27 @@
               } @else {
                 <span class="text-muted small">—</span>
               }
+              @if (appInfoSvc.pdnsSecurity(); as security) {
+                <a
+                  [href]="security.url ?? 'https://doc.powerdns.com/authoritative/security.html'"
+                  target="_blank"
+                  rel="noopener"
+                  class="badge text-decoration-none ms-1"
+                  [class.bg-danger-subtle]="security.level === 'mandatory'"
+                  [class.text-danger-emphasis]="security.level === 'mandatory'"
+                  [class.bg-warning-subtle]="security.level === 'recommended'"
+                  [class.text-warning-emphasis]="security.level === 'recommended'"
+                  [title]="security.message ?? ''"
+                >
+                  <i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>
+                  {{
+                    (security.level === 'mandatory'
+                      ? 'PDNS_SECURITY.MANDATORY_SHORT'
+                      : 'PDNS_SECURITY.RECOMMENDED_SHORT'
+                    ) | translate
+                  }}
+                </a>
+              }
             </dd>
 
             @if (appInfoSvc.pdnsStatus()?.url; as url) {

@@ -24,6 +24,8 @@ export interface PdnsLogEntry {
   raw: string;
   count: number;
   timestamp: string | null;
+  /** Full date of the line (ISO 8601, UTC), when PowerDNS gives one. */
+  date: string | null;
   prio: string | null;
   subsystem: string | null;
   message: string;

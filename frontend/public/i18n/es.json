@@ -344,6 +344,13 @@
     "PDNS_SEARCH_PLACEHOLDER": "Buscar en los registros…",
     "PDNS_NO_MATCH": "Ningún registro coincide con la búsqueda",
     "PDNS_MATCH_COUNT": "{{ count }} / {{ total }} entradas",
+    "PDNS_FILTER_LEVEL": "Nivel",
+    "PDNS_FILTER_SUBSYSTEM": "Subsistema",
+    "PDNS_RESET_FILTERS": "Restablecer",
+    "PDNS_COL_LEVEL": "Nivel",
+    "PDNS_COL_SUBSYSTEM": "Subsistema",
+    "PDNS_COL_MESSAGE": "Mensaje",
+    "PDNS_COL_COUNT": "Ocurrencias",
     "PDNS_CONFIG_HINT": "Para que los registros sean estructurados y se interpreten correctamente (marca de tiempo, nivel, subsistema), el servidor PowerDNS necesita <code>logging-structured=yes</code>, <code>loglevel=6</code> (o superior) y <code>loglevel-show=yes</code> en su configuración. Consulte la <a href=\"https://doc.powerdns.com/authoritative/settings.html#logging-facility\" target=\"_blank\" rel=\"noopener\">documentación de PowerDNS</a>.",
     "SYSLOG_TITLE": "Configuración Syslog",
     "SYSLOG_ACTIVATE": "Activar reenvío syslog",
@@ -626,10 +633,6 @@
     "COMMENT": "Descripción",
     "COMMENT_OPTIONAL": "— opcional",
     "COMMENT_PLACEHOLDER": "Breve descripción del uso de esta clave…",
-    "SECRET": "Secreto",
-    "SECRET_OPTIONAL": "— opcional",
-    "SECRET_PLACEHOLDER": "Dejar en blanco para generar automáticamente",
-    "SECRET_HELP": "Si se deja en blanco, se generará un secreto aleatorio. Puede proporcionar su propia clave.",
     "KEY_CREATED_TITLE": "Clave creada",
     "KEY_ONCE_WARNING": "Copie esta clave ahora — no se volverá a mostrar.",
     "YOUR_KEY": "Su clave",
@@ -662,10 +665,6 @@
     "CREATE_TITLE": "Nuevo token de acceso personal",
     "NAME_REQUIRED": "El nombre es obligatorio.",
     "NAME_HELP": "Un nombre descriptivo para identificar este token (p. ej. traefik-prod)",
-    "SECRET": "Secreto",
-    "SECRET_OPTIONAL": "— opcional",
-    "SECRET_PLACEHOLDER": "Dejar en blanco para generar automáticamente",
-    "SECRET_HELP": "Si se deja en blanco, se generará un secreto aleatorio. Puede proporcionar su propio token.",
     "DURATION_LABEL": "Duración de validez",
     "DURATION_HELP": "El token dejará de funcionar después de este periodo. Elija \"ilimitado\" con precaución.",
     "DURATION_7D": "7 días",
@@ -793,5 +792,12 @@
     "MATCH": "Las contraseñas coinciden",
     "MISMATCH": "Las contraseñas no coinciden",
     "NOT_MET": "La contraseña no cumple la política"
+  },
+  "PDNS_SECURITY": {
+    "MANDATORY": "Actualización de seguridad de PowerDNS obligatoria: actualice PowerDNS ahora.",
+    "RECOMMENDED": "Actualización de seguridad de PowerDNS recomendada: hay una nueva versión de PowerDNS disponible.",
+    "MANDATORY_SHORT": "Actualización de seguridad obligatoria",
+    "RECOMMENDED_SHORT": "Actualización de seguridad recomendada",
+    "ADVISORY": "Leer el aviso de seguridad"
   }
 }

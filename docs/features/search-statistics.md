@@ -20,4 +20,4 @@ The **Server Configuration** page shows the active PowerDNS configuration as rep
 
 ## Cache Flush
 
-Administrators can trigger a cache flush for a given domain from the server tools, invalidating cached records so subsequent queries reflect recent zone changes immediately rather than waiting for TTL expiry.
+Super administrators, and the admins of a zone's account for that zone, can trigger a cache flush for a given domain from the server tools, invalidating cached records so subsequent queries reflect recent zone changes immediately rather than waiting for TTL expiry.

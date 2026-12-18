@@ -136,22 +136,6 @@
               }
               <div class="form-text">{{ 'ZONE_DETAIL.ACME_KEY_NAME_HELP' | translate }}</div>
             </div>
-            <div class="mb-3">
-              <label for="zone-acme-keys-acme-create-form-secret" class="form-label fw-medium"
-                >{{ 'APIKEYS.SECRET' | translate }}
-                <span class="text-muted small">{{
-                  'APIKEYS.SECRET_OPTIONAL' | translate
-                }}</span></label
-              >
-              <input
-                id="zone-acme-keys-acme-create-form-secret"
-                type="text"
-                class="form-control font-monospace"
-                [placeholder]="'APIKEYS.SECRET_PLACEHOLDER' | translate"
-                [formField]="acmeCreateForm.secret"
-              />
-              <div class="form-text">{{ 'APIKEYS.SECRET_HELP' | translate }}</div>
-            </div>
             <div class="mb-0">
               <label for="zone-acme-keys-acme-create-form-comment" class="form-label fw-medium"
                 >{{ 'APIKEYS.COMMENT' | translate }}

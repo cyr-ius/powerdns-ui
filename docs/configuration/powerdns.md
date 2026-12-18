@@ -17,6 +17,19 @@ api-key=<the value of PDNS_AUTH_API_KEY>
 
 `webserver-allow-from` must include the network PowerDNS UI runs on (e.g. the Docker Compose bridge network). Point PowerDNS UI at this endpoint with [`PDNS_AUTH_API_URL` and `PDNS_AUTH_API_KEY`](environment-variables.md).
 
+## Primary mode (NOTIFY)
+
+The **Notify slaves** button of a `Master` zone asks PowerDNS to send a `NOTIFY` to its secondaries. PowerDNS only sends notifications when it runs as a primary, so enable primary support:
+
+```ini
+primary=yes
+```
+
+Or on the command line: `--primary=yes`. Without it, the **Notify slaves** button does not work: PowerDNS sends no `NOTIFY`, and the secondaries only pick up changes at their next SOA refresh.
+
+!!! note
+    `primary=yes` is a **server** setting: it turns on the primary operation of PowerDNS (sending `NOTIFY` messages). It has nothing to do with the **kind** of a zone (`Master`/`Slave`, `Primary`/`Secondary`, `Native`), which is set zone by zone. It does not change the kind of the existing zones, and the same server can still host secondary or native zones.
+
 ## DNS Views and Networks (LMDB backend only)
 
 [DNS Views](../features/views-networks.md) and [Networks](../features/views-networks.md) are an LMDB-specific PowerDNS feature (split-horizon DNS). To use them, PowerDNS must run with the `lmdb` backend and views enabled:

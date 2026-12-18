@@ -65,7 +65,7 @@ export class ZoneAcmeKeysComponent {
   readonly showAcmeSecretModal = signal(false);
   readonly acmeCopied = signal(false);
 
-  readonly acmeCreateModel = signal({ name: '', secret: '', comment: '' });
+  readonly acmeCreateModel = signal({ name: '', comment: '' });
   readonly acmeCreateForm = form(this.acmeCreateModel, s => {
     required(s.name);
   });
@@ -80,7 +80,7 @@ export class ZoneAcmeKeysComponent {
   });
 
   openAcmeCreateModal(): void {
-    this.acmeCreateModel.set({ name: '', secret: '', comment: '' });
+    this.acmeCreateModel.set({ name: '', comment: '' });
     this.acmeCreateError.set(null);
     this.showAcmeCreateModal.set(true);
   }
@@ -94,11 +94,10 @@ export class ZoneAcmeKeysComponent {
       this.isCreatingAcmeKey.set(true);
       this.acmeCreateError.set(null);
       try {
-        const { name, secret, comment } = this.acmeCreateModel();
+        const { name, comment } = this.acmeCreateModel();
         const created = await this.acmeKeysSvc.createZoneAcmeKey(
           this.store.zoneId,
           name,
-          secret.trim() || undefined,
           comment.trim() || undefined
         );
         this.createdAcmeKey.set(created);

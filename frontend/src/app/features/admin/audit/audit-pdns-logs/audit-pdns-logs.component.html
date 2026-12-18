@@ -1,35 +1,63 @@
 <div class="alert alert-info py-2 small d-flex align-items-start gap-2">
-  <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
+  <i class="bi bi-info-circle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
   <span [innerHTML]="'AUDIT.PDNS_CONFIG_HINT' | translate"></span>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-  <div class="input-group input-group-sm" style="max-width: 320px">
-    <span class="input-group-text"><i class="bi bi-search"></i></span>
-    <input
-      type="text"
-      class="form-control"
-      [placeholder]="'AUDIT.PDNS_SEARCH_PLACEHOLDER' | translate"
-      [value]="pdnsSearch()"
-      (input)="onPdnsSearchInput($any($event.target).value)"
+<div class="row g-2 align-items-end mb-2">
+  <div class="col-12 col-md-5 col-xl-4">
+    <app-table-search
+      [(value)]="pdnsSearch"
+      [label]="'AUDIT.PDNS_SEARCH_PLACEHOLDER' | translate"
     />
-    @if (pdnsSearch()) {
-      <button class="btn btn-outline-secondary" type="button" (click)="clearPdnsSearch()">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    }
   </div>
-  <div class="d-flex align-items-center gap-2">
-    @if (pdnsSearch() && !pdnsLoading() && pdnsLogs().length > 0) {
-      <span class="text-muted small">
+  <div class="col-6 col-md-3 col-xl-2">
+    <label for="pdns-filter-level" class="form-label small mb-1">{{
+      'AUDIT.PDNS_FILTER_LEVEL' | translate
+    }}</label>
+    <select
+      id="pdns-filter-level"
+      class="form-select form-select-sm"
+      [value]="filterLevel()"
+      (change)="filterLevel.set($any($event.target).value)"
+    >
+      <option value="">{{ 'AUDIT.ALL' | translate }}</option>
+      @for (level of levels(); track level) {
+        <option [value]="level">{{ level }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-6 col-md-3 col-xl-2">
+    <label for="pdns-filter-subsystem" class="form-label small mb-1">{{
+      'AUDIT.PDNS_FILTER_SUBSYSTEM' | translate
+    }}</label>
+    <select
+      id="pdns-filter-subsystem"
+      class="form-select form-select-sm"
+      [value]="filterSubsystem()"
+      (change)="filterSubsystem.set($any($event.target).value)"
+    >
+      <option value="">{{ 'AUDIT.ALL' | translate }}</option>
+      @for (subsystem of subsystems(); track subsystem) {
+        <option [value]="subsystem">{{ subsystem }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-12 col-md-auto ms-md-auto d-flex align-items-center gap-2">
+    @if (hasFilter() && !pdnsLoading() && pdnsLogs().length > 0) {
+      <span class="text-body-secondary small">
         {{
           'AUDIT.PDNS_MATCH_COUNT'
-            | translate: { count: filteredPdnsLogs().length, total: pdnsLogs().length }
+            | translate: { count: visibleRows().length, total: pdnsLogs().length }
         }}
       </span>
+      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resetFilters()">
+        <i class="bi bi-x-lg me-1" aria-hidden="true"></i
+        >{{ 'AUDIT.PDNS_RESET_FILTERS' | translate }}
+      </button>
     }
     <button
       class="btn btn-sm btn-outline-primary"
+      type="button"
       (click)="loadPdnsLogs()"
       [disabled]="pdnsLoading()"
     >
@@ -45,7 +73,7 @@
 
 @if (pdnsError()) {
   <div class="alert alert-danger d-flex align-items-center gap-2">
-    <i class="bi bi-exclamation-triangle-fill"></i>
+    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
     <span>{{ pdnsError() }}</span>
   </div>
 }
@@ -55,44 +83,72 @@
     @if (pdnsLoading()) {
       <div class="text-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
-        <p class="text-muted mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
+        <p class="text-body-secondary mt-2 mb-0">{{ 'COMMON.LOADING' | translate }}</p>
       </div>
     } @else if (pdnsLogs().length === 0) {
       <div class="text-center py-5">
-        <i class="bi bi-terminal text-muted" style="font-size: 2.5rem"></i>
-        <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_LOGS' | translate }}</p>
-        <p class="text-muted small">{{ 'AUDIT.PDNS_RING_EMPTY' | translate }}</p>
+        <i class="bi bi-terminal text-body-secondary fs-1" aria-hidden="true"></i>
+        <p class="text-body-secondary mt-2 mb-0">{{ 'AUDIT.PDNS_NO_LOGS' | translate }}</p>
+        <p class="text-body-secondary small">{{ 'AUDIT.PDNS_RING_EMPTY' | translate }}</p>
       </div>
-    } @else if (filteredPdnsLogs().length === 0) {
+    } @else if (visibleRows().length === 0) {
       <div class="text-center py-5">
-        <i class="bi bi-search text-muted" style="font-size: 2.5rem"></i>
-        <p class="text-muted mt-2 mb-0">{{ 'AUDIT.PDNS_NO_MATCH' | translate }}</p>
+        <i class="bi bi-search text-body-secondary fs-1" aria-hidden="true"></i>
+        <p class="text-body-secondary mt-2 mb-0">{{ 'AUDIT.PDNS_NO_MATCH' | translate }}</p>
       </div>
     } @else {
-      <div class="pdns-log-console">
-        @for (entry of filteredPdnsLogs(); track entry.raw) {
-          <div class="pdns-log-line {{ pdnsLevelClass(entry.prio) }}">
-            <span class="pdns-log-time">{{ entry.timestamp ?? '—' }}</span>
-            @if (entry.prio) {
-              <span class="pdns-log-level">{{ entry.prio }}</span>
+      <div class="table-responsive pdns-log-table" appFillViewport="76">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th appSortHeader="date" [sort]="sort">{{ 'AUDIT.COL_DATE' | translate }}</th>
+              <th appSortHeader="prio" [sort]="sort">{{ 'AUDIT.PDNS_COL_LEVEL' | translate }}</th>
+              <th appSortHeader="subsystem" [sort]="sort">
+                {{ 'AUDIT.PDNS_COL_SUBSYSTEM' | translate }}
+              </th>
+              <th appSortHeader="message" [sort]="sort">
+                {{ 'AUDIT.PDNS_COL_MESSAGE' | translate }}
+              </th>
+              <th appSortHeader="count" [sort]="sort" class="text-end">
+                {{ 'AUDIT.PDNS_COL_COUNT' | translate }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pageRows(); track row.entry.raw) {
+              <tr>
+                <td class="text-nowrap text-body-secondary" [title]="row.entry.date ?? ''">
+                  {{ row.displayDate }}
+                </td>
+                <td>
+                  @if (row.entry.prio) {
+                    <span class="badge text-uppercase {{ pdnsLevelClass(row.entry.prio) }}">{{
+                      row.entry.prio
+                    }}</span>
+                  }
+                </td>
+                <td class="text-nowrap text-primary-emphasis">{{ row.entry.subsystem ?? '' }}</td>
+                <td class="pdns-log-msg">
+                  {{ row.entry.message }}
+                  @if (row.fields.length > 0) {
+                    <div class="text-body-secondary">
+                      @for (kv of row.fields; track kv.key) {
+                        <span class="pdns-log-field">{{ kv.key }}={{ kv.value }}</span>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="text-end text-body-secondary">{{ row.entry.count }}</td>
+              </tr>
             }
-            @if (entry.subsystem) {
-              <span class="pdns-log-subsystem">{{ entry.subsystem }}</span>
-            }
-            <span class="pdns-log-msg">
-              {{ entry.message }}
-              @for (kv of pdnsFields(entry); track kv.key) {
-                <span class="pdns-log-field">{{ kv.key }}={{ kv.value }}</span>
-              }
-            </span>
-            @if (entry.count > 1) {
-              <span class="pdns-log-count" [title]="entry.count + ' occurrences'"
-                >×{{ entry.count }}</span
-              >
-            }
-          </div>
-        }
+          </tbody>
+        </table>
       </div>
+      @if (visibleRows().length > pageSize) {
+        <div class="card-footer py-2">
+          <app-pagination [total]="visibleRows().length" [pageSize]="pageSize" [(page)]="page" />
+        </div>
+      }
     }
   </div>
 </div>

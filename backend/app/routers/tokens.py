@@ -67,7 +67,6 @@ async def create_token(
         db,
         current_user.id,  # type: ignore[arg-type]
         payload.name,
-        payload.token or None,
         payload.comment,
         payload.duration_days,
     )

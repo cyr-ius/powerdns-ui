@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     SessionDep,
     get_authorized_user,
 )
+from app.routers.zones.access import require_zone_role
 from app.schemas.pdns import (
     CacheFlushResult,
     ConfigSetting,
@@ -19,7 +20,7 @@ from app.schemas.pdns import (
     ServerStatus,
     StatisticItem,
 )
-from app.services import admin_service, pdns_service
+from app.services import admin_service, audit_service, pdns_service
 from app.services.pdns_service import pdns_error_detail, pdns_request
 
 router = APIRouter(prefix="/api", dependencies=[Depends(get_authorized_user)])
@@ -63,10 +64,19 @@ async def get_server_info() -> dict[str, Any]:
 async def get_server_status(
     current_user: CurrentUser,
 ) -> dict[str, Any]:
-    """Return whether the PowerDNS API answers, its version and, for admins, its URL."""
-    status = await pdns_service.get_server_status()
-    status["url"] = pdns_service.public_api_url() if current_user.is_admin else None
-    return status
+    """Return whether the PowerDNS API answers, its version and, for admins, its URL.
+
+    Admins also get the security advisory of PowerDNS when it asks for an upgrade:
+    it tells that the server is vulnerable, so it is kept for those who can act on it.
+    """
+    server_status = await pdns_service.get_server_status()
+    server_status["url"] = pdns_service.public_api_url() if current_user.is_admin else None
+    server_status["security"] = (
+        await audit_service.get_pdns_security()
+        if current_user.is_admin and server_status["connected"]
+        else None
+    )
+    return server_status
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -129,6 +139,7 @@ async def search_data(
 
 @router.get("/statistics", response_model=list[StatisticItem])
 async def get_statistics(
+    current_user: CurrentUser,
     statistic: Annotated[
         str | None,
         Query(
@@ -136,9 +147,20 @@ async def get_statistics(
             description="Specific statistic name (e.g. 'recursor') or leave empty for all",
         ),
     ] = None,
-    includerings: Annotated[bool, Query(description="Include Ring items")] = False,
+    includerings: Annotated[
+        bool, Query(description="Include Ring items (super administrators only)")
+    ] = False,
 ) -> list[Any]:
-    """Return the statistics of the PowerDNS server."""
+    """Return the statistics of the PowerDNS server.
+
+    The rings list the names queried and the addresses of the clients, in every
+    zone: they are kept for the super administrators.
+    """
+    if includerings and not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access restricted to administrators",
+        )
     params: dict[str, Any] = {"includerings": str(includerings).lower()}
     if statistic:
         params["statistic"] = statistic
@@ -162,7 +184,15 @@ async def flush_cache(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
-    """Flush the PowerDNS cache of a domain."""
+    """Flush the PowerDNS cache of a domain.
+
+    A super administrator may flush any name. Anyone else needs the admin role
+    on the zone itself, whose name ``domain`` must then be.
+    """
+    # The canonical name (final dot) is both the one checked and the one flushed.
+    domain = domain.rstrip(".") + "."
+    if not current_user.is_admin:
+        await require_zone_role(domain, current_user, db, audit, "flush_cache", "admin")
     try:
         result: dict[str, Any] = await pdns_request(
             "PUT", f"{_SERVER}/cache/flush", params={"domain": domain}

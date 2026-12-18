@@ -16,6 +16,20 @@
         [formField]="filterForm.filter"
       />
     </div>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary text-nowrap"
+      data-testid="zone-records-refresh"
+      [disabled]="isLoading()"
+      (click)="refresh()"
+    >
+      @if (isLoading()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      } @else {
+        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+      }
+      {{ 'COMMON.REFRESH' | translate }}
+    </button>
     @if (canWrite()) {
       <button class="btn btn-sm btn-primary text-nowrap" (click)="openRecordModal()">
         <i class="bi bi-plus-lg me-1"></i>{{ 'ZONE_DETAIL.ADD_RECORD' | translate }}
