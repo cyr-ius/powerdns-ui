@@ -15,7 +15,7 @@ dependencies = [
     "fastapi[standard]==0.168.1",
     "pydantic[email]",
     "pydantic-settings",
-    "sqlmodel==0.0.50",
+    "sqlmodel==0.0.51",
     "sqlalchemy[asyncio]",
     "aiosqlite",
     "aiomysql",
