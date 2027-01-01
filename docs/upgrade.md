@@ -2,6 +2,12 @@
 
 What to check before moving to a new major version. The full list of changes is in the [releases](https://github.com/cyr-ius/powerdns-ui/releases).
 
+## After version 6.0.0
+
+- **Lua Records** and **Consumer catalogs** are reserved to Super Admins. An account admin can no longer enable or write `LUA` records, write generic `TYPEnnn` records, or create or change a Consumer.
+- Existing `LUA` records and Consumer catalogs keep working. Review those that an account admin created: a Lua record runs code on the PowerDNS server, and a Consumer lets its primary create zones.
+- Update PowerDNS to 5.1.8: versions up to 5.1.5 have a known vulnerability.
+
 ## Version 6
 
 **Back up the database first.** The schema is migrated at startup, and the OIDC and SMTP secrets stored in clear are encrypted.

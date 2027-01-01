@@ -25,7 +25,7 @@ PowerDNS fournit une API REST complète, mais aucune interface web officielle. P
 | **Zones DNS**                          | Création, modification, suppression (Native / Master / Slave), gestion des enregistrements, catalogue dès la création |
 | **DNSSEC**                             | Gestion des clés cryptographiques par zone                                                                   |
 | **DNS inverse**                        | Création des zones PTR IPv4/IPv6 et génération automatique des enregistrements PTR                           |
-| **Enregistrements Lua**                | Activation par zone des enregistrements Lua dynamiques (super admin et admin de zone uniquement)             |
+| **Enregistrements Lua**                | Activation par zone des enregistrements Lua dynamiques (super administrateur uniquement)             |
 | **Zones catalogues**                   | Zones productrices (membres gérés à la main) et consommatrices (synchronisation automatique par AXFR)        |
 | **Clés ACME**                          | Clés d'API par zone et par utilisateur pour les challenges ACME DNS-01 (Let's Encrypt / cert-manager)        |
 | **Clés TSIG**                          | Création et gestion des clés de signature                                                                    |

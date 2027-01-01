@@ -14,7 +14,7 @@ Une zone catalogue **Producer** est une zone primaire qui liste des zones membre
 
 Une zone catalogue **Consumer** est une zone secondaire qui reçoit sa configuration d'un Producer par AXFR. Les zones membres sont créées automatiquement par PowerDNS après chaque transfert de zone : elles **ne peuvent pas** être gérées à la main côté Consumer.
 
-- Créez un Consumer depuis l'onglet **Catalogues → Consumer**.
+- Créez un Consumer depuis l'onglet **Catalogues → Consumer**. Seul un **super administrateur** peut en créer ou en modifier un : son Producer décide des zones que PowerDNS crée, quels que soient leur nom et leur compte.
 - Indiquez le nom du catalogue (identique au nom de la zone du Producer) et la ou les adresses IP du serveur Producer.
 - Les zones membres reçues s'affichent en **lecture seule** : elles reflètent ce que PowerDNS a réellement créé lors du dernier transfert.
 

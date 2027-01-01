@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../core/services/auth.service';
 import { PdnsService } from '../../core/services/pdns.service';
 import { CataloguesService } from '../../core/services/catalogues.service';
 import { Zone } from '../../shared/models/pdns.model';
@@ -18,7 +20,7 @@ const ZONES = [
   zone('consumer.test.', 'Consumer'),
 ];
 
-function setup() {
+function setup(isAdmin = false) {
   const added: string[] = [];
   const pdns = {
     getAccounts: async () => [],
@@ -35,12 +37,13 @@ function setup() {
     imports: [CataloguesComponent],
     providers: [
       provideTranslateService({ lang: 'en' }),
+      { provide: AuthService, useValue: { isAdmin: signal(isAdmin) } },
       { provide: PdnsService, useValue: pdns },
       { provide: CataloguesService, useValue: catalogs },
     ],
   });
-  const component = TestBed.createComponent(CataloguesComponent).componentInstance;
-  return { component, added };
+  const fixture = TestBed.createComponent(CataloguesComponent);
+  return { fixture, component: fixture.componentInstance, added };
 }
 
 const names = (zones: Zone[]) => zones.map(z => z.name);
@@ -64,5 +67,14 @@ describe('CataloguesComponent', () => {
 
     await component.removeMember(ZONES[1]);
     expect(names(component.nonMembers())).toEqual(['elsewhere.test.', 'member.test.']);
+  });
+
+  it.each([true, false])('offers a new consumer to a super admin only (%s)', async isAdmin => {
+    const { fixture, component } = setup(isAdmin);
+    component.activeTab.set('consumer');
+    await fixture.whenStable();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent?.includes('CATALOGUES.NEW_CONSUMER')).toBe(isAdmin);
   });
 });

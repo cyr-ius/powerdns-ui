@@ -2,6 +2,12 @@
 
 Ce qu'il faut vérifier avant de passer à une nouvelle version majeure. La liste complète des changements est dans les [versions publiées](https://github.com/cyr-ius/powerdns-ui/releases).
 
+## Après la version 6.0.0
+
+- Les **enregistrements Lua** et les **catalogues Consumer** sont réservés aux super administrateurs. Un administrateur de compte ne peut plus activer ni écrire d'enregistrements `LUA`, écrire des enregistrements génériques `TYPEnnn`, ni créer ou modifier un Consumer.
+- Les enregistrements `LUA` et les catalogues Consumer existants continuent de fonctionner. Contrôlez ceux qu'un administrateur de compte a créés : un enregistrement Lua exécute du code sur le serveur PowerDNS, et un Consumer laisse son primaire créer des zones.
+- Passez PowerDNS en 5.1.8 : les versions jusqu'à 5.1.5 ont une vulnérabilité connue.
+
 ## Version 6
 
 **Sauvegardez d'abord la base.** Le schéma est migré au démarrage, et les secrets OIDC et SMTP enregistrés en clair sont chiffrés.

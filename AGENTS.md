@@ -60,9 +60,14 @@ Each one is covered by a test in `backend/tests`; keep them when you change the 
 
 - A non-admin only sees and changes the zones of the accounts they belong to,
   including in the global search (`test_server.py`).
-- The allowed record types of a zone (LUA included) are enforced by the API, not
+- The allowed record types of a zone are enforced by the API, not
   only by the UI, zone file import included and however the zone id is spelled:
   outside them, only deletions are accepted (`test_zones.py`).
+- Only a super admin writes LUA records, or adds LUA to the types of a zone: their
+  code runs in PowerDNS. The generic `TYPEnnn` names, which PowerDNS may read as LUA,
+  follow the same rule (`test_zones.py`).
+- Only a super admin creates or changes a Consumer catalog, also through the `kind`
+  field of a zone: its primary creates zones of any name (`test_catalogues.py`).
 - Creating or deleting a catalog, or changing its members, needs the account
   admin role, on the member zone and on the catalog, also through the `catalog`
   field of a zone (`test_catalogues.py`).

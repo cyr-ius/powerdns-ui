@@ -1,5 +1,6 @@
 import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
 import { PdnsService } from '../../core/services/pdns.service';
+import { AuthService } from '../../core/services/auth.service';
 import { CataloguesService } from '../../core/services/catalogues.service';
 import { Zone } from '../../shared/models/pdns.model';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
@@ -31,6 +32,9 @@ import { TableSort, matchesSearch } from '../../shared/utils/table-sort';
 export class CataloguesComponent implements OnInit {
   private readonly pdns = inject(PdnsService);
   private readonly catalogsApi = inject(CataloguesService);
+
+  /** Only a super admin creates a consumer: its primary creates zones of any name. */
+  readonly canCreateConsumer = inject(AuthService).isAdmin;
 
   readonly activeTab = signal<CatalogTab>('producer');
 

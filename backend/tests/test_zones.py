@@ -255,6 +255,60 @@ def test_zone_record_types_hold_for_every_spelling_and_for_the_import(
         app.dependency_overrides.clear()
 
 
+def test_lua_records_are_reserved_to_super_admins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Their code runs in PowerDNS: no list of types opens them to another user."""
+    account = f"lua-{secrets.token_hex(4)}"
+    zone_id = f"{account}.test."
+    writes: list[str] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method != "GET":
+            writes.append(request.method)
+            return httpx.Response(204)
+        zone = {"id": zone_id, "name": zone_id, "kind": "Native", "account": account}
+        return httpx.Response(200, json=zone | {"rrsets": []})
+
+    # PowerDNS reads the number of a type modulo 65536, and ignores what follows it.
+    spellings = ["LUA", "lua", "TYPE65402", "type65402", "TYPE130938", "TYPE65402x"]
+
+    async def allow_lua() -> None:
+        async with async_session() as db:
+            await record_type_service.set_zone_record_types(db, zone_id, ["A", *spellings[::2]])
+
+    def write(record_type: str) -> int:
+        change = {"changetype": "REPLACE", "name": f"x.{zone_id}", "ttl": 60, "type": record_type}
+        rrsets = [change | {"records": [{"content": 'A "os.time()"'}]}]
+        return client.patch(f"/api/zones/{zone_id}/rrsets", json={"rrsets": rrsets}).status_code
+
+    types_url = f"/api/zones/{zone_id}/record-types"
+    try:
+        with TestClient(app) as client:
+            admin = add_member(client, account, ZoneRole.admin)
+            client.portal.call(allow_lua)  # type: ignore[union-attr]
+            app.dependency_overrides[get_current_user] = lambda: admin
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            assert [write(name) for name in spellings] == [403] * len(spellings)
+            zone_file = b"$TTL 60\nx IN TYPE65402 \\# 1 00\n"
+            imported = client.post(f"/api/zones/{zone_id}/import", files={"file": ("z", zone_file)})
+            assert (imported.status_code, writes) == (403, [])
+            added = [client.put(types_url, json={"types": ["A", t]}) for t in spellings]
+            assert [r.status_code for r in added] == [403] * len(spellings)
+
+            # The types they may not write are not offered, and saving the list keeps them.
+            assert client.get(types_url).json()["types"] == ["A"]
+            saved = client.put(types_url, json={"types": ["A", "TXT"]})
+            assert saved.json() == {"types": ["A", "TXT"], "is_custom": True}
+            admin.is_admin = True
+            assert "LUA" in client.get(types_url).json()["types"]
+            assert (write("LUA"), writes) == (204, ["PATCH"])
+    finally:
+        app.dependency_overrides.clear()
+
+
 @pytest.mark.parametrize(
     ("path", "step"),
     [

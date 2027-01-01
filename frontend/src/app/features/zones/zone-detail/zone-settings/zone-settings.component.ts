@@ -16,7 +16,7 @@ export class ZoneSettingsComponent {
   private readonly pdns = inject(PdnsService);
   private readonly store = inject(ZoneDetailStore);
 
-  readonly isZoneAdmin = this.store.isZoneAdmin;
+  readonly isSuperAdmin = this.store.isSuperAdmin;
   readonly isLoadingMeta = this.store.isLoadingMeta;
   readonly autoReverseEnabled = this.store.autoReverseEnabled;
   readonly luaRecordsEnabled = this.store.luaRecordsEnabled;

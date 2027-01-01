@@ -74,14 +74,27 @@ async def get_zone_record_types(db: AsyncSession, zone_id: str) -> tuple[list[st
     return await _enabled_global_types(db), False
 
 
+def is_reserved_type(name: str) -> bool:
+    """Tell whether only a super admin may write this type: LUA, whose code runs in PowerDNS.
+
+    The generic ``TYPEnnn`` names are reserved too: PowerDNS reads several of
+    them as LUA (TYPE65402, TYPE130938, TYPE65402x...).
+    """
+    name = name.upper()
+    return name == "LUA" or name.startswith("TYPE")
+
+
 async def refused_record_types(db: AsyncSession, zone_id: str, types: set[str]) -> list[str]:
-    """Return those of ``types`` that a zone does not allow.
+    """Return those of ``types`` that a user who is not a super admin may not write in a zone.
+
+    The reserved types are refused even when the list of the zone has them.
 
     ``zone_id`` is the id given by PowerDNS, never the one of the request: it
     accepts several spellings of a zone, and the list is stored under one.
     """
     allowed, _ = await get_zone_record_types(db, zone_id)
-    return sorted({name.upper() for name in types} - set(allowed))
+    writable = {name for name in allowed if not is_reserved_type(name)}
+    return sorted({name.upper() for name in types} - writable)
 
 
 async def set_zone_record_types(

@@ -25,7 +25,7 @@ PowerDNS ships with a powerful REST API but no first-party web UI. PowerDNS UI f
 | **DNS Zones**               | Create, edit, delete (Native / Master / Slave), record management, catalog assignment at creation |
 | **DNSSEC**                  | Cryptographic key management per zone                                                             |
 | **Reverse DNS**             | IPv4/IPv6 PTR zone creation with automatic PTR record generation                                  |
-| **Lua Records**             | Per-zone activation of dynamic Lua records (admin/zone-admin only)                                |
+| **Lua Records**             | Per-zone activation of dynamic Lua records (Super Admin only)                                |
 | **Catalog Zones**           | Producer zones (manual member management) and Consumer zones (automatic AXFR sync)                |
 | **ACME Keys**               | Per-zone and per-user API keys for DNS-01 ACME challenges (Let's Encrypt / cert-manager)          |
 | **TSIG Keys**               | Creation and management of signing keys                                                           |

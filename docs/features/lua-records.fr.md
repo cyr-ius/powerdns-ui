@@ -4,11 +4,16 @@ Les [enregistrements Lua](https://doc.powerdns.com/authoritative/lua-records/ind
 
 ## Activer les enregistrements Lua sur une zone
 
-L'activation se fait **par zone** et est réservée aux **super administrateurs** et aux **administrateurs de zone** (voir [Rôles et permissions](../administration/roles-permissions.md)) :
+L'activation se fait **par zone**. Seul un **super administrateur** peut activer les enregistrements Lua et écrire des enregistrements `LUA` (voir [Rôles et permissions](../administration/roles-permissions.md)) ; les autres rôles peuvent seulement les supprimer :
 
 1. Ouvrez une zone → onglet **Paramètres**.
 2. Activez l'option **Enregistrements Lua**.
-3. Le type `LUA` est ajouté automatiquement aux types d'enregistrement disponibles de la zone, et s'utilise ensuite comme n'importe quel autre type.
+3. Le type `LUA` est ajouté automatiquement aux types d'enregistrement disponibles de la zone, et les super administrateurs l'utilisent ensuite comme n'importe quel autre type.
+
+!!! danger "Les enregistrements Lua exécutent du code sur le serveur DNS"
+    PowerDNS n'isole pas le code d'un enregistrement Lua : la personne qui en écrit un peut exécuter des commandes sur le serveur PowerDNS. C'est pourquoi ils sont réservés aux super administrateurs, tout comme les types génériques `TYPEnnn`, que PowerDNS peut lire comme `LUA`.
+
+    PowerDNS UI ne contrôle pas ce que PowerDNS reçoit par d'autres voies. Quand les deux options ci-dessous sont activées, une zone transférée depuis un primaire (zone Secondary) ou une mise à jour DNS Update peut aussi apporter des enregistrements Lua : n'utilisez que des primaires et des sources de mise à jour de confiance. Si vous n'utilisez pas les enregistrements Lua, laissez ces deux options désactivées.
 
 ## Prérequis côté serveur
 
