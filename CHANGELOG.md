@@ -1,5 +1,19 @@
 # Changelog
 
+## [7.0.0](https://github.com/cyr-ius/powerdns-ui/compare/6.0.0...7.0.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **security:** creating a personal access token needs the session of the browser, and an SSO account named like ADMIN_USERNAME is no longer promoted.
+* an account admin can no longer create or change a Consumer catalog, nor allow or write LUA and TYPEnnn records.
+
+### Bug Fixes
+
+* publish the Compose examples on the local host only, in a hardened container ([7557961](https://github.com/cyr-ius/powerdns-ui/commit/7557961a9b18e4fad0bf69264c61e75f88b5b74a))
+* reserve the Consumer catalogs and the LUA records to super admins ([3fd8aa3](https://github.com/cyr-ius/powerdns-ui/commit/3fd8aa3d035a3f0bfe7df76afb60ea58bf1f500a))
+* **security:** close the low findings of the repository review ([896c2cf](https://github.com/cyr-ius/powerdns-ui/commit/896c2cfc681f59f8a0a96c61e3dd898637b422e6))
+
 ## [6.0.0](https://github.com/cyr-ius/powerdns-ui/compare/5.0.0...6.0.0) (2027-01-01)
 
 
