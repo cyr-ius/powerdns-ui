@@ -1,14 +1,14 @@
 """Zone operations: notify, AXFR, rectify, import and export."""
 
-from typing import Any
+from typing import Annotated, Any
 
 import dns.exception
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 
-from app.dependencies import AuditLoggerDep
-from app.routers.zones.access import SERVER, pdns_error_handler, zone_access
-from app.services import zone_file_service
+from app.dependencies import AuditLoggerDep, CurrentUser, SessionDep
+from app.routers.zones.access import SERVER, ZoneAccess, pdns_error_handler, zone_access
+from app.services import record_type_service, zone_file_service
 from app.services.pdns_service import pdns_request, pdns_request_text
 
 router = APIRouter()
@@ -48,17 +48,19 @@ async def rectify_zone(zone_id: str) -> dict[str, Any]:
         raise pdns_error_handler(exc) from exc
 
 
-@router.post(
-    "/{zone_id}/import",
-    status_code=204,
-    dependencies=[Depends(zone_access("admin", "import"))],
-)
+@router.post("/{zone_id}/import", status_code=204)
 async def import_zone(
     zone_id: str,
     file: UploadFile,
+    current_user: CurrentUser,
+    db: SessionDep,
     audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "import"))],
 ) -> None:
-    """Replace the records of a zone from an uploaded zone file (bounded size)."""
+    """Replace the records of a zone from an uploaded zone file (bounded size).
+
+    The record types allowed on the zone apply, as for a change of its records.
+    """
     # Read one byte past the limit to tell a full file from a truncated one.
     raw = await file.read(MAX_ZONE_FILE_SIZE + 1)
     if len(raw) > MAX_ZONE_FILE_SIZE:
@@ -72,6 +74,14 @@ async def import_zone(
         # The message describes the uploaded file (line, record), not the server.
         await audit.failure("import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"})
         raise HTTPException(status_code=422, detail=f"Invalid zone file: {exc}") from exc
+    if not current_user.is_admin:
+        refused = await record_type_service.refused_record_types(
+            db, access.zone["id"], zone_file_service.written_types(imported_rrsets)
+        )
+        if refused:
+            detail = f"Record type not allowed in this zone: {', '.join(refused)}"
+            await audit.failure("import", "zone", zone_id, {"detail": detail})
+            raise HTTPException(status_code=403, detail=detail)
     try:
         await zone_file_service.replace_zone_records(zone_id, imported_rrsets)
         await audit.success("import", "zone", zone_id)

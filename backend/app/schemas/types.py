@@ -22,6 +22,9 @@ Secret = Annotated[str, StringConstraints(max_length=4096)]
 Host = Annotated[str, StringConstraints(max_length=253)]
 # A DNS name, with its final dot, or a zone id.
 DnsName = Annotated[str, StringConstraints(max_length=255)]
+# The name of a zone to create: the characters PowerDNS accepts in one. An escape
+# ("\097" for "a") is refused: PowerDNS decodes it after our checks on the name.
+ZoneName = Annotated[str, StringConstraints(max_length=255, pattern=r"^[A-Za-z0-9._/-]+$")]
 # A record type name (A, TXT, LUA...): same length as the record_type column.
 RecordTypeName = Annotated[str, StringConstraints(max_length=20)]
 # The content of one record; TXT and LUA records can be long.

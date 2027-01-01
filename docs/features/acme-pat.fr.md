@@ -28,6 +28,9 @@ curl -H "X-API-Key: <acme-key>" https://<host>/api/acme/...
 
 Chaque clé a un nom et un commentaire facultatif ; sa date de création et sa dernière utilisation sont conservées. Un administrateur peut la réattribuer à un autre utilisateur (par exemple quand un compte de service change de responsable) sans avoir à la réémettre.
 
+Supprimer une zone, ou la donner à un autre compte, révoque ses clés ACME : créez-lui de
+nouvelles clés si elle en a encore besoin.
+
 ## Laquelle utiliser
 
 | Cas d'usage                                                                           | Identifiant                  |

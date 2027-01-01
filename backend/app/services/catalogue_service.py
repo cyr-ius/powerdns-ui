@@ -22,6 +22,7 @@ from app.services.zone_access_service import (
     ROLE_LEVELS,
     check_zone_id,
     ensure_no_foreign_parent_zone,
+    forget_zone,
 )
 
 SERVER = "/servers/localhost"
@@ -90,6 +91,30 @@ async def ensure_account_admin(
         raise PermissionDeniedError(detail)
 
 
+async def check_joined_catalog(
+    db: AsyncSession, user: User, name: str, audit: AuditLogger, action: str, target: str
+) -> str:
+    """Return the name of the catalog a zone is written into, or refuse it.
+
+    The ``catalog`` field of a zone adds it to that catalog, like the member
+    routes: both need the admin role on the account of the catalog.
+    """
+    if user.is_admin:
+        return name
+    catalog = await get_catalog(name, "Producer")
+    await ensure_account_admin(
+        db,
+        user,
+        catalog.get("account") or "",
+        audit,
+        action,
+        "zone",
+        target,
+        {"catalog": name},
+    )
+    return str(catalog["name"])
+
+
 async def list_catalogs(db: AsyncSession, user: User, kind: CatalogKind) -> list[Any]:
     """Return the catalog zones of the given kind that the user may see."""
     zones: list[Any] = await pdns_request("GET", f"{SERVER}/zones")
@@ -128,6 +153,10 @@ async def create_catalog(
         raise InvalidInputError(detail)
     data = payload.model_dump(exclude_none=True)
     data["kind"] = kind
+    if payload.catalog:
+        data["catalog"] = await check_joined_catalog(
+            db, user, payload.catalog, audit, "create", payload.name
+        )
     if kind == "Consumer":
         data.pop("nameservers", None)
     if not data["name"].endswith("."):
@@ -138,6 +167,7 @@ async def create_catalog(
         error = pdns_api_error(exc)
         await audit.failure("create", resource, data["name"], {"detail": error.detail})
         raise error from exc
+    await forget_zone(db, result)
     await audit.success("create", resource, data["name"])
     return result
 
@@ -157,6 +187,7 @@ async def delete_catalog(
         error = pdns_api_error(exc)
         await audit.failure("delete", resource, zone_id, {"detail": error.detail})
         raise error from exc
+    await forget_zone(db, zone)
     await audit.success("delete", resource, zone_id)
 
 

@@ -4,7 +4,6 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -19,9 +18,13 @@ from app.schemas.admin import (
     ZoneRecordTypesUpdate,
 )
 from app.schemas.pdns import PatchRRsets, Zone, ZoneCreate, ZoneDetail, ZoneUpdate
-from app.services import admin_service, record_type_service
+from app.services import acme_service, admin_service, catalogue_service, record_type_service
 from app.services.pdns_service import pdns_request
-from app.services.zone_access_service import ROLE_LEVELS, ensure_no_foreign_parent_zone
+from app.services.zone_access_service import (
+    ROLE_LEVELS,
+    ensure_no_foreign_parent_zone,
+    forget_zone,
+)
 
 router = APIRouter()
 
@@ -107,7 +110,12 @@ async def create_zone(
     data = payload.model_dump(exclude_none=True)
     if not data["name"].endswith("."):
         data["name"] += "."
+    if payload.catalog:
+        data["catalog"] = await catalogue_service.check_joined_catalog(
+            db, current_user, payload.catalog, audit, "create", payload.name
+        )
     zone: dict[str, Any] = await pdns_request("POST", f"{SERVER}/zones", json=data)
+    await forget_zone(db, zone)
     await audit.success("create", "zone", data["name"])
     return zone
 
@@ -123,10 +131,11 @@ async def update_zone(
     zone_id: str,
     payload: ZoneUpdate,
     current_user: CurrentUser,
+    db: SessionDep,
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update"))],
 ) -> None:
-    """Update a zone; only a super admin may change its account."""
+    """Update a zone; only a super admin may change its account, which revokes its ACME keys."""
     # Prevent non-global-admins from changing the account field. The check only
     # triggers when the account is explicitly provided (model_fields_set), so a
     # per-account admin saving other settings without touching `account` is not
@@ -146,12 +155,17 @@ async def update_zone(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=("Only a global administrator can modify the account associated with a zone"),
         )
-    try:
-        await pdns_request(
-            "PUT",
-            f"{SERVER}/zones/{zone_id}",
-            json=payload.model_dump(exclude_none=True),
+    data = payload.model_dump(exclude_none=True)
+    if payload.catalog and payload.catalog != access.zone.get("catalog"):
+        data["catalog"] = await catalogue_service.check_joined_catalog(
+            db, current_user, payload.catalog, audit, "update", zone_id
         )
+    try:
+        await pdns_request("PUT", f"{SERVER}/zones/{zone_id}", json=data)
+        account = access.zone.get("account") or ""
+        if data.get("account", account) != account:
+            # The former account must not keep writing in the zone of the new one.
+            await acme_service.revoke_zone_keys(db, access.zone["name"])
         await audit.success("update", "zone", zone_id)
     except httpx.HTTPStatusError as exc:
         http_exc = pdns_error_handler(exc)
@@ -159,20 +173,19 @@ async def update_zone(
         raise http_exc from exc
 
 
-@router.delete(
-    "/{zone_id}",
-    status_code=204,
-    dependencies=[Depends(zone_access("admin", "delete"))],
-)
+@router.delete("/{zone_id}", status_code=204)
 async def delete_zone(
     zone_id: str,
+    db: SessionDep,
     audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "delete"))],
 ) -> None:
-    """Delete a zone."""
+    """Delete a zone, its ACME keys and its list of record types."""
     try:
         await pdns_request("DELETE", f"{SERVER}/zones/{zone_id}")
     except httpx.HTTPStatusError as exc:
         raise pdns_error_handler(exc) from exc
+    await forget_zone(db, access.zone)
     await audit.success("delete", "zone", zone_id)
 
 
@@ -186,21 +199,15 @@ async def patch_rrsets(
     current_user: CurrentUser,
     db: SessionDep,
     audit: AuditLoggerDep,
-    _: Annotated[ZoneAccess, Depends(zone_access("manager", "update_records"))],
+    access: Annotated[ZoneAccess, Depends(zone_access("manager", "update_records"))],
 ) -> None:
     """Change the RRsets of a zone; outside the allowed types only deletions pass."""
     if not current_user.is_admin:
         # The allowed types (LUA included) are a rule, not just a UI hint:
         # only deletions may touch a type the zone does not allow.
-        allowed = set((await _allowed_record_types(db, zone_id)).types)
-        refused = sorted(
-            {
-                change.type.upper()
-                for change in payload.rrsets
-                if change.changetype.upper() != "DELETE" and change.type.upper() not in allowed
-            }
-        )
-        if allowed and refused:
+        written = {c.type for c in payload.rrsets if c.changetype.upper() != "DELETE"}
+        refused = await record_type_service.refused_record_types(db, access.zone["id"], written)
+        if refused:
             detail = f"Record type not allowed in this zone: {', '.join(refused)}"
             await audit.failure("update_records", "zone", zone_id, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
@@ -214,35 +221,24 @@ async def patch_rrsets(
 # ── Zone Record Types ─────────────────────────────────────────────────────────
 
 
-@router.get(
-    "/{zone_id}/record-types",
-    response_model=ZoneRecordTypesResponse,
-    dependencies=[Depends(zone_access("viewer"))],
-)
+@router.get("/{zone_id}/record-types", response_model=ZoneRecordTypesResponse)
 async def get_zone_record_types(
-    zone_id: str,
     db: SessionDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("viewer"))],
 ) -> ZoneRecordTypesResponse:
-    """Return the record types allowed on a zone."""
-    return await _allowed_record_types(db, zone_id)
-
-
-async def _allowed_record_types(db: AsyncSession, zone_id: str) -> ZoneRecordTypesResponse:
-    """Return the zone's own record types, or the enabled global ones."""
-    types, is_custom = await record_type_service.get_zone_record_types(db, zone_id)
+    """Return the record types allowed on a zone: its own, or the enabled global ones."""
+    types, is_custom = await record_type_service.get_zone_record_types(db, access.zone["id"])
     return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
 
 
-@router.put(
-    "/{zone_id}/record-types",
-    response_model=ZoneRecordTypesResponse,
-    dependencies=[Depends(zone_access("admin"))],
-)
+@router.put("/{zone_id}/record-types", response_model=ZoneRecordTypesResponse)
 async def set_zone_record_types(
-    zone_id: str,
     payload: ZoneRecordTypesUpdate,
     db: SessionDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
 ) -> ZoneRecordTypesResponse:
     """Set the record types allowed on a zone."""
-    types, is_custom = await record_type_service.set_zone_record_types(db, zone_id, payload.types)
+    types, is_custom = await record_type_service.set_zone_record_types(
+        db, access.zone["id"], payload.types
+    )
     return ZoneRecordTypesResponse(types=types, is_custom=is_custom)

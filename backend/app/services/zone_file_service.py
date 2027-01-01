@@ -36,6 +36,11 @@ def parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
     return rrsets
 
 
+def written_types(imported_rrsets: list[dict[str, Any]]) -> set[str]:
+    """Return the record types an import writes: SOA and NS are left alone."""
+    return {r["type"] for r in imported_rrsets if r["type"] not in _PROTECTED_TYPES}
+
+
 async def replace_zone_records(zone_id: str, imported_rrsets: list[dict[str, Any]]) -> None:
     """Replace the RRsets of a zone with the imported ones, SOA and NS excepted.
 

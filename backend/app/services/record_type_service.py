@@ -74,6 +74,18 @@ async def get_zone_record_types(db: AsyncSession, zone_id: str) -> tuple[list[st
     return await _enabled_global_types(db), False
 
 
+async def refused_record_types(db: AsyncSession, zone_id: str, types: set[str]) -> list[str]:
+    """Return those of ``types`` that a zone does not allow.
+
+    ``zone_id`` is the id given by PowerDNS, never the one of the request: it
+    accepts several spellings of a zone, and the list is stored under one.
+    """
+    allowed, _ = await get_zone_record_types(db, zone_id)
+    if not allowed:
+        return []
+    return sorted({name.upper() for name in types} - set(allowed))
+
+
 async def set_zone_record_types(
     db: AsyncSession, zone_id: str, types: list[str]
 ) -> tuple[list[str], bool]:

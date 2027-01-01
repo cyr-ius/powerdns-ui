@@ -61,9 +61,13 @@ Each one is covered by a test in `backend/tests`; keep them when you change the 
 - A non-admin only sees and changes the zones of the accounts they belong to,
   including in the global search (`test_server.py`).
 - The allowed record types of a zone (LUA included) are enforced by the API, not
-  only by the UI: outside them, only deletions are accepted (`test_zones.py`).
+  only by the UI, zone file import included and however the zone id is spelled:
+  outside them, only deletions are accepted (`test_zones.py`).
 - Creating or deleting a catalog, or changing its members, needs the account
-  admin role, on the member zone and on the catalog (`test_catalogues.py`).
+  admin role, on the member zone and on the catalog, also through the `catalog`
+  field of a zone (`test_catalogues.py`).
+- The ACME keys of a zone are revoked when it is deleted, created again or given
+  to another account: they never reach the zone of a new owner (`test_zones.py`).
 - Only a super admin may create a zone (or catalog) nested under a zone of
   another account: it would take over that account's names (`test_zones.py`).
 - Only a super admin reads the PowerDNS rings (`includerings`), and flushing the

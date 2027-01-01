@@ -3,7 +3,10 @@
 import re
 from typing import Any
 
+from sqlmodel.ext.asyncio.session import AsyncSession
+
 from app.exceptions import InvalidInputError, PermissionDeniedError
+from app.services import acme_service, record_type_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_request
 
@@ -21,6 +24,17 @@ def check_zone_id(zone_id: str) -> None:
     """Reject a zone id that is not a PowerDNS zone id, before it goes into an API path."""
     if zone_id in (".", "..") or not _ZONE_ID_RE.fullmatch(zone_id):
         raise InvalidInputError("Invalid zone id")
+
+
+async def forget_zone(db: AsyncSession, zone: dict[str, Any]) -> None:
+    """Drop what the application keeps about a zone: its ACME keys and record types.
+
+    Called when a zone is deleted, and when one is created, since the former zone
+    of that name may have been deleted outside the application. Otherwise the keys
+    of the former owner would stay valid on the zone of the new one.
+    """
+    await acme_service.revoke_zone_keys(db, zone["name"])
+    await record_type_service.set_zone_record_types(db, zone["id"], [])
 
 
 async def ensure_no_foreign_parent_zone(

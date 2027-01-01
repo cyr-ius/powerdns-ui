@@ -16,6 +16,7 @@ from app.schemas.types import (
     RecordTypeName,
     Secret,
     Ttl,
+    ZoneName,
 )
 
 
@@ -69,7 +70,7 @@ class ZoneDetail(Zone):
 class ZoneCreate(BaseModel):
     """Body of a zone creation."""
 
-    name: DnsName
+    name: ZoneName
     kind: Keyword = "Native"
     nameservers: list[DnsName] = Field(default=[], max_length=MAX_SMALL_LIST)
     masters: list[Host] = Field(default=[], max_length=MAX_SMALL_LIST)

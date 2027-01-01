@@ -28,6 +28,9 @@ curl -H "X-API-Key: <acme-key>" https://<host>/api/acme/...
 
 Each key has a name, an optional comment, tracks its creation time and last-used time, and can be reassigned to a different owning user by an administrator (e.g. when a service account changes hands) without needing to reissue the key itself.
 
+Deleting a zone, or giving it to another account, revokes its ACME keys: create new keys for it
+if it still needs them.
+
 ## Which one to use
 
 | Use case                                                             | Credential            |
