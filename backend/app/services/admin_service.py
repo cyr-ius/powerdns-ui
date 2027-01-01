@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import httpx
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -13,7 +14,8 @@ from app.models.oidc_settings import OidcSettings
 from app.models.token import PersonalAccessToken
 from app.models.user import User
 from app.services.auth_service import hash_password, revoke_sessions
-from app.services.pdns_service import pdns_request
+from app.services.pdns_service import pdns_api_error, pdns_request
+from app.services.token_service import delete_user_tokens
 
 # ── Users ─────────────────────────────────────────────────────────────────────
 
@@ -151,12 +153,19 @@ async def update_user(db: AsyncSession, user: User, data: dict[str, Any]) -> Use
 
 
 async def reset_password(
-    db: AsyncSession, user: User, new_password: str, must_change: bool = False
+    db: AsyncSession,
+    user: User,
+    new_password: str,
+    must_change: bool = False,
+    keep_tokens: bool = False,
 ) -> None:
-    """Set a new password and end every session of the user.
+    """Set a new password, end every session of the user and revoke their access tokens.
 
     ``must_change`` makes the user pick their own password at the next login.
+    ``keep_tokens`` leaves their personal access tokens valid.
     """
+    if not keep_tokens:
+        await delete_user_tokens(db, user.id)  # type: ignore[arg-type]
     user.hashed_password = hash_password(new_password)
     user.must_change_password = must_change
     revoke_sessions(user)
@@ -228,7 +237,17 @@ async def create_account(db: AsyncSession, name: str, description: str | None = 
 
 
 async def update_account(db: AsyncSession, account: Account, data: dict[str, Any]) -> Account:
-    """Apply the given fields to an account."""
+    """Apply the given fields to an account; its zones follow a new name.
+
+    The zones go first: if PowerDNS fails halfway, the account keeps its former
+    name and renaming it again moves the zones left.
+    """
+    name = data.get("name")
+    if name is not None and name != account.name:
+        other = await get_account_by_name(db, name)
+        if other is not None and other.id != account.id:
+            raise ConflictError("An account with this name already exists")
+        await _set_account_on_zones(account.name, name)
     for key, value in data.items():
         if value is not None:
             setattr(account, key, value)
@@ -242,7 +261,7 @@ async def delete_account(db: AsyncSession, account: Account) -> None:
     """Delete an account and its memberships, and detach its zones in PowerDNS."""
     # Detach PowerDNS zones still referencing this account by name, otherwise
     # they would keep pointing to an account that no longer exists.
-    await _clear_account_on_zones(account.name)
+    await _set_account_on_zones(account.name, "")
     assoc = await db.exec(select(UserAccount).where(UserAccount.account_id == account.id))
     for row in assoc.all():
         await db.delete(row)
@@ -250,16 +269,19 @@ async def delete_account(db: AsyncSession, account: Account) -> None:
     await db.commit()
 
 
-async def _clear_account_on_zones(account_name: str) -> None:
-    """Reset the `account` field on every PowerDNS zone bound to this account."""
-    zones = await pdns_request("GET", "/servers/localhost/zones")
-    for zone in zones:
-        if (zone.get("account") or "") == account_name:
-            await pdns_request(
-                "PUT",
-                f"/servers/localhost/zones/{zone['id']}",
-                json={"account": ""},
-            )
+async def _set_account_on_zones(account_name: str, new_name: str) -> None:
+    """Give every PowerDNS zone of an account another one; an empty name detaches them."""
+    try:
+        zones = await pdns_request("GET", "/servers/localhost/zones")
+        for zone in zones:
+            if (zone.get("account") or "") == account_name:
+                await pdns_request(
+                    "PUT",
+                    f"/servers/localhost/zones/{zone['id']}",
+                    json={"account": new_name},
+                )
+    except httpx.HTTPStatusError as exc:
+        raise pdns_api_error(exc) from exc
 
 
 async def set_account_users(

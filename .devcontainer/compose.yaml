@@ -6,6 +6,7 @@ services:
     volumes:
       - ..:/workspaces/powerdns-ui:cached
       - ${HOME}/.claude:/home/vscode/.claude:cached
+      - ${HOME}/.claude:${HOME}/.claude:cached
       - powerdns-ui-dev-data:/workspaces/powerdns-ui/.data_env:cached
     environment:
       - GITHUB_PERSONAL_ACCESS_TOKEN

@@ -11,7 +11,7 @@ from app.dependencies import (
     ensure_password_policy,
     get_current_admin,
 )
-from app.exceptions import ConflictError
+from app.exceptions import AppError, ConflictError
 from app.models.oidc_settings import OidcSettings
 from app.models.record_type import RecordType
 from app.schemas.admin import (
@@ -205,13 +205,17 @@ async def update_account(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
-    """Rename or describe an account."""
+    """Rename or describe an account; its zones follow the new name."""
     account = await admin_service.get_account_by_id(db, account_id)
     if not account:
         await audit.failure("update", "account", str(account_id), {"detail": "Account not found"})
         raise HTTPException(status_code=404, detail="Account not found")
     data = payload.model_dump(exclude_none=True)
-    account = await admin_service.update_account(db, account, data)
+    try:
+        account = await admin_service.update_account(db, account, data)
+    except AppError as exc:
+        await audit.failure("update", "account", account.name, {**data, "detail": exc.detail})
+        raise
     await audit.success("update", "account", account.name, data)
     user_count = await admin_service.count_account_users(db, account)
     return {**account.model_dump(), "user_count": user_count}

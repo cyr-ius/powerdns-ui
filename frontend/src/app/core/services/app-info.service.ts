@@ -45,7 +45,6 @@ export interface PdnsStatus {
 export interface HealthStatus {
   status: string;
   app: string;
-  version: string;
 }
 
 @Injectable({ providedIn: 'root' })

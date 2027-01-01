@@ -115,9 +115,11 @@ async def get_syslog_settings(
 async def update_syslog_settings(
     payload: SyslogSettingsUpdate,
     db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SyslogSettingsResponse:
     """Store the syslog forwarding settings."""
     cfg = await audit_service.upsert_syslog_settings(db, payload.model_dump())
+    await audit.success("update", "syslog_settings", details=payload.model_dump())
     return SyslogSettingsResponse(
         enabled=cfg.enabled,
         host=cfg.host,
@@ -188,7 +190,7 @@ async def test_smtp_settings(
     except (smtplib.SMTPException, OSError) as exc:
         # The reason (server answer, network or TLS error) goes to the audit log
         # and the server log only, never to the response.
-        logger.warning("SMTP test to %s:%s failed: %r", cfg.host, cfg.port, exc)
+        logger.warning("SMTP test to %r:%s failed: %r", cfg.host, cfg.port, exc)
         await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

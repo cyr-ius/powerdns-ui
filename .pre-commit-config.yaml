@@ -1,4 +1,4 @@
-# `prek install` installs the pre-commit hooks and the agent-review post-commit hook
+# `prek install` installs the pre-commit hooks
 repos:
   # ── General ──────────────────────────────────────────────────────────────
   - repo: https://github.com/pre-commit/pre-commit-hooks

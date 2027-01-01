@@ -27,8 +27,9 @@ services:
       - pdns
     environment:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
-      # The admin password is always auto-generated and printed in the logs on
-      # first start; a random SECRET_KEY is generated and persisted under DATA_DIR.
+      # The admin account has no password at first; generate one with:
+      #   docker compose exec -u powerdns-ui pdns-ui python -m app.cli reset-password
+      # Empty SECRET_KEY: a random key is generated and persisted under DATA_DIR.
       - SECRET_KEY=${SECRET_KEY:-}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - PDNS_AUTH_API_URL=${PDNS_AUTH_API_URL:-http://pdns:8081}

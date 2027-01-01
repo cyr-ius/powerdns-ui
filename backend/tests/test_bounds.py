@@ -124,3 +124,15 @@ def test_search_term_is_bounded() -> None:
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_body_over_the_limit_is_refused(chunked: bool) -> None:
+    """An oversized body gets 413 before any route reads it, declared or streamed."""
+    body = b"x" * (2 * 1024 * 1024 + 1)
+    with TestClient(app) as client:
+        content = iter([body[:10], body[10:]]) if chunked else body
+        response = client.post("/api/auth/login", content=content)
+        # Only the zone file import takes more: here, it goes on to the sign-in check.
+        upload = client.post("/api/zones/a.test./import", files={"file": body})
+    assert (response.status_code, upload.status_code) == (413, 401)

@@ -4,12 +4,16 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import text
 
+from app.config import Settings, settings
+from app.database import async_session, init_db
 from app.dependencies import get_current_user
 from app.main import app
 from app.models.smtp_settings import SmtpSettings
 from app.models.user import User
-from app.services import audit_service
+from app.services import admin_service, audit_service
 
 _OIDC = {
     "enabled": False,
@@ -65,9 +69,6 @@ def test_oidc_client_secret_is_write_only(admin_client: TestClient) -> None:
     assert kept.json()["scopes"] == "openid"
 
     async def stored_secret() -> str:
-        from app.database import async_session
-        from app.services import admin_service
-
         async with async_session() as db:
             cfg = await admin_service.get_oidc_settings(db)
             assert cfg is not None
@@ -145,3 +146,61 @@ def test_stored_smtp_password_is_not_sent_to_another_server(
     )
     assert retyped.status_code == 200
     assert sent[0].password == "typed"
+
+
+async def _raw_secrets() -> list[str]:
+    """Return both secrets as they are in the database."""
+    async with async_session() as db:
+        connection = await db.connection()
+        return [
+            (await connection.execute(text(f"SELECT {column} FROM {table}"))).scalar_one()
+            for table, column in (("oidcsettings", "client_secret"), ("smtpsettings", "password"))
+        ]
+
+
+async def _store_in_clear() -> None:
+    """Write both secrets as an older version did."""
+    async with async_session() as db:
+        connection = await db.connection()
+        await connection.execute(text("UPDATE oidcsettings SET client_secret = 'old-oidc'"))
+        await connection.execute(text("UPDATE smtpsettings SET password = 'old-smtp'"))
+        await db.commit()
+
+
+async def _secrets() -> list[str]:
+    """Return both secrets as the application reads them."""
+    async with async_session() as db:
+        oidc = await admin_service.get_oidc_settings(db)
+        smtp = await audit_service.get_smtp_settings(db)
+        assert oidc is not None and smtp is not None
+        return [oidc.client_secret, smtp.password]
+
+
+def test_secrets_are_encrypted_in_the_database(
+    admin_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A copy of the database gives no secret, and another signing key reads none."""
+    call = admin_client.portal.call  # type: ignore[union-attr]
+    admin_client.put("/api/admin/oidc", json=_OIDC)
+    admin_client.put("/api/admin/audit/smtp", json=_SMTP)
+    assert all(raw.startswith("enc:v1:") for raw in call(_raw_secrets))
+    assert call(_secrets) == [_OIDC["client_secret"], _SMTP["password"]]
+
+    monkeypatch.setattr(settings, "secret_key", SecretStr("another-key" * 4))
+    assert call(_secrets) == ["", ""]
+    assert admin_client.get("/api/admin/oidc").json()["client_secret_set"] is False
+
+
+@pytest.mark.parametrize("durable", [True, False])
+def test_secrets_in_clear_are_encrypted_at_startup(
+    admin_client: TestClient, monkeypatch: pytest.MonkeyPatch, durable: bool
+) -> None:
+    """Unless the signing key dies with the process: the secrets would be lost."""
+    call = admin_client.portal.call  # type: ignore[union-attr]
+    admin_client.put("/api/admin/oidc", json=_OIDC)
+    admin_client.put("/api/admin/audit/smtp", json=_SMTP)
+    call(_store_in_clear)
+    monkeypatch.setattr(Settings, "secret_key_is_durable", property(lambda _: durable))
+    call(init_db)
+    assert [raw.startswith("enc:v1:") for raw in call(_raw_secrets)] == [durable, durable]
+    assert call(_secrets) == ["old-oidc", "old-smtp"]

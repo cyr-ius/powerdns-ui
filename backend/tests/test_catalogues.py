@@ -19,6 +19,7 @@ def _call(
     catalog_account: str | None,
     method: str,
     path: str,
+    body: dict[str, str] | None = None,
 ) -> tuple[int, list[str]]:
     """Call a catalog route as a member of the account owning ``member.test.``."""
     account = f"cat-{secrets.token_hex(4)}"
@@ -31,7 +32,11 @@ def _call(
     def pdns(request: httpx.Request) -> httpx.Response:
         if request.method != "GET":
             writes.append(request.method)
+            if request.method == "POST":
+                return httpx.Response(201, json={"id": "n.", "name": "n.", "kind": "Native"})
             return httpx.Response(204)
+        if request.url.path.endswith("/zones"):
+            return httpx.Response(200, json=[])
         name = request.url.path.rsplit("/", 1)[-1]
         kind, owner = zones[name]
         return httpx.Response(200, json={"id": name, "name": name, "kind": kind, "account": owner})
@@ -45,7 +50,7 @@ def _call(
                 "_client",
                 httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            response = client.request(method, path)
+            response = client.request(method, path, json=body and body | {"account": account})
     finally:
         app.dependency_overrides.clear()
     return response.status_code, writes
@@ -105,3 +110,28 @@ def test_catalog_writes_need_the_account_admin_role(
     status, writes = _call(monkeypatch, role, catalog_account, method, path)
     assert status == status_code
     assert bool(writes) == (status_code == 204)
+
+
+@pytest.mark.parametrize(("catalog_account", "allowed"), [("other-account", False), (None, True)])
+@pytest.mark.parametrize(
+    ("method", "path", "name"),
+    [
+        ("PUT", "/api/zones/member.test.", "member.test."),
+        ("POST", "/api/zones", "new.test."),
+        ("POST", "/api/catalogues", "new.test."),
+    ],
+)
+def test_zone_writes_cannot_join_the_catalog_of_another_account(
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    path: str,
+    name: str,
+    catalog_account: str | None,
+    allowed: bool,
+) -> None:
+    """The ``catalog`` field of a zone follows the same rule as the member routes."""
+    body = {"name": name, "kind": "Native", "catalog": "catalog.test."}
+    status, writes = _call(monkeypatch, ZoneRole.admin, catalog_account, method, path, body)
+    assert (status < 300) == allowed
+    assert status < 300 or status == 403
+    assert bool(writes) == allowed

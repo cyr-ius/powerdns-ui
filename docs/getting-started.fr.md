@@ -42,8 +42,6 @@ services:
       # aléatoire est générée et conservée dans DATA_DIR.
       - PDNS_AUTH_API_URL=http://pdns:8081
       - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}
-      # false désactive l'interface Swagger et le schéma OpenAPI en production.
-      - SWAGGER_ENABLED=true
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:

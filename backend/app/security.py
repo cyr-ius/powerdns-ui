@@ -4,7 +4,7 @@ import logging
 import time
 from collections.abc import Callable
 
-from fastapi import Request, status
+from fastapi import HTTPException, Request, status
 from sqlalchemy import case, delete
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
@@ -27,20 +27,20 @@ logger = logging.getLogger(__name__)
 class SecurityHeadersMiddleware:
     """Add security headers to every HTTP response (pure ASGI middleware)."""
 
-    JSDELIVR = "https://cdn.jsdelivr.net/npm/"
-    FONT_GOOGLE = "https://fonts.gstatic.com"
-
     # Build CSP once at class level — one directive per list entry, auditable.
     _CSP_DIRECTIVES: list[str] = [
         "default-src 'self'",
         # The production build emits no inline script (critical CSS inlining is
         # disabled in angular.json), so scripts are restricted to our origin.
         "script-src 'self'",
-        f"style-src 'self' 'unsafe-inline' {JSDELIVR}",  # Bootstrap inline styles
-        "img-src 'self' data: https:",  # logos, QR codes base64
-        f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
+        "style-src 'self' 'unsafe-inline'",  # style attributes, Angular component styles
+        "img-src 'self' data:",  # the icons of Bootstrap are data: URLs
+        "font-src 'self'",  # Bootstrap Icons, bundled
         "connect-src 'self'",  # the update check goes through the backend
         "worker-src 'self'",  # Angular Service Worker (PWA)
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
         "frame-ancestors 'none'",  # replaces X-Frame-Options
     ]
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
@@ -73,6 +73,57 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class BodySizeLimitMiddleware:
+    """Refuse with 413 a request body over the limit, before it is kept in memory.
+
+    Starlette sets no limit and FastAPI reads the body before it checks the user:
+    without this, anyone can fill the memory. Only the zone file import, whose file
+    goes to the disk, takes more. Pure ASGI middleware.
+    """
+
+    # The default limit of the PowerDNS API (webserver-max-bodysize): it would
+    # refuse a larger change anyway.
+    MAX_BYTES = 2 * 1024 * 1024
+    _DETAIL = "Request body too large"
+
+    def __init__(self, app: ASGIApp, *, import_max_bytes: int) -> None:
+        """Wrap the ASGI application; ``import_max_bytes`` bounds the zone file import."""
+        self.app = app
+        self._import_max_bytes = import_max_bytes
+
+    def _limit(self, path: str) -> int:
+        """Return the largest body accepted on a path."""
+        is_import = path.startswith("/api/zones/") and path.endswith("/import")
+        return self._import_max_bytes if is_import else self.MAX_BYTES
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Check the declared length, then count what is received."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        limit = self._limit(request.url.path)
+        declared = request.headers.get("content-length", "")
+        if declared.isdecimal() and int(declared) > limit:
+            response = JSONResponse(
+                {"detail": self._DETAIL}, status_code=status.HTTP_413_CONTENT_TOO_LARGE
+            )
+            await response(scope, receive, send)
+            return
+        received = 0
+
+        async def bounded_receive() -> Message:
+            """Pass the body on, until it goes over the limit."""
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > limit:
+                raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, self._DETAIL)
+            return message
+
+        await self.app(scope, bounded_receive, send)
 
 
 class DatabaseRateLimiter:
@@ -187,7 +238,8 @@ class RateLimitMiddleware:
             logger.warning(
                 "Rate limiting is enabled but no trusted_proxies are configured. "
                 "Behind a reverse proxy every request will share the proxy IP as "
-                "the key. Set TRUSTED_PROXIES so the real client IP is used."
+                "the key, and the session cookie is not marked Secure. "
+                "Set TRUSTED_PROXIES so that its X-Forwarded-* headers are used."
             )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -213,7 +265,7 @@ class RateLimitMiddleware:
             )
 
         if not allowed:
-            logger.warning("Rate limit exceeded: ip=%s path=%s bucket=%s", ip, path, bucket)
+            logger.warning("Rate limit exceeded: ip=%s path=%r bucket=%s", ip, path, bucket)
             response = JSONResponse(
                 {"detail": "Too many attempts. Please try again later."},
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,

@@ -6,7 +6,7 @@ Checks whether the PDNS schema (table 'domains') exists in the target database.
 If not, fetches the SQL schema and applies it.
 
 Usage:
-    python /app/backend/scripts/init_pdns_schema.py --host pdns-db --password pdns
+    python /app/backend/scripts/init_pdns_schema.py --host pdns-db --password "$MARIADB_PASSWORD"
     docker exec <container> python /app/backend/scripts/init_pdns_schema.py ...
         (same options as above)
 
@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 _PDNS_GITHUB_BASE = (
     "https://raw.githubusercontent.com/PowerDNS/pdns/refs/heads/master/modules/gmysqlbackend/"
 )
+
+# A schema is a few KiB.
+_DOWNLOAD_TIMEOUT_S = 30
+_DOWNLOAD_MAX_BYTES = 1024 * 1024
 
 # Default local candidates when --schema is not provided.
 _DEFAULT_SCHEMA_CANDIDATES = [
@@ -71,8 +75,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--password",
-        default=os.getenv("MARIADB_PASSWORD", "pdns"),
-        help="MariaDB password (default: pdns)",
+        default=os.getenv("MARIADB_PASSWORD"),
+        help="MariaDB password (required, default: $MARIADB_PASSWORD)",
     )
     parser.add_argument(
         "--database",
@@ -91,22 +95,37 @@ def _parse_args() -> argparse.Namespace:
             f"(e.g. 'schema.mysql.sql' → {_PDNS_GITHUB_BASE}schema.mysql.sql)"
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if not args.password:
+        parser.error("a password is required: set MARIADB_PASSWORD or use --password")
+    return args
+
+
+async def _download(url: str) -> str:
+    """Return the text at a URL, within a time and a size limit."""
+    import httpx
+
+    content = bytearray()
+    async with (
+        httpx.AsyncClient(timeout=_DOWNLOAD_TIMEOUT_S, follow_redirects=True) as client,
+        client.stream("GET", url) as response,
+    ):
+        response.raise_for_status()
+        async for chunk in response.aiter_bytes():
+            content += chunk
+            if len(content) > _DOWNLOAD_MAX_BYTES:
+                raise ValueError(f"{url}: larger than {_DOWNLOAD_MAX_BYTES} bytes")
+    return content.decode("utf-8")
 
 
 async def _fetch_schema(source: str | None) -> str:
     """Return SQL content from a local file, a URL, or the default candidates."""
-    import httpx
-
     if source is not None:
         # Explicit URL
         if source.startswith("http://") or source.startswith("https://"):
             url = source
             logger.info("Downloading schema from %s ...", url)
-            async with httpx.AsyncClient() as client:
-                resp = await client.get(url, follow_redirects=True)
-                resp.raise_for_status()
-            return resp.text
+            return await _download(url)
 
         # Local file path
         path = Path(source)
@@ -117,10 +136,7 @@ async def _fetch_schema(source: str | None) -> str:
         # Filename from PowerDNS GitHub
         url = _PDNS_GITHUB_BASE + source
         logger.info("Local file '%s' not found — downloading from %s ...", source, url)
-        async with httpx.AsyncClient() as client:
-            resp = await client.get(url, follow_redirects=True)
-            resp.raise_for_status()
-        return resp.text
+        return await _download(url)
 
     # No --schema given: try default local candidates
     for candidate in _DEFAULT_SCHEMA_CANDIDATES:

@@ -7,7 +7,7 @@ Chaque variable peut aussi être définie dans un fichier `.env` du répertoire 
 | Variable                          | Défaut                              | Description                                                                                                                |
 | --------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `ADMIN_USERNAME`                  | `admin`                             | Nom du compte super administrateur créé au démarrage                                                                       |
-| `SECRET_KEY`                      | _(vide)_                            | Clé de signature des JWT ; sans valeur, une clé aléatoire est générée et conservée dans `DATA_DIR`                         |
+| `SECRET_KEY`                      | _(vide)_                            | Clé de signature des JWT, qui chiffre aussi les [secrets OIDC et SMTP](oidc-mail.md), d'au moins 32 octets (l'application refuse de démarrer avec une clé plus courte) ; sans valeur, une clé aléatoire est générée et conservée dans `DATA_DIR`                         |
 | `SECRET_KEY_FILE`                 | `DATA_DIR/.secret_key`              | Fichier qui conserve la clé générée, quand `SECRET_KEY` n'est pas définie                                                  |
 | `TOKEN_EXPIRE_MINUTES`            | `480`                               | Durée de validité d'une session (minutes) ; ancien nom `ACCESS_TOKEN_EXPIRE_MINUTES`, toujours lu                          |
 | `PDNS_AUTH_API_URL`               | `http://pdns:8081`                  | URL de l'API REST de PowerDNS                                                                                              |
@@ -23,11 +23,12 @@ Chaque variable peut aussi être définie dans un fichier `.env` du répertoire 
 | `AUDIT_MAX_EVENTS`                | `0`                                 | Ne garde que les entrées d'audit les plus récentes ; `0` les garde toutes                                                  |
 | `WEB_CONCURRENCY`                 | `1`                                 | Nombre de workers Uvicorn ; augmentez-le pour plus de charge (l'état est partagé par la base)                              |
 | `APP_VERSION`                     | `1.0.0`                             | Version de l'application (injectée par `--build-arg VERSION=x.y.z`)                                                        |
-| `TRUSTED_PROXIES`                 | _(vide)_                            | IP ou CIDR des proxys, séparés par des virgules, dont le `X-Forwarded-For` est accepté : voir [Limitation de débit et reverse proxy](rate-limiting.md) |
+| `TRUSTED_PROXIES`                 | _(vide)_                            | IP ou CIDR des proxys, séparés par des virgules, dont les `X-Forwarded-For` et `X-Forwarded-Proto` sont acceptés (nécessaire au cookie `Secure` derrière un proxy TLS) : voir [Limitation de débit et reverse proxy](rate-limiting.md) |
 | `RATE_LIMIT_ENABLED`              | `true`                              | Active la limitation de débit par IP sur les routes `/api/*` (compteurs partagés par la base)                              |
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Nombre maximal de requêtes par IP dans la fenêtre globale                                                                  |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Durée de la fenêtre globale (secondes)                                                                                     |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`    | `10`                                | Nombre maximal de tentatives de connexion par IP dans la fenêtre de connexion ; ancien nom `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`, toujours lu |
+| `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `50`                          | Nombre maximal de tentatives de connexion par compte dans la fenêtre de connexion, toutes adresses confondues              |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`                               | Durée de la fenêtre de connexion (secondes)                                                                                |
 | `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login`                   | Chemin soumis au budget de connexion, plus strict                                                                          |
 

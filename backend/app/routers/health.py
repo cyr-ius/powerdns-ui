@@ -1,11 +1,11 @@
-"""Health and version routes, without authentication."""
+"""Health probe, without authentication, and application metadata."""
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
 from app.config import DOCUMENTATION_URL, GITHUB_REPOSITORY, settings
-from app.dependencies import CurrentUser
+from app.dependencies import CurrentUser, get_current_user
 from app.schemas.auth import UpdateCheck
 from app.services import update_service
 
@@ -14,17 +14,19 @@ router = APIRouter()
 
 @router.get("/api/health")
 async def health_check(request: Request) -> dict[str, str]:
-    """Liveness probe, exempt from rate limiting and authentication."""
+    """Liveness probe, exempt from rate limiting and authentication: no version."""
     return {
         "status": "healthy",
         "app": request.app.title,
-        "version": request.app.version,
     }
 
 
-@router.get("/api/info")
+@router.get("/api/info", dependencies=[Depends(get_current_user)])
 async def info(request: Request) -> dict[str, Any]:
-    """Public application metadata consumed by the About page."""
+    """Application metadata shown by the interface.
+
+    Authenticated: the exact version would help to target a vulnerable instance.
+    """
     return {
         "version": request.app.version,
         "github": f"https://github.com/{GITHUB_REPOSITORY}",

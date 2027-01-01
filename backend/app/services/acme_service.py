@@ -6,8 +6,9 @@ import secrets
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import or_
 from sqlalchemy import select as sa_select
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models.acme_key import AcmeApiKey
@@ -110,6 +111,30 @@ async def delete_zone_key(db: AsyncSession, key_id: int, zone_name: str) -> bool
     await db.delete(key)
     await db.commit()
     return True
+
+
+async def revoke_zone_keys(db: AsyncSession, zone_name: str) -> None:
+    """Take a zone away from every ACME key; a key left without a zone is deleted."""
+    normalized = zone_name.lower().rstrip(".") + "."
+    result = await db.exec(
+        select(AcmeApiKey).where(
+            or_(
+                col(AcmeApiKey.zone_name) == normalized,
+                col(AcmeApiKey.zone_name).is_(None),  # legacy keys: a list of zones
+            )
+        )
+    )
+    for key in result.all():
+        zones = _decode_zones(key)
+        kept = [z for z in zones if z.lower().rstrip(".") + "." != normalized]
+        if len(kept) == len(zones):
+            continue
+        if kept:
+            key.zones = json.dumps(kept)
+            db.add(key)
+        else:
+            await db.delete(key)
+    await db.commit()
 
 
 async def list_all_keys(db: AsyncSession) -> list[tuple[AcmeApiKey, str, int]]:

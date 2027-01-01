@@ -7,7 +7,7 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | Variable                          | Default                             | Description                                                                                                                |
 | --------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `ADMIN_USERNAME`                  | `admin`                             | Super-administrator account name created at startup                                                                        |
-| `SECRET_KEY`                      | _(empty)_                           | JWT signing key — when unset, a random key is generated and persisted under `DATA_DIR`                                     |
+| `SECRET_KEY`                      | _(empty)_                           | JWT signing key, also used to encrypt the [OIDC and SMTP secrets](oidc-mail.md), of 32 bytes at least (the application refuses to start with a shorter one) — when unset, a random key is generated and persisted under `DATA_DIR`                                     |
 | `SECRET_KEY_FILE`                 | `DATA_DIR/.secret_key`              | File that keeps the generated signing key, when `SECRET_KEY` is unset                                                      |
 | `TOKEN_EXPIRE_MINUTES`            | `480`                               | Token validity duration (minutes); former name `ACCESS_TOKEN_EXPIRE_MINUTES`, still read                                   |
 | `PDNS_AUTH_API_URL`               | `http://pdns:8081`                  | PowerDNS REST API URL                                                                                                      |
@@ -23,11 +23,12 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | `AUDIT_MAX_EVENTS`                | `0`                                 | Keep only the newest entries of the audit log; `0` keeps them all                                                          |
 | `WEB_CONCURRENCY`                 | `1`                                 | Number of Uvicorn worker processes; raise it for more load (the state is shared through the database) |
 | `APP_VERSION`                     | `1.0.0`                             | Application version (injected via `--build-arg VERSION=x.y.z`)                                                             |
-| `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |
+| `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted (needed for the `Secure` cookie behind a TLS proxy) — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |
 | `RATE_LIMIT_ENABLED`              | `true`                              | Enable the per-IP rate limiter on `/api/*` routes (counters shared through the database)                                                                |
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Max requests per IP within the global window                                                                               |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Global sliding-window duration (seconds)                                                                                   |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`    | `10`                                | Max login attempts per IP within the login window; former name `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`, still read                 |
+| `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `50`                          | Max login attempts per account within the login window, from all addresses together                                         |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`                               | Login sliding-window duration (seconds)                                                                                    |
 | `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login`                   | Path the stricter login budget applies to                                                                                  |
 

@@ -9,8 +9,9 @@ from fastapi.testclient import TestClient
 from app.database import async_session
 from app.dependencies import get_current_user
 from app.main import app
+from app.models.audit_log import AuditLog
 from app.models.user import User
-from app.services import record_type_service
+from app.services import audit_service, record_type_service
 
 
 @pytest.fixture
@@ -53,10 +54,19 @@ def test_admin_manages_the_record_type_catalogue(client: TestClient) -> None:
 
 
 def test_record_type_catalogue_is_admin_only(client: TestClient) -> None:
-    """A user who is not a super admin may not change the catalogue."""
+    """A user who is not a super admin may not change the catalogue; trying is audited."""
+
+    async def refusals() -> list[AuditLog]:
+        async with async_session() as db:
+            return await audit_service.list_audit_logs(db, resource_type="admin_api")
+
     _login_as(is_admin=False)
     assert client.get("/api/admin/record-types").status_code == 403
     assert client.post("/api/admin/record-types", json={"name": "ZZZ"}).status_code == 403
+    entries = client.portal.call(refusals)  # type: ignore[union-attr]
+    assert [(e.username, e.resource_id, e.status) for e in entries] == [
+        ("tester", "/api/admin/record-types", "failure")
+    ]
 
 
 def test_record_type_catalogue_requires_authentication(client: TestClient) -> None:
@@ -87,3 +97,19 @@ def test_zone_record_types_fall_back_to_the_catalogue(client: TestClient) -> Non
             assert reset == (enabled, False)
 
     client.portal.call(scenario)  # type: ignore[union-attr]
+
+
+def test_an_empty_list_allows_no_record_type(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once every type of the catalogue is disabled, nothing may be written."""
+
+    async def no_type(_db: object) -> list[str]:
+        return []
+
+    async def scenario() -> list[str]:
+        async with async_session() as db:
+            return await record_type_service.refused_record_types(db, "empty.test.", {"a", "TXT"})
+
+    monkeypatch.setattr(record_type_service, "_enabled_global_types", no_type)
+    assert client.portal.call(scenario) == ["A", "TXT"]  # type: ignore[union-attr]

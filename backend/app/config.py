@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, PrivateAttr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -128,6 +128,9 @@ class Settings(BaseSettings):
         default=10,
         validation_alias=_env("rate_limit_auth_max_requests", "rate_limit_login_max_attempts"),
     )
+    # Per account, whatever the address: above the budget per address, so that one
+    # client alone cannot lock a user out.
+    rate_limit_login_account_max_attempts: int = 50
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
 
@@ -160,21 +163,51 @@ class Settings(BaseSettings):
         """Return the file that keeps the generated signing key."""
         return self.secret_key_file or self.data_dir / ".secret_key"
 
+    # False for a generated key that could not be written: it dies with the process.
+    _secret_key_is_durable: bool = PrivateAttr(default=False)
+
+    @property
+    def secret_key_is_durable(self) -> bool:
+        """Tell whether the signing key will be the same after a restart."""
+        return self._secret_key_is_durable
+
+
+# HS256 needs a key of 256 bits at least (RFC 7518, section 3.2).
+SECRET_KEY_MIN_BYTES = 32
+
+
+def _checked_secret_key(value: str, source: str | Path) -> str:
+    """Return the signing key; a short one stops the startup, without being shown."""
+    if len(value.encode()) < SECRET_KEY_MIN_BYTES:
+        raise ValueError(
+            f"{source}: the signing key must be at least {SECRET_KEY_MIN_BYTES} bytes long. "
+            "Leave SECRET_KEY empty to have one generated, or use: openssl rand -base64 48"
+        )
+    return value
+
+
+def _is_kept(secret_key: str, secret_key_file: Path) -> bool:
+    """Tell whether the key file holds this signing key."""
+    try:
+        return secret_key_file.read_text(encoding="utf-8").strip() == secret_key
+    except OSError:
+        return False
+
 
 def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
     """Return a strong JWT signing key.
 
-    If ``SECRET_KEY`` was supplied (env/.env) we trust it. Otherwise we generate
-    a random key once and persist it under ``data_dir`` so that already-issued
-    tokens survive restarts.
+    ``SECRET_KEY`` (env/.env) is used when supplied. Otherwise we generate a
+    random key once and persist it under ``data_dir`` so that already-issued
+    tokens survive restarts. Raises ValueError for a key that is too short.
     """
     if value:
-        return value
+        return _checked_secret_key(value, "SECRET_KEY")
     try:
         if secret_key_file.is_file():
             existing = secret_key_file.read_text(encoding="utf-8").strip()
             if existing:
-                return existing
+                return _checked_secret_key(existing, secret_key_file)
     except OSError:
         pass
     generated = secrets.token_urlsafe(64)
@@ -222,7 +255,10 @@ def get_settings() -> Settings:
     logging.basicConfig(level=s.log_level, format=LOG_FORMAT)
     # Alembic lists its plugins at INFO on every start
     logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)
-    s.secret_key = SecretStr(_resolve_secret_key(s.secret_key.get_secret_value(), s.key_file))
+    supplied = s.secret_key.get_secret_value()
+    secret_key = _resolve_secret_key(supplied, s.key_file)
+    s.secret_key = SecretStr(secret_key)
+    s._secret_key_is_durable = bool(supplied) or _is_kept(secret_key, s.key_file)
     return s
 
 

@@ -1,18 +1,20 @@
 """Tests of the zone routes."""
 
 import secrets
+from typing import Any
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.database import async_session
 from app.dependencies import get_current_user
 from app.exceptions import InvalidInputError
 from app.main import app
 from app.models.account import ZoneRole
 from app.models.user import User
 from app.routers.zones import operations
-from app.services import pdns_service
+from app.services import acme_service, audit_service, pdns_service, record_type_service
 from app.services.zone_access_service import check_zone_id
 from tests.conftest import add_member
 
@@ -38,15 +40,25 @@ def test_check_zone_id(zone_id: str, valid: bool) -> None:
         assert exc.value.status_code == 422
 
 
-def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A zone file over the size limit is refused before parsing."""
+@pytest.mark.parametrize(
+    ("content", "status_code"),
+    [
+        (b"x" * 81, 413),  # refused before parsing
+        # A few bytes that would write any number of records.
+        (b"$TTL 60\n$GENERATE 1-3 h$ A 192.0.2.$\n", 422),
+    ],
+)
+def test_import_refuses_a_file_too_large_or_that_expands(
+    monkeypatch: pytest.MonkeyPatch, content: bytes, status_code: int
+) -> None:
+    """A zone file over the size limit, or with $GENERATE, is refused without any write."""
     calls: list[str] = []
 
     def pdns(request: httpx.Request) -> httpx.Response:
         calls.append(f"{request.method} {request.url.path}")
         return httpx.Response(200, json={"name": "example.org.", "rrsets": []})
 
-    monkeypatch.setattr(operations, "MAX_ZONE_FILE_SIZE", 16)
+    monkeypatch.setattr(operations, "MAX_ZONE_FILE_SIZE", 80)
     admin = User(id=1, username="root", is_admin=True)
     app.dependency_overrides[get_current_user] = lambda: admin
     try:
@@ -56,12 +68,12 @@ def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -
                 "_client",
                 httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            files = {"file": ("example.org.zone", b"x" * 17, "text/plain")}
+            files = {"file": ("example.org.zone", content, "text/plain")}
             response = client.post("/api/zones/example.org./import", files=files)
     finally:
         app.dependency_overrides.clear()
 
-    assert response.status_code == 413
+    assert response.status_code == status_code
     # The zone was read for the access check, but nothing was written.
     assert calls == ["GET /api/v1/servers/localhost/zones/example.org."]
 
@@ -147,6 +159,8 @@ def test_patch_rrsets_enforces_the_allowed_record_types(
         # Nesting under a zone of the same account, or a lookalike name, is fine.
         ("www.victim.test.", None, 201),
         ("notvictim.test.", "other-account", 201),
+        # PowerDNS decodes the escapes ("\\116" is "t"): the check would miss the parent.
+        ("www.vic\\116im.test.", "other-account", 422),
     ],
 )
 def test_create_zone_refuses_a_parent_zone_of_another_account(
@@ -190,3 +204,194 @@ def test_create_zone_refuses_a_parent_zone_of_another_account(
 
     assert response.status_code == status_code
     assert bool(created) == (status_code == 201)
+
+
+@pytest.mark.parametrize("zone_id", ["own.test.", "own.test", "OWN.test."])
+def test_zone_record_types_hold_for_every_spelling_and_for_the_import(
+    monkeypatch: pytest.MonkeyPatch, zone_id: str
+) -> None:
+    """The list of a zone applies however its id is written, and to an imported file."""
+    account = f"own-{secrets.token_hex(4)}"
+    writes: list[str] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method != "GET":
+            writes.append(request.method)
+            return httpx.Response(204)
+        # PowerDNS finds the zone whatever the spelling, and answers its canonical id.
+        zone = {"id": "own.test.", "name": "own.test.", "kind": "Native", "account": account}
+        return httpx.Response(200, json=zone | {"rrsets": []})
+
+    async def restrict() -> None:
+        async with async_session() as db:
+            await record_type_service.set_zone_record_types(db, "own.test.", ["A"])
+
+    change = {"changetype": "REPLACE", "name": "x.own.test.", "ttl": 60}
+    txt = change | {"type": "TXT", "records": [{"content": '"x"'}]}
+    base = f"/api/zones/{zone_id}"
+    try:
+        with TestClient(app) as client:
+            admin = add_member(client, account, ZoneRole.admin)
+            client.portal.call(restrict)  # type: ignore[union-attr]
+            app.dependency_overrides[get_current_user] = lambda: admin
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            patched = client.patch(f"{base}/rrsets", json={"rrsets": [txt]})
+            refused = client.post(
+                f"{base}/import", files={"file": ("z", b'$TTL 60\nx IN TXT "x"\n')}
+            )
+            assert (patched.status_code, refused.status_code, writes) == (403, 403, [])
+
+            # SOA and NS are skipped by the import: they do not make it fail.
+            allowed = client.post(
+                f"{base}/import",
+                files={"file": ("z", b"$TTL 60\n@ IN NS ns.own.test.\nx IN A 192.0.2.1\n")},
+            )
+            assert (allowed.status_code, writes) == (204, ["PATCH"])
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    ("path", "step"),
+    [
+        ("/api/zones", "delete"),
+        ("/api/zones", "create"),
+        ("/api/zones", "transfer"),
+        ("/api/catalogues", "delete"),
+        ("/api/catalogues", "create"),
+    ],
+)
+def test_acme_keys_do_not_outlive_their_zone(
+    monkeypatch: pytest.MonkeyPatch, path: str, step: str
+) -> None:
+    """Deleting a zone or giving it to another account revokes its ACME keys.
+
+    So does creating it, since it may have been deleted outside the application.
+    """
+    account = f"acme-{secrets.token_hex(4)}"
+    zone_name = f"{account}.test."
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        if request.method == "GET" and request.url.path.endswith("/zones"):
+            return httpx.Response(200, json=[])
+        zone = {"id": zone_name, "name": zone_name, "kind": "Producer", "account": account}
+        return httpx.Response(200, json=zone)
+
+    async def create_keys(user_id: int) -> list[str]:
+        async with async_session() as db:
+            _, own = await acme_service.create_zone_key(db, zone_name, user_id, "own")
+            # Keys of older releases carry a list of zones instead of a zone name.
+            legacy, shared = await acme_service.create_zone_key(db, zone_name, user_id, "old")
+            legacy.zone_name = None
+            legacy.zones = f'["{zone_name.rstrip(".")}", "kept.test."]'
+            db.add(legacy)
+            _, other = await acme_service.create_zone_key(db, f"x{zone_name}", user_id, "other")
+            await db.commit()
+            return [own, shared, other]
+
+    async def zones_of(raw_keys: list[str]) -> list[list[str] | None]:
+        async with async_session() as db:
+            keys = [await acme_service.verify_key(db, raw) for raw in raw_keys]
+            return [acme_service.key_to_response(k)["zones"] if k else None for k in keys]
+
+    try:
+        with TestClient(app) as client:
+            admin = add_member(client, account, ZoneRole.admin)
+            raw_keys = client.portal.call(create_keys, admin.id)  # type: ignore[union-attr]
+            app.dependency_overrides[get_current_user] = lambda: admin
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            if step == "delete":
+                response = client.delete(f"{path}/{zone_name}")
+            elif step == "transfer":
+                admin.is_admin = True
+                zone = {"name": zone_name, "kind": "Native", "account": account}
+                assert client.put(f"{path}/{zone_name}", json=zone).is_success
+                # Saving the zone under the same account keeps its keys.
+                kept = client.portal.call(zones_of, raw_keys)  # type: ignore[union-attr]
+                assert kept[0] == [zone_name]
+                response = client.put(f"{path}/{zone_name}", json={**zone, "account": "other"})
+            else:
+                response = client.post(path, json={"name": zone_name, "account": account})
+            assert response.is_success
+            remaining = client.portal.call(zones_of, raw_keys)  # type: ignore[union-attr]
+    finally:
+        app.dependency_overrides.clear()
+
+    assert remaining == [None, ["kept.test."], [f"x{zone_name}"]]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "event"),
+    [
+        ("POST", "metadata", {"kind": "ALLOW-AXFR-FROM"}, ("create", "metadata")),
+        ("PUT", "metadata/ALSO-NOTIFY", {"kind": "ALSO-NOTIFY"}, ("update", "metadata")),
+        ("DELETE", "metadata/ALSO-NOTIFY", None, ("delete", "metadata")),
+        ("POST", "cryptokeys", {"keytype": "ksk", "content": "PRIVATE"}, ("create", "cryptokey")),
+        ("PUT", "cryptokeys/1", {"active": False}, ("update", "cryptokey")),
+        ("DELETE", "cryptokeys/1", None, ("delete", "cryptokey")),
+        ("PUT", "notify", None, ("notify", "zone")),
+        ("PUT", "axfr-retrieve", None, ("axfr_retrieve", "zone")),
+        ("PUT", "rectify", None, ("rectify", "zone")),
+        ("PUT", "record-types", {"types": ["A"]}, ("update", "zone_record_types")),
+    ],
+)
+def test_sensitive_zone_changes_are_audited(
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None,
+    event: tuple[str, str],
+) -> None:
+    """Each change leaves an event, done, refused by the role or failed in PowerDNS."""
+    zone = {"id": "log.test.", "name": "log.test.", "kind": "Master", "account": "log-acc"}
+    failing = False
+    events: list[dict[str, Any]] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=zone)
+        if failing:
+            return httpx.Response(422, json={"error": "No"})
+        key = {"id": 1, "keytype": "ksk", "active": True, "published": True}
+        return httpx.Response(200, json={"kind": "ALSO-NOTIFY", "metadata": [], **key})
+
+    async def log_action(_db: object, **entry: Any) -> None:
+        events.append(entry)
+
+    monkeypatch.setattr(audit_service, "log_action", log_action)
+    try:
+        with TestClient(app) as client:
+            users = {r: add_member(client, "log-acc", r) for r in (ZoneRole.admin, ZoneRole.viewer)}
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            app.dependency_overrides[get_current_user] = lambda: users[role]
+            for role, failing in (  # noqa: B007 - read by the functions above
+                (ZoneRole.admin, False),
+                (ZoneRole.viewer, False),
+                (ZoneRole.admin, True),
+            ):
+                client.request(method, f"/api/zones/log.test./{path}", json=body)
+    finally:
+        app.dependency_overrides.clear()
+
+    # The record types are kept by the application: PowerDNS cannot refuse them.
+    last = "success" if path == "record-types" else "failure"
+    assert [(e["action"], e["resource_type"], e["status"]) for e in events] == [
+        (*event, "success"),
+        (*event, "failure"),
+        (*event, last),
+    ]
+    assert "PRIVATE" not in str(events)

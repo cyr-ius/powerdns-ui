@@ -18,17 +18,19 @@ certbot credentials file:
 """
 
 import logging
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Security
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
+from pydantic import ValidationError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.client_ip import get_client_ip
 from app.dependencies import SessionDep
 from app.models.acme_key import AcmeApiKey
+from app.schemas.acme import AcmePatch
 from app.services import acme_service, admin_service
 from app.services.audit_service import AuditLogger
 from app.services.pdns_service import pdns_error_detail, pdns_request, pdns_request_root
@@ -42,6 +44,9 @@ _API_KEY_HEADER = APIKeyHeader(
     scheme_name="AcmeApiKey",
     description="ACME/certbot-dns-pdns API key sent as 'X-API-Key: <key>'",
 )
+# PowerDNS only knows this server; anything else would change the path of its API.
+ServerId = Literal["localhost"]
+
 _LOGGER = logging.getLogger(__name__)
 _LOGGER.debug("ACME PDNS compatibility router initialized")
 
@@ -72,31 +77,24 @@ async def _check_zone_allowed(
         raise HTTPException(status_code=403, detail=detail)
 
 
-def _normalize_acme_body(body: dict[str, Any]) -> dict[str, Any]:
+def _normalize_acme_body(body: AcmePatch) -> dict[str, Any]:
     """Normalize a Traefik/LEGO patch payload for PowerDNS 4.x/5.x compatibility.
 
     LEGO may send names without a trailing dot, a spurious `kind` field copied
     from the zone object, and `name`/`type`/`ttl` fields inside each record
     (PowerDNS 3.x compat). PowerDNS requires FQDNs and does not accept those
-    extra fields at the record level.
+    extra fields at the record level: the schema already dropped them.
     """
     rrsets = []
-    for rrset in body.get("rrsets", []):
-        name = rrset.get("name", "")
-        if name and not name.endswith("."):
-            name += "."
-        changetype = rrset.get("changetype", "REPLACE").upper()
+    for rrset in body.rrsets:
         clean: dict[str, Any] = {
-            "name": name,
-            "type": rrset.get("type", ""),
-            "changetype": changetype,
+            "name": rrset.name if rrset.name.endswith(".") else f"{rrset.name}.",
+            "type": rrset.type,
+            "changetype": rrset.changetype.upper(),
         }
-        if changetype != "DELETE":
-            clean["ttl"] = rrset.get("ttl", 120)
-            clean["records"] = [
-                {"content": r.get("content", ""), "disabled": r.get("disabled", False)}
-                for r in rrset.get("records", [])
-            ]
+        if clean["changetype"] != "DELETE":
+            clean["ttl"] = rrset.ttl
+            clean["records"] = [record.model_dump() for record in rrset.records or []]
         rrsets.append(clean)
     return {"rrsets": rrsets}
 
@@ -125,7 +123,7 @@ async def get_api_versions(
 
 @router.get("/servers/{server_id}/zones")
 async def list_zones(
-    server_id: str,
+    server_id: ServerId,
     request: Request,
     db: SessionDep,
     key: Annotated[AcmeApiKey, Depends(_get_acme_key)],
@@ -151,7 +149,7 @@ async def list_zones(
 
 @router.put("/servers/{server_id}/zones/{zone_id}/notify", status_code=200)
 async def notify_zone(
-    server_id: str,
+    server_id: ServerId,
     zone_id: str,
     request: Request,
     db: SessionDep,
@@ -176,7 +174,7 @@ async def notify_zone(
 
 @router.get("/servers/{server_id}/zones/{zone_id:path}")
 async def get_zone(
-    server_id: str,
+    server_id: ServerId,
     zone_id: str,
     request: Request,
     db: SessionDep,
@@ -201,7 +199,7 @@ async def get_zone(
 
 @router.patch("/servers/{server_id}/zones/{zone_id:path}", status_code=204)
 async def patch_zone(
-    server_id: str,
+    server_id: ServerId,
     zone_id: str,
     request: Request,
     db: SessionDep,
@@ -211,9 +209,18 @@ async def patch_zone(
     username = await _resolve_username(db, key)
     audit = AuditLogger(db, username, key.user_id, get_client_ip(request))
     await _check_zone_allowed(key, zone_id, audit, "update")
-    body = await request.json()
-    for rrset in body.get("rrsets", []):
-        if rrset.get("type", "").upper() != "TXT":
+    try:
+        # Read here rather than by FastAPI, which wants a JSON content type: some
+        # clients (acme.sh) do not send it.
+        body = AcmePatch.model_validate_json(await request.body())
+    except ValidationError as exc:
+        detail = "Invalid PATCH body"
+        await audit.failure(
+            "update", "acme_zone", zone_id, {"acme_key": key.name, "detail": detail}
+        )
+        raise HTTPException(status_code=422, detail=detail) from exc
+    for rrset in body.rrsets:
+        if rrset.type.upper() != "TXT":
             await audit.failure(
                 "update",
                 "acme_zone",
@@ -227,7 +234,7 @@ async def patch_zone(
                 status_code=403,
                 detail="Only TXT record modifications are allowed via ACME endpoint",
             )
-        if not rrset.get("name", "").startswith("_acme-challenge."):
+        if not rrset.name.startswith("_acme-challenge."):
             await audit.failure(
                 "update",
                 "acme_zone",
@@ -244,7 +251,7 @@ async def patch_zone(
     clean_body = _normalize_acme_body(body)
     try:
         _LOGGER.debug(
-            "Patching zone '%s' on server '%s' with body: %s",
+            "Patching zone %r on server %r with body: %r",
             zone_id,
             server_id,
             clean_body,
@@ -257,5 +264,5 @@ async def patch_zone(
         raise HTTPException(
             status_code=exc.response.status_code, detail=pdns_error_detail(exc)
         ) from exc
-    records = [r.get("name") for r in body.get("rrsets", [])]
+    records = [rrset.name for rrset in body.rrsets]
     await audit.success("update", "acme_zone", zone_id, {"acme_key": key.name, "records": records})

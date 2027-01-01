@@ -53,3 +53,5 @@ This is the recommended way to retain audit history beyond the local database an
 ## E-mail alerting
 
 Independently of syslog export, the [Mail connector](../configuration/oidc-mail.md#mail-smtp-connector) can send e-mail notifications for a filtered subset of audit events (by action, resource type, or status) — configured via `SMTP_ALERT_ACTIONS`, `SMTP_ALERT_RESOURCES` and `SMTP_ALERT_STATUSES`, or from **Administration → Mail**.
+
+Syslog messages and e-mails are sent in the background, so a slow server does not delay the users. If more than 1,000 events are waiting for one of them, the next ones are not sent and a warning is logged; the audit log itself always keeps every event.

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import Text, type_coerce, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import select
@@ -20,6 +21,7 @@ engine = create_async_engine(
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 # Import all models so SQLModel.metadata is complete (Alembic autogenerate)
+from app.encryption import ENCRYPTED_PREFIX  # noqa: E402
 from app.models import (  # noqa: F401, E402
     account,
     acme_key,
@@ -33,7 +35,9 @@ from app.models import (  # noqa: F401, E402
     user,
     zone_record_type,
 )
+from app.models.oidc_settings import OidcSettings  # noqa: E402
 from app.models.record_type import RecordType  # noqa: E402
+from app.models.smtp_settings import SmtpSettings  # noqa: E402
 
 DEFAULT_RECORD_TYPES = [
     ("A", True, "direct"),
@@ -63,11 +67,25 @@ def _run_migrations(connection: Connection) -> None:
     command.upgrade(config, "head")
 
 
+async def _encrypt_clear_secrets(session: AsyncSession) -> None:
+    """Encrypt the connector secrets that an older version stored in clear."""
+    if not settings.secret_key_is_durable:
+        return
+    for model, name in ((OidcSettings, "client_secret"), (SmtpSettings, "password")):
+        column = model.__table__.c[name]  # type: ignore[union-attr]
+        stored = type_coerce(column, Text)  # as it is in the database
+        for value in (await session.exec(select(stored))).all():
+            if value and not value.startswith(ENCRYPTED_PREFIX):
+                await session.exec(update(model).where(stored == value).values({name: value}))
+    await session.commit()
+
+
 async def init_db() -> None:
-    """Migrate the schema and seed the default record types."""
+    """Migrate the schema, encrypt the old secrets and seed the default record types."""
     async with engine.begin() as conn:
         await conn.run_sync(_run_migrations)
     async with async_session() as session:
+        await _encrypt_clear_secrets(session)
         if (await session.exec(select(RecordType))).first() is None:
             session.add_all(
                 RecordType(name=name, enabled=enabled, applicable_to=applicable_to)

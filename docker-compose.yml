@@ -48,7 +48,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       PDNS_AUTH_API_URL: http://pdns:8081
       PDNS_AUTH_API_KEY: ${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}
-      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
     volumes:
       - pdns-ui:/var/lib/powerdns-ui
     networks:
