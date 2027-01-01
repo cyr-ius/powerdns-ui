@@ -167,6 +167,8 @@ def test_login_attempts_are_limited_per_account(monkeypatch: pytest.MonkeyPatch)
     """Changing address or the case of the name gives no more attempts on an account."""
     monkeypatch.setattr(settings, "rate_limit_enabled", True)
     monkeypatch.setattr(settings, "rate_limit_login_account_max_attempts", 2)
+    # Windows follow the clock: a long one cannot end in the middle of the test.
+    monkeypatch.setattr(settings, "rate_limit_login_window_seconds", 10**9)
     name = f"Target-{secrets.token_hex(4)}"
     with TestClient(app) as client:
         responses = [
