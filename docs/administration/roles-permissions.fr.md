@@ -2,7 +2,7 @@
 
 Les utilisateurs sont regroupés en **comptes**. Chaque compte est associé à des zones et à des utilisateurs, qui ont chacun un rôle sur ce compte.
 
-| Rôle                         | Zones           | Enregistrements      | Membres              | Paramètres de zone (Lua, types d'enregistrement) |
+| Rôle                         | Zones           | Enregistrements      | Membres              | Paramètres de zone (types d'enregistrement)      |
 | ---------------------------- | --------------- | -------------------- | -------------------- | ------------------------------------------------ |
 | **Super administrateur**     | Toutes          | Lecture et écriture  | Gestion complète     | :material-check: Toutes les zones                |
 | **Administrateur de compte** | Son compte      | Lecture et écriture  | Gestion du compte    | —                                                |
@@ -21,12 +21,11 @@ Les utilisateurs sont regroupés en **comptes**. Chaque compte est associé à d
 
 Le rôle **Administrateur de zone** (Zone Admin) s'attribue depuis l'onglet **Membres** d'une zone, indépendamment du rôle de la personne sur le compte. Il donne le contrôle complet des paramètres de cette zone, dont :
 
-- l'activation des [enregistrements Lua](../features/lua-records.md) pour la zone ;
-- le choix des types d'enregistrement disponibles dans la zone ;
+- le choix des types d'enregistrement disponibles dans la zone, sauf `LUA` ;
 - la gestion des membres de la zone (qui d'autre y a accès).
 
 Un administrateur de compte peut ainsi déléguer finement une seule zone (par exemple à une équipe qui ne possède qu'un sous-domaine) sans lui donner les droits de gestionnaire ou d'administrateur sur tout le compte.
 
 ## Portée des permissions
 
-La plupart des routes de lecture (zones, catalogues, recherche) limitent les résultats aux comptes de l'utilisateur, sauf pour un super administrateur, qui n'a aucun filtre. La gestion des vues et réseaux, des clés TSIG et des autoprimaries est réservée aux administrateurs, car elle touche le serveur entier ou plusieurs zones, et pas seulement les zones d'un compte.
+La plupart des routes de lecture (zones, catalogues, recherche) limitent les résultats aux comptes de l'utilisateur, sauf pour un super administrateur, qui n'a aucun filtre. La gestion des vues et réseaux, des clés TSIG, des autoprimaries, des [enregistrements Lua](../features/lua-records.md) et des [catalogues Consumer](../features/catalog-zones.md#consumer) est réservée aux super administrateurs, car elle touche le serveur entier ou plusieurs zones, et pas seulement les zones d'un compte.

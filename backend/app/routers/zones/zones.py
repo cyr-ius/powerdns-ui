@@ -10,8 +10,9 @@ from app.dependencies import (
     CurrentUser,
     SessionDep,
 )
+from app.models.user import User
 from app.pagination import Page, by_name, number_of, paginate, text_of
-from app.routers.zones.access import SERVER, ZoneAccess, pdns_error_handler, zone_access
+from app.routers.zones.access import SERVER, ZoneAccess, audited, pdns_error_handler, zone_access
 from app.schemas.admin import (
     UserBasicResponse,
     ZoneRecordTypesResponse,
@@ -83,7 +84,10 @@ async def create_zone(
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
-    """Create a zone in one of the user's accounts."""
+    """Create a zone in one of the user's accounts; a consumer needs a super admin."""
+    await catalogue_service.ensure_may_set_consumer(
+        current_user, (payload.kind,), audit, "create", "zone", payload.name
+    )
     if not current_user.is_admin:
         user_accounts = await admin_service.get_user_account_names(db, current_user.id)  # type: ignore[arg-type]
         if not payload.account or payload.account not in user_accounts:
@@ -122,9 +126,9 @@ async def create_zone(
         data["catalog"] = await catalogue_service.check_joined_catalog(
             db, current_user, payload.catalog, audit, "create", payload.name
         )
-    zone: dict[str, Any] = await pdns_request("POST", f"{SERVER}/zones", json=data)
-    await forget_zone(db, zone)
-    await audit.success("create", "zone", data["name"])
+    async with audited(audit, "create", "zone", data["name"]):
+        zone: dict[str, Any] = await pdns_request("POST", f"{SERVER}/zones", json=data)
+        await forget_zone(db, zone)
     return zone
 
 
@@ -144,6 +148,9 @@ async def update_zone(
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update"))],
 ) -> None:
     """Update a zone; only a super admin may change its account, which revokes its ACME keys."""
+    await catalogue_service.ensure_may_set_consumer(
+        current_user, (payload.kind, access.zone.get("kind")), audit, "update", "zone", zone_id
+    )
     # Prevent non-global-admins from changing the account field. The check only
     # triggers when the account is explicitly provided (model_fields_set), so a
     # per-account admin saving other settings without touching `account` is not
@@ -189,12 +196,9 @@ async def delete_zone(
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "delete"))],
 ) -> None:
     """Delete a zone, its ACME keys and its list of record types."""
-    try:
+    async with audited(audit, "delete", "zone", zone_id):
         await pdns_request("DELETE", f"{SERVER}/zones/{zone_id}")
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
-    await forget_zone(db, access.zone)
-    await audit.success("delete", "zone", zone_id)
+        await forget_zone(db, access.zone)
 
 
 # ── Records ───────────────────────────────────────────────────────────────────
@@ -211,45 +215,64 @@ async def patch_rrsets(
 ) -> None:
     """Change the RRsets of a zone; outside the allowed types only deletions pass."""
     if not current_user.is_admin:
-        # The allowed types (LUA included) are a rule, not just a UI hint:
-        # only deletions may touch a type the zone does not allow.
+        # The allowed types are a rule, not just a UI hint: only deletions may touch
+        # a type the zone does not allow, or LUA, reserved to the super admins.
         written = {c.type for c in payload.rrsets if c.changetype.upper() != "DELETE"}
         refused = await record_type_service.refused_record_types(db, access.zone["id"], written)
         if refused:
             detail = f"Record type not allowed in this zone: {', '.join(refused)}"
             await audit.failure("update_records", "zone", zone_id, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
-    try:
+    async with audited(audit, "update_records", "zone", zone_id):
         await pdns_request("PATCH", f"{SERVER}/zones/{zone_id}", json=payload.model_dump())
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
-    await audit.success("update_records", "zone", zone_id)
 
 
 # ── Zone Record Types ─────────────────────────────────────────────────────────
 
 
+def _record_types_response(
+    user: User, types: list[str], is_custom: bool
+) -> ZoneRecordTypesResponse:
+    """Return the list of a zone, without the reserved types unless a super admin asks."""
+    if not user.is_admin:
+        types = [name for name in types if not record_type_service.is_reserved_type(name)]
+    return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
+
+
 @router.get("/{zone_id}/record-types", response_model=ZoneRecordTypesResponse)
 async def get_zone_record_types(
+    current_user: CurrentUser,
     db: SessionDep,
     access: Annotated[ZoneAccess, Depends(zone_access("viewer"))],
 ) -> ZoneRecordTypesResponse:
-    """Return the record types allowed on a zone: its own, or the enabled global ones."""
+    """Return the types the user may write in a zone: its own, or the enabled global ones."""
     types, is_custom = await record_type_service.get_zone_record_types(db, access.zone["id"])
-    return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
+    return _record_types_response(current_user, types, is_custom)
 
 
 @router.put("/{zone_id}/record-types", response_model=ZoneRecordTypesResponse)
 async def set_zone_record_types(
     zone_id: str,
     payload: ZoneRecordTypesUpdate,
+    current_user: CurrentUser,
     db: SessionDep,
     audit: AuditLoggerDep,
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "update", "zone_record_types"))],
 ) -> ZoneRecordTypesResponse:
-    """Set the record types allowed on a zone."""
+    """Set the record types allowed on a zone; only a super admin may add LUA."""
+    requested = list(payload.types)
+    if not current_user.is_admin:
+        reserved = [name for name in requested if record_type_service.is_reserved_type(name)]
+        if reserved:
+            detail = f"Only a global administrator can allow: {', '.join(reserved)}"
+            await audit.failure("update", "zone_record_types", zone_id, {"detail": detail})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+        current, is_custom = await record_type_service.get_zone_record_types(db, access.zone["id"])
+        if requested and is_custom:
+            # The user does not see the reserved types of the list: saving it keeps them.
+            requested += [name for name in current if record_type_service.is_reserved_type(name)]
     types, is_custom = await record_type_service.set_zone_record_types(
-        db, access.zone["id"], payload.types
+        db, access.zone["id"], requested
     )
     await audit.success("update", "zone_record_types", zone_id, {"types": payload.types})
-    return ZoneRecordTypesResponse(types=types, is_custom=is_custom)
+    return _record_types_response(current_user, types, is_custom)

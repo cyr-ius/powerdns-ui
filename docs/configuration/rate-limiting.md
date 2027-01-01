@@ -9,7 +9,7 @@ Two independent budgets are enforced per client IP:
 - a **global** budget — `RATE_LIMIT_MAX_REQUESTS` requests per `RATE_LIMIT_WINDOW_SECONDS`;
 - a stricter **login** budget on `RATE_LIMIT_LOGIN_PATH` — `RATE_LIMIT_AUTH_MAX_REQUESTS` attempts per `RATE_LIMIT_LOGIN_WINDOW_SECONDS`, to slow credential brute-forcing.
 
-A third budget counts the login attempts **per account**, from all addresses together: `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` per `RATE_LIMIT_LOGIN_WINDOW_SECONDS`. It slows an attack spread over many addresses. Once it is used up, the user also has to wait for the end of the window: keep it well above the budget per address, so that a single client cannot lock a user out.
+A third budget counts the login attempts **per account**, from all addresses together: `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` per `RATE_LIMIT_LOGIN_WINDOW_SECONDS`. It slows an attack spread over many addresses. Once it is used up, the user also has to wait for the end of the window: keep it well above the budget per address, so that a single client cannot lock a user out. Password changes have a budget of the same size, counted apart.
 
 Throttled requests receive `429 Too Many Requests` with a `Retry-After` header before reaching any route handler. The counters are kept in the database (table `ratelimitcounter`) and expired ones are swept periodically.
 

@@ -32,7 +32,7 @@ const METADATA = [
   { kind: 'ALLOW-DNSUPDATE-FROM', metadata: ['203.0.113.5'] },
 ];
 
-function setup(getZone: () => Promise<typeof ZONE> = async () => ZONE) {
+function setup(getZone: () => Promise<typeof ZONE> = async () => ZONE, isAdmin = true) {
   const pdns = {
     getZone,
     getZones: async () => [ZONE],
@@ -57,7 +57,7 @@ function setup(getZone: () => Promise<typeof ZONE> = async () => ZONE) {
         provide: AcmeKeysService,
         useValue: { listZoneAcmeKeys: async () => [{ id: 1, name: 'certbot' }] },
       },
-      { provide: AuthService, useValue: { isAdmin: signal(true) } },
+      { provide: AuthService, useValue: { isAdmin: signal(isAdmin) } },
     ],
   });
   return TestBed.createComponent(ZoneDetailComponent);
@@ -106,6 +106,17 @@ describe('ZoneDetailComponent', () => {
       expect(tab?.textContent).toContain(text);
       expect(page.querySelector('app-zone-records')).toBeNull();
     }
+  });
+
+  it.each([true, false])('offers the Lua records to a super admin only (%s)', async isAdmin => {
+    const fixture = setup(undefined, isAdmin);
+    await settle(fixture);
+    const page = fixture.nativeElement as HTMLElement;
+    page.querySelectorAll<HTMLButtonElement>('.nav-tabs .nav-link')[5].click();
+    await settle(fixture);
+
+    expect(page.querySelector('app-zone-settings')).not.toBeNull();
+    expect(page.querySelector('#luaRecordsToggle') !== null).toBe(isAdmin);
   });
 
   it('reloads the zone content from the refresh button', async () => {

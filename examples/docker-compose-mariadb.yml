@@ -1,6 +1,6 @@
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     depends_on:
       - pdns-db
@@ -47,7 +47,22 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8000:8000/tcp
+      # Plain HTTP: publish it on this host only, behind a reverse proxy that terminates
+      # TLS (set TRUSTED_PROXIES), or set DOCKER_PUBLISH_ADDRESS in .env.
+      - "${DOCKER_PUBLISH_ADDRESS:-127.0.0.1}:8000:8000"
+    # The entrypoint hands the data volume over to the powerdns-ui user, then
+    # drops root: it needs these capabilities, which the process loses after.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
 
   pdns-db:
     image: mariadb:latest

@@ -6,7 +6,7 @@ Chaque variable peut aussi être définie dans un fichier `.env` du répertoire 
 
 | Variable                          | Défaut                              | Description                                                                                                                |
 | --------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_USERNAME`                  | `admin`                             | Nom du compte super administrateur créé au démarrage                                                                       |
+| `ADMIN_USERNAME`                  | `admin`                             | Nom du compte super administrateur créé au démarrage ; un compte SSO de ce nom n'est jamais promu |
 | `SECRET_KEY`                      | _(vide)_                            | Clé de signature des JWT, qui chiffre aussi les [secrets OIDC et SMTP](oidc-mail.md), d'au moins 32 octets (l'application refuse de démarrer avec une clé plus courte) ; sans valeur, une clé aléatoire est générée et conservée dans `DATA_DIR`                         |
 | `SECRET_KEY_FILE`                 | `DATA_DIR/.secret_key`              | Fichier qui conserve la clé générée, quand `SECRET_KEY` n'est pas définie                                                  |
 | `TOKEN_EXPIRE_MINUTES`            | `480`                               | Durée de validité d'une session (minutes) ; ancien nom `ACCESS_TOKEN_EXPIRE_MINUTES`, toujours lu                          |

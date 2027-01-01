@@ -13,7 +13,7 @@ Les deux conteneurs partagent la clé d'API de PowerDNS, qui n'a pas de valeur p
 ```yaml title="docker-compose.yaml"
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.7
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns
@@ -45,7 +45,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8000:8000/tcp
+      - 127.0.0.1:8000:8000
 
 volumes:
   powerdns_data:
@@ -56,7 +56,7 @@ volumes:
 docker compose up -d
 ```
 
-Ouvrez ensuite **http://localhost:8000**.
+Ouvrez ensuite **http://localhost:8000**. L'interface est en HTTP simple, publiée sur cette machine seulement : pour y accéder d'ailleurs, placez-la [derrière un reverse proxy](configuration/rate-limiting.md) qui termine le TLS.
 
 !!! tip "Première connexion"
     Le compte `admin` est créé sans mot de passe : générez-en un avec la ligne de commande, puis connectez-vous avec. L'application vous demande de choisir votre propre mot de passe à la première connexion.

@@ -4,11 +4,16 @@
 
 ## Enabling Lua Records on a zone
 
-Activation is **per-zone** and restricted to **Super Admins** and **Zone Admins** (see [Roles & Permissions](../administration/roles-permissions.md)):
+Activation is **per-zone**. Only a **Super Admin** can enable Lua Records and write `LUA` records (see [Roles & Permissions](../administration/roles-permissions.md)); the other roles can only delete them:
 
 1. Open a zone → **Settings** tab.
 2. Enable the **Lua Records** toggle.
-3. The `LUA` record type is automatically added to the zone's available record types, and can then be used like any other type when creating records.
+3. The `LUA` record type is automatically added to the zone's available record types, and can then be used by the Super Admins like any other type when creating records.
+
+!!! danger "Lua Records run code on the DNS server"
+    PowerDNS does not isolate the code of a Lua record: whoever writes one can run commands on the PowerDNS server. This is why they are reserved to Super Admins, along with the generic `TYPEnnn` record types, which PowerDNS may read as `LUA`.
+
+    PowerDNS UI does not control what PowerDNS receives by other ways. With both settings below enabled, a zone transferred from a primary (Secondary zone) or a DNS Update can also bring Lua records: only use primaries and update sources you trust. If you do not use Lua Records, leave both settings disabled.
 
 ## Server-side prerequisites
 

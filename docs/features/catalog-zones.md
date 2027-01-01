@@ -14,7 +14,7 @@ A **Producer** catalog zone is a primary zone that lists member zones. When a zo
 
 A **Consumer** catalog zone is a secondary zone that pulls its configuration from a Producer via AXFR. Member zones are created automatically by PowerDNS after each zone transfer — they **cannot** be managed manually on the Consumer side.
 
-- Create a Consumer from the **Catalogs → Consumer** tab.
+- Create a Consumer from the **Catalogs → Consumer** tab. Only a **Super Admin** can create or change one: its Producer decides which zones PowerDNS creates, whatever their name and account.
 - Provide the name of the catalog (must match the Producer's zone name exactly) and the IP address(es) of the Producer server.
 - The received member zones are displayed in **read-only** mode, reflecting what PowerDNS has actually provisioned from the last transfer.
 

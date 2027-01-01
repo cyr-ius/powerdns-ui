@@ -1,6 +1,7 @@
 """Tests of the catalog zone routes."""
 
 import secrets
+from typing import Any
 
 import httpx
 import pytest
@@ -19,13 +20,14 @@ def _call(
     catalog_account: str | None,
     method: str,
     path: str,
-    body: dict[str, str] | None = None,
+    body: dict[str, Any] | None = None,
 ) -> tuple[int, list[str]]:
     """Call a catalog route as a member of the account owning ``member.test.``."""
     account = f"cat-{secrets.token_hex(4)}"
     zones = {
         "catalog.test.": ("Producer", catalog_account or account),
         "member.test.": ("Native", account),
+        "consumer.test.": ("Consumer", account),
     }
     writes: list[str] = []
 
@@ -135,3 +137,24 @@ def test_zone_writes_cannot_join_the_catalog_of_another_account(
     assert (status < 300) == allowed
     assert status < 300 or status == 403
     assert bool(writes) == allowed
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "name", "kind"),
+    [
+        ("POST", "/api/catalogues/consumers", "new.test.", "Consumer"),
+        # The zone routes take any kind, and PowerDNS ignores its case.
+        ("POST", "/api/zones", "new.test.", "Consumer"),
+        ("POST", "/api/zones", "new.test.", "cONSUMER"),
+        ("PUT", "/api/zones/member.test.", "member.test.", "consumer"),
+        # An existing consumer cannot be pointed at another primary.
+        ("PUT", "/api/zones/consumer.test.", "consumer.test.", "Consumer"),
+        ("PUT", "/api/zones/consumer.test.", "consumer.test.", "Native"),
+    ],
+)
+def test_consumer_catalogs_are_reserved_to_super_admins(
+    monkeypatch: pytest.MonkeyPatch, method: str, path: str, name: str, kind: str
+) -> None:
+    """The primary of a consumer creates zones of any name and account on the server."""
+    body = {"name": name, "kind": kind, "masters": ["192.0.2.1"]}
+    assert _call(monkeypatch, ZoneRole.admin, None, method, path, body) == (403, [])

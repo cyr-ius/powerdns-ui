@@ -13,7 +13,7 @@
     <button class="btn btn-primary" (click)="createKind.set('Producer')">
       <i class="bi bi-plus-lg me-1"></i>{{ 'CATALOGUES.NEW_CATALOG' | translate }}
     </button>
-  } @else {
+  } @else if (canCreateConsumer()) {
     <button class="btn btn-primary" (click)="createKind.set('Consumer')">
       <i class="bi bi-plus-lg me-1"></i>{{ 'CATALOGUES.NEW_CONSUMER' | translate }}
     </button>

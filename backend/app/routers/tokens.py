@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.dependencies import (
     AuditLoggerDep,
@@ -11,6 +11,7 @@ from app.dependencies import (
     get_authorized_user,
     get_current_admin,
     require_tokens_enabled,
+    user_from_session_cookie,
 )
 from app.schemas.token import (
     TokenAdminResponse,
@@ -55,14 +56,20 @@ async def list_all_tokens(db: SessionDep) -> list[dict[str, Any]]:
 @router.post("", response_model=TokenCreated, status_code=201)
 async def create_token(
     payload: TokenCreate,
+    request: Request,
     current_user: CurrentUser,
     db: SessionDep,
     audit: AuditLoggerDep,
 ) -> dict[str, Any]:
     """Create a personal access token for the current user.
 
-    The secret is only returned here: only its hash is kept.
+    The secret is only returned here: only its hash is kept. It needs the session of
+    the browser: a stolen token could otherwise outlive its expiry and its revocation.
     """
+    if await user_from_session_cookie(db, request) is None:
+        detail = "An access token cannot create another one: sign in to the interface"
+        await audit.failure("create", "token", payload.name, {"detail": detail})
+        raise HTTPException(status_code=403, detail=detail)
     token, raw = await token_service.create_token(
         db,
         current_user.id,  # type: ignore[arg-type]

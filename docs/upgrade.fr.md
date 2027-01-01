@@ -2,6 +2,15 @@
 
 Ce qu'il faut vérifier avant de passer à une nouvelle version majeure. La liste complète des changements est dans les [versions publiées](https://github.com/cyr-ius/powerdns-ui/releases).
 
+## Après la version 6.0.0
+
+- Les **enregistrements Lua** et les **catalogues Consumer** sont réservés aux super administrateurs. Un administrateur de compte ne peut plus activer ni écrire d'enregistrements `LUA`, écrire des enregistrements génériques `TYPEnnn`, ni créer ou modifier un Consumer.
+- Les enregistrements `LUA` et les catalogues Consumer existants continuent de fonctionner. Contrôlez ceux qu'un administrateur de compte a créés : un enregistrement Lua exécute du code sur le serveur PowerDNS, et un Consumer laisse son primaire créer des zones.
+- Un jeton d'accès personnel ne peut plus créer un autre jeton : connectez-vous à l'interface pour en créer un.
+- Un compte SSO nommé comme `ADMIN_USERNAME` n'est plus promu super administrateur au démarrage, ni créé à sa première connexion. Si vous comptiez dessus, donnez le rôle depuis un autre compte super administrateur.
+- Les exemples Compose ne publient l'interface que sur `127.0.0.1`. Si vous les recopiez, définissez `DOCKER_PUBLISH_ADDRESS` pour la publier ailleurs.
+- Passez PowerDNS en 5.1.8 : les versions jusqu'à 5.1.5 ont une vulnérabilité connue.
+
 ## Version 6
 
 **Sauvegardez d'abord la base.** Le schéma est migré au démarrage, et les secrets OIDC et SMTP enregistrés en clair sont chiffrés.

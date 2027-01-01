@@ -57,6 +57,7 @@ export class ZoneDetailStore {
   readonly canWrite = computed(
     () => this.auth.isAdmin() || this.currentRole() === 'manager' || this.currentRole() === 'admin'
   );
+  readonly isSuperAdmin = this.auth.isAdmin;
   readonly isZoneAdmin = computed(() => this.auth.isAdmin() || this.currentRole() === 'admin');
 
   // ── Metadata ──────────────────────────────────────────────────────────────

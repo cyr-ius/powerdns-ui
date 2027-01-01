@@ -17,7 +17,7 @@ services:
     depends_on:
       - pdns
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     volumes:
       - powerdns-ui-dev-pdns:/var/lib/powerdns

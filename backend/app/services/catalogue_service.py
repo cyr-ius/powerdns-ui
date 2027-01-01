@@ -3,8 +3,9 @@
 A producer catalog lists member zones for the secondaries of its account; a
 consumer zone provisions the zones a primary lists in its catalog. Every write
 needs the account admin role, on the catalog and on the member zone: it is a
-write on the zones of that account. The routes only read the request and page
-the lists; the access rules and the PowerDNS calls are here.
+write on the zones of that account. Creating or changing a consumer needs a super
+admin: its primary creates zones of any name on the server. The routes only read
+the request and page the lists; the access rules and the PowerDNS calls are here.
 """
 
 from typing import Any, Literal
@@ -91,6 +92,27 @@ async def ensure_account_admin(
         raise PermissionDeniedError(detail)
 
 
+async def ensure_may_set_consumer(
+    user: User,
+    kinds: tuple[str | None, ...],
+    audit: AuditLogger,
+    action: str,
+    resource: str,
+    target: str,
+) -> None:
+    """Refuse a write on a consumer catalog unless the user is a super admin.
+
+    PowerDNS creates and deletes the zones that the primary of a consumer lists,
+    whatever their name and account. ``kinds`` holds the kind asked for and the
+    current one; PowerDNS ignores their case.
+    """
+    if user.is_admin or not any((kind or "").strip().casefold() == "consumer" for kind in kinds):
+        return
+    detail = "Only a global administrator can create or change a Consumer catalog zone"
+    await audit.failure(action, resource, target, {"detail": detail})
+    raise PermissionDeniedError(detail)
+
+
 async def check_joined_catalog(
     db: AsyncSession, user: User, name: str, audit: AuditLogger, action: str, target: str
 ) -> str:
@@ -131,12 +153,13 @@ async def list_members(db: AsyncSession, user: User, zone_id: str, kind: Catalog
 async def create_catalog(
     db: AsyncSession, user: User, payload: ZoneCreate, kind: CatalogKind, audit: AuditLogger
 ) -> dict[str, Any]:
-    """Create a catalog zone; a consumer needs at least one primary.
+    """Create a catalog zone; a consumer needs a super admin and at least one primary.
 
     A user who is not a super admin creates it in an account they administer,
     and never under a zone of another account.
     """
     resource = _RESOURCE[kind]
+    await ensure_may_set_consumer(user, (kind,), audit, "create", resource, payload.name)
     if not user.is_admin:
         accounts = await admin_service.get_user_account_names(db, user.id)  # type: ignore[arg-type]
         if not payload.account or payload.account not in accounts:

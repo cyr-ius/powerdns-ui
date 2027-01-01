@@ -1,5 +1,6 @@
 """Administration: users, accounts, members and the OIDC connector settings."""
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -129,7 +130,7 @@ async def create_local_user(
     user = User(
         username=username,
         email=email,
-        hashed_password=hash_password(password),
+        hashed_password=await asyncio.to_thread(hash_password, password),
         is_oidc=False,
         is_admin=is_admin,
     )
@@ -166,7 +167,7 @@ async def reset_password(
     """
     if not keep_tokens:
         await delete_user_tokens(db, user.id)  # type: ignore[arg-type]
-    user.hashed_password = hash_password(new_password)
+    user.hashed_password = await asyncio.to_thread(hash_password, new_password)
     user.must_change_password = must_change
     revoke_sessions(user)
     db.add(user)
