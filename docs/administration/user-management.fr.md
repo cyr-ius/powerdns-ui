@@ -6,7 +6,7 @@ Les administrateurs gèrent les utilisateurs et les comptes depuis **Administrat
 
 - **Créer** un utilisateur (nom, mot de passe, rôle) : voir [Rôles et permissions](roles-permissions.md) pour les droits de chaque rôle.
 - **Modifier** le profil, le rôle ou les comptes d'un utilisateur.
-- **Réinitialiser le mot de passe** : définit un nouveau mot de passe sans demander l'ancien (utile quand un utilisateur est bloqué).
+- **Réinitialiser le mot de passe** : définit un nouveau mot de passe sans demander l'ancien (utile quand un utilisateur est bloqué). Cela ferme ses sessions et révoque ses jetons d'accès personnels ; un utilisateur qui change lui-même son mot de passe garde ses jetons.
 - **Supprimer** un utilisateur.
 
 ### Politique de mot de passe

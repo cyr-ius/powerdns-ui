@@ -129,9 +129,19 @@ async def get_authorized_user(
 CurrentUser = Annotated[User, Depends(get_authorized_user)]
 
 
-async def get_current_admin(current_user: CurrentUser) -> User:
-    """Return the current user if they are a super admin; else 403."""
+async def get_current_admin(
+    request: Request, current_user: CurrentUser, audit: AuditLoggerDep
+) -> User:
+    """Return the current user if they are a super admin; else 403.
+
+    A refused change is audited. A refused read is not: the interface itself asks
+    for some lists that only a super admin gets.
+    """
     if not current_user.is_admin:
+        if request.method != "GET":
+            await audit.failure(
+                "access", "admin_api", request.url.path[:255], {"method": request.method}
+            )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access restricted to administrators",

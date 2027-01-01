@@ -28,6 +28,7 @@ Chaque variable peut aussi être définie dans un fichier `.env` du répertoire 
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Nombre maximal de requêtes par IP dans la fenêtre globale                                                                  |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Durée de la fenêtre globale (secondes)                                                                                     |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`    | `10`                                | Nombre maximal de tentatives de connexion par IP dans la fenêtre de connexion ; ancien nom `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`, toujours lu |
+| `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `50`                          | Nombre maximal de tentatives de connexion par compte dans la fenêtre de connexion, toutes adresses confondues              |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`                               | Durée de la fenêtre de connexion (secondes)                                                                                |
 | `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login`                   | Chemin soumis au budget de connexion, plus strict                                                                          |
 

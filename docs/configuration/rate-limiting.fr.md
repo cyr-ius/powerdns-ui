@@ -9,6 +9,8 @@ Deux budgets indépendants s'appliquent à chaque IP cliente :
 - un budget **global** : `RATE_LIMIT_MAX_REQUESTS` requêtes par période de `RATE_LIMIT_WINDOW_SECONDS` ;
 - un budget de **connexion** plus strict sur `RATE_LIMIT_LOGIN_PATH` : `RATE_LIMIT_AUTH_MAX_REQUESTS` tentatives par période de `RATE_LIMIT_LOGIN_WINDOW_SECONDS`, pour freiner les attaques par force brute sur les mots de passe.
 
+Un troisième budget compte les tentatives de connexion **par compte**, toutes adresses confondues : `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` par période de `RATE_LIMIT_LOGIN_WINDOW_SECONDS`. Il freine une attaque répartie sur de nombreuses adresses. Une fois ce budget épuisé, l'utilisateur doit lui aussi attendre la fin de la fenêtre : gardez-le nettement au-dessus du budget par adresse, pour qu'un seul client ne puisse pas bloquer un utilisateur.
+
 Une requête au-delà du budget reçoit `429 Too Many Requests` avec un en-tête `Retry-After`, avant d'atteindre la moindre route. Les compteurs sont conservés en base (table `ratelimitcounter`) et les compteurs expirés sont purgés régulièrement.
 
 Voir [Variables d'environnement](environment-variables.md) pour la liste complète des réglages `RATE_LIMIT_*`, dont `RATE_LIMIT_ENABLED=false` pour désactiver entièrement la limitation.

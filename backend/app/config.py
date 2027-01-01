@@ -128,6 +128,9 @@ class Settings(BaseSettings):
         default=10,
         validation_alias=_env("rate_limit_auth_max_requests", "rate_limit_login_max_attempts"),
     )
+    # Per account, whatever the address: above the budget per address, so that one
+    # client alone cannot lock a user out.
+    rate_limit_login_account_max_attempts: int = 50
     rate_limit_login_window_seconds: int = 300
     rate_limit_login_path: str = "/api/auth/login"
 

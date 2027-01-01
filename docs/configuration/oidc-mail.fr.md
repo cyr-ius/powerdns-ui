@@ -12,6 +12,7 @@ Le Client Secret et le mot de passe SMTP sont en écriture seule : une fois enre
 
 - **`OIDC_ONLY`** (ancien `OIDC_LOCAL_LOGIN_DISABLED`) n'est appliqué que s'il existe au moins un **administrateur OIDC actif** : l'application refuse tout changement qui empêcherait tout le monde d'accéder à l'interface.
 - Une identité OIDC ne peut **jamais prendre la place d'un compte local existant** : les comptes sont associés explicitement, jamais fusionnés en silence d'après l'e-mail ou le nom d'utilisateur.
+- L'`issuer` du document de découverte doit être l'**issuer configuré** (l'URL de découverte sans `/.well-known/openid-configuration`), à une barre oblique finale près. Sinon la connexion SSO est refusée, et le log du serveur donne l'issuer annoncé. Utilisez l'adresse publique du fournisseur, pas une adresse interne (`http://keycloak:8080/…`).
 - **`OIDC_LOGOUT_ENABLED`** exige que le fournisseur annonce un `end_session_endpoint` dans son document de découverte. L'`id_token` reçu à la connexion est conservé dans un cookie HttpOnly et renvoyé comme `id_token_hint` à la déconnexion. `OIDC_POST_LOGOUT_REDIRECT_URI` doit être enregistrée chez le fournisseur comme URL de redirection autorisée après déconnexion.
 
 ## Connecteur e-mail (SMTP) {#mail-smtp-connector}

@@ -81,8 +81,6 @@ async def refused_record_types(db: AsyncSession, zone_id: str, types: set[str]) 
     accepts several spellings of a zone, and the list is stored under one.
     """
     allowed, _ = await get_zone_record_types(db, zone_id)
-    if not allowed:
-        return []
     return sorted({name.upper() for name in types} - set(allowed))
 
 

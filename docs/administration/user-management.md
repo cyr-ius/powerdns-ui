@@ -6,7 +6,7 @@ Administrators manage users and accounts from **Administration → Users** / **A
 
 - **Create** a user (username, password, role) — see [Roles & Permissions](roles-permissions.md) for what each role grants.
 - **Update** a user's profile, role, or account membership.
-- **Reset password** — generates/sets a new password for a user, without requiring the old one (useful when a user is locked out).
+- **Reset password** — generates/sets a new password for a user, without requiring the old one (useful when a user is locked out). It ends their sessions and revokes their personal access tokens; a user who changes their own password keeps their tokens.
 - **Delete** a user.
 
 ### Password policy

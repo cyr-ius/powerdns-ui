@@ -12,6 +12,7 @@ The Client Secret and the SMTP password are write-only: once saved, they are nev
 
 - **`OIDC_ONLY`** (former `OIDC_LOCAL_LOGIN_DISABLED`) is only honoured while at least one **active OIDC administrator** exists — the application refuses any change that would lock everyone out of the interface.
 - An OIDC identity can **never take over an existing local account** — accounts are matched explicitly, not silently merged by e-mail or username.
+- The `issuer` of the discovery document must be the **configured issuer** (the Discovery URL without `/.well-known/openid-configuration`), a final slash aside. Otherwise the SSO login is refused and the server log names the issuer advertised. Use the public address of the provider, not an internal one (`http://keycloak:8080/…`).
 - **`OIDC_LOGOUT_ENABLED`** requires the provider to advertise an `end_session_endpoint` in its discovery document. The `id_token` received at sign-in is kept in an HttpOnly cookie and replayed as `id_token_hint` on logout. `OIDC_POST_LOGOUT_REDIRECT_URI` must be registered with the provider as an allowed post-logout redirect URI.
 
 ## Mail (SMTP) connector

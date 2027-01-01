@@ -28,6 +28,7 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Max requests per IP within the global window                                                                               |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Global sliding-window duration (seconds)                                                                                   |
 | `RATE_LIMIT_AUTH_MAX_REQUESTS`    | `10`                                | Max login attempts per IP within the login window; former name `RATE_LIMIT_LOGIN_MAX_ATTEMPTS`, still read                 |
+| `RATE_LIMIT_LOGIN_ACCOUNT_MAX_ATTEMPTS` | `50`                          | Max login attempts per account within the login window, from all addresses together                                         |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `300`                               | Login sliding-window duration (seconds)                                                                                    |
 | `RATE_LIMIT_LOGIN_PATH`           | `/api/auth/login`                   | Path the stricter login budget applies to                                                                                  |
 

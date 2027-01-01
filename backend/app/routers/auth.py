@@ -36,12 +36,33 @@ from app.schemas.auth import (
     ThemeUpdate,
     UserResponse,
 )
+from app.security import DatabaseRateLimiter
 from app.services import admin_service, auth_service
 from app.services.audit_service import AuditLogger
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/auth")
+
+_login_limiter = DatabaseRateLimiter()
+
+
+async def _check_account_budget(username: str, audit: AuditLogger) -> None:
+    """Refuse (429) too many logins on one account, known or not, from any address."""
+    if not settings.rate_limit_enabled:
+        return
+    allowed, retry_after = await _login_limiter.check(
+        f"account:{username.casefold()}",
+        settings.rate_limit_login_account_max_attempts,
+        settings.rate_limit_login_window_seconds,
+    )
+    if not allowed:
+        await audit.failure("login", "auth", details={"detail": "Too many attempts"})
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 async def _get_oidc_cfg(db: AsyncSession) -> dict[str, Any] | None:
@@ -93,9 +114,13 @@ async def login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Local connection is disabled. Use SSO.",
         )
+    await _check_account_budget(payload.username, audit)
     user = await auth_service.authenticate_user(db, payload.username, payload.password)
-    if not user:
-        await audit.failure("login", "auth")
+    if not user or not user.is_active:
+        # Same answer for a disabled account: only the audit log tells the difference.
+        await audit.failure(
+            "login", "auth", details={"detail": "Account disabled"} if user else None
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect credentials"
         )
@@ -200,8 +225,9 @@ async def change_password(
     await ensure_password_policy(
         audit, "change_password", current_user.username, payload.new_password
     )
-    # Revoke every other session; the current one gets a fresh token.
-    await admin_service.reset_password(db, current_user, payload.new_password)
+    # Revoke every other session; the current one gets a fresh token. The access
+    # tokens are kept: the user manages them on their profile.
+    await admin_service.reset_password(db, current_user, payload.new_password, keep_tokens=True)
     set_auth_cookie(response, request, auth_service.create_session_token(current_user))
     await audit.success("change_password", "user", current_user.username)
 
@@ -276,6 +302,11 @@ async def oidc_callback(
             email=email,
         )
         audit = AuditLogger(db, user.username, user_id=user.id, ip=get_client_ip(request))
+        if not user.is_active:
+            await audit.failure(
+                "login", "auth", details={"method": "oidc", "detail": "Account disabled"}
+            )
+            return _oidc_redirect("/login?error=oidc_failed")
         await audit.success("login", "auth", details={"method": "oidc"})
         jwt_token = auth_service.create_session_token(user)
         redirect = _oidc_redirect("/")

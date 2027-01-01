@@ -46,7 +46,15 @@ async def list_users_basic(
     current_user: CurrentUser,
     db: SessionDep,
 ) -> list[Any]:
-    """List the active users, for the member pickers."""
+    """List the active users, for the member pickers of the account admins."""
+    if not current_user.is_admin and not await admin_service.user_is_account_admin(
+        db,
+        current_user.id,  # type: ignore[arg-type]
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access restricted to the administrators of an account",
+        )
     return await admin_service.list_users_basic(db)
 
 

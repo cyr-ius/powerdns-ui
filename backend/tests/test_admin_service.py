@@ -4,15 +4,19 @@ import asyncio
 import secrets
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.database import async_session
+from app.dependencies import get_current_user
 from app.exceptions import ConflictError
 from app.main import app
+from app.models.account import ZoneRole
 from app.models.oidc_settings import OidcSettings
 from app.models.user import User
-from app.services import admin_service
+from app.services import admin_service, pdns_service
+from tests.conftest import add_member
 
 
 def _counts(
@@ -98,3 +102,65 @@ def test_a_disabled_super_admin_may_be_demoted(monkeypatch: pytest.MonkeyPatch) 
     _counts(monkeypatch, admins=1, oidc_admins=0, oidc_only=False)
     user = User(username="former", is_admin=True, is_active=False)
     asyncio.run(admin_service.check_user_change(None, user, demoting=True, deactivating=False))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("taken", "pdns_status", "status_code"),
+    [(False, 204, 200), (False, 500, 500), (True, 204, 409)],
+)
+def test_renaming_an_account_takes_its_zones_along(
+    monkeypatch: pytest.MonkeyPatch, taken: bool, pdns_status: int, status_code: int
+) -> None:
+    """The zones follow the new name; if that fails, the account keeps the former one."""
+    old, new = f"old-{secrets.token_hex(4)}", f"new-{secrets.token_hex(4)}"
+    moved: list[tuple[str, bytes]] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            zones = [{"id": "a.test.", "account": old}, {"id": "b.test.", "account": "else"}]
+            return httpx.Response(200, json=zones)
+        moved.append((request.url.path.rsplit("/", 1)[1], request.content))
+        return httpx.Response(pdns_status, json={"error": "No"} if pdns_status == 500 else None)
+
+    async def names() -> tuple[bool, bool]:
+        async with async_session() as db:
+            found = [await admin_service.get_account_by_name(db, name) for name in (old, new)]
+            return found[0] is not None, found[1] is not None
+
+    async def account_id() -> int:
+        async with async_session() as db:
+            account = await admin_service.get_account_by_name(db, old)
+            assert account is not None and account.id is not None
+            return account.id
+
+    root = User(id=1, username="root", is_admin=True)
+    app.dependency_overrides[get_current_user] = lambda: root
+    try:
+        with TestClient(app) as client:
+            add_member(client, old, ZoneRole.admin)
+            if taken:
+                add_member(client, new, ZoneRole.admin)
+            transport = httpx.MockTransport(pdns)
+            mock = httpx.AsyncClient(base_url="http://pdns.test", transport=transport)
+            monkeypatch.setattr(pdns_service, "_client", mock)
+            url = f"/api/admin/accounts/{client.portal.call(account_id)}"  # type: ignore[union-attr]
+            response = client.patch(url, json={"name": new})
+            known = client.portal.call(names)  # type: ignore[union-attr]
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == status_code
+    assert known == ((False, True) if status_code == 200 else (True, taken))
+    assert moved == ([] if taken else [("a.test.", b'{"account":"%s"}' % new.encode())])
+
+
+@pytest.mark.parametrize(("role", "status_code"), [(ZoneRole.manager, 403), (ZoneRole.admin, 200)])
+def test_only_account_admins_list_the_users(role: ZoneRole, status_code: int) -> None:
+    """The list serves the member picker, which only the account admins have."""
+    try:
+        with TestClient(app) as client:
+            user = add_member(client, f"list-{secrets.token_hex(4)}", role)
+            app.dependency_overrides[get_current_user] = lambda: user
+            assert client.get("/api/zones/users").status_code == status_code
+    finally:
+        app.dependency_overrides.clear()

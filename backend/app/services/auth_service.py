@@ -1,10 +1,13 @@
 """Authentication: passwords, session tokens, users and the OIDC flow."""
 
+import asyncio
 import base64
 import hashlib
 import hmac
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any
 from urllib.parse import urlencode
 
@@ -18,6 +21,8 @@ from app.config import settings
 from app.exceptions import OidcAccountConflictError, OidcError
 from app.models.user import User
 from app.services.http_limits import request_json
+
+logger = logging.getLogger(__name__)
 
 # Keyed by URL: a worker that did not handle a change of the provider settings
 # still has the old entries, but the new URLs miss them.
@@ -56,6 +61,12 @@ def verify_password(plain: str, hashed: str) -> bool:
 def hash_password(password: str) -> str:
     """Return the bcrypt hash of a password."""
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
+@lru_cache
+def _placeholder_hash() -> str:
+    """Return the hash checked when there is no password: that of a random one."""
+    return hash_password(secrets.token_urlsafe(32))
 
 
 def create_session_token(user: User) -> str:
@@ -99,13 +110,20 @@ async def set_theme(db: AsyncSession, user: User, theme: str) -> None:
 
 
 async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
-    """Return the user if the name and password match a local account."""
+    """Return the user if the name and password match a local account, even disabled.
+
+    A password is checked for an unknown name too: the time of the answer must not
+    tell which accounts exist. bcrypt runs in a thread, since it takes a while.
+    """
     user = await get_user_by_username(db, username)
-    if not user or not user.hashed_password:
-        return None
-    if not verify_password(password, user.hashed_password):
-        return None
-    return user
+    hashed = user.hashed_password if user else None
+
+    def check() -> bool:
+        """Compare the password with the stored hash, or with the placeholder."""
+        return verify_password(password, hashed or _placeholder_hash())
+
+    matches = await asyncio.to_thread(check)
+    return user if matches and hashed else None
 
 
 async def create_user(
@@ -201,6 +219,12 @@ async def _get_oidc_discovery(cfg: dict[str, Any]) -> dict[str, Any]:
         document = await _oidc_json("GET", url)
         if not isinstance(document, dict):
             raise OidcError("Invalid OIDC discovery document")
+        # OpenID Connect Discovery 4.3: the tokens are checked against this issuer,
+        # so the document must not name another one than the configured one.
+        advertised = str(document.get("issuer") or "")
+        if advertised.rstrip("/") != url.removesuffix(_DISCOVERY_PATH).rstrip("/"):
+            logger.error("OIDC provider %s advertises another issuer: %r", url, advertised)
+            raise OidcError("The OIDC provider advertises another issuer than the configured one")
         _oidc_discovery_cache[url] = document
     return _oidc_discovery_cache[url]
 
