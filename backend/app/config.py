@@ -164,20 +164,34 @@ class Settings(BaseSettings):
         return self.secret_key_file or self.data_dir / ".secret_key"
 
 
+# HS256 needs a key of 256 bits at least (RFC 7518, section 3.2).
+SECRET_KEY_MIN_BYTES = 32
+
+
+def _checked_secret_key(value: str, source: str | Path) -> str:
+    """Return the signing key; a short one stops the startup, without being shown."""
+    if len(value.encode()) < SECRET_KEY_MIN_BYTES:
+        raise ValueError(
+            f"{source}: the signing key must be at least {SECRET_KEY_MIN_BYTES} bytes long. "
+            "Leave SECRET_KEY empty to have one generated, or use: openssl rand -base64 48"
+        )
+    return value
+
+
 def _resolve_secret_key(value: str, secret_key_file: Path) -> str:
     """Return a strong JWT signing key.
 
-    If ``SECRET_KEY`` was supplied (env/.env) we trust it. Otherwise we generate
-    a random key once and persist it under ``data_dir`` so that already-issued
-    tokens survive restarts.
+    ``SECRET_KEY`` (env/.env) is used when supplied. Otherwise we generate a
+    random key once and persist it under ``data_dir`` so that already-issued
+    tokens survive restarts. Raises ValueError for a key that is too short.
     """
     if value:
-        return value
+        return _checked_secret_key(value, "SECRET_KEY")
     try:
         if secret_key_file.is_file():
             existing = secret_key_file.read_text(encoding="utf-8").strip()
             if existing:
-                return existing
+                return _checked_secret_key(existing, secret_key_file)
     except OSError:
         pass
     generated = secrets.token_urlsafe(64)

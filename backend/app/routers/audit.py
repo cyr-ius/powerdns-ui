@@ -190,7 +190,7 @@ async def test_smtp_settings(
     except (smtplib.SMTPException, OSError) as exc:
         # The reason (server answer, network or TLS error) goes to the audit log
         # and the server log only, never to the response.
-        logger.warning("SMTP test to %s:%s failed: %r", cfg.host, cfg.port, exc)
+        logger.warning("SMTP test to %r:%s failed: %r", cfg.host, cfg.port, exc)
         await audit.failure("test", "smtp_settings", details={"detail": str(exc)})
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

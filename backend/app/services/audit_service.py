@@ -231,6 +231,21 @@ class AuditLogger:
         await self.log(action, resource_type, resource_id, details, "failure")
 
 
+# Line breaks and control characters, which end a line for some readers.
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def _one_line(value: object) -> str:
+    """Return a value with its line breaks and control characters escaped."""
+    return _CONTROL_RE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(value))
+
+
+def _syslog_field(value: str) -> str:
+    """Return a value that cannot be read as another field: quoted when needed."""
+    text = _one_line(value)
+    return json.dumps(text, ensure_ascii=False) if re.search(r'[\s="]', text) else text
+
+
 def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
     """Forward an audit entry to the configured syslog server; errors are only logged."""
     facility = _FACILITIES.get(cfg.facility, 16)
@@ -245,14 +260,15 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
         syslog_logger = logging.getLogger(cfg.app_name)
         syslog_logger.addHandler(handler)
         syslog_logger.setLevel(logging.INFO)
-        msg = f"user={entry.username} action={entry.action} resource={entry.resource_type}"
+        user = _syslog_field(entry.username)
+        msg = f"user={user} action={entry.action} resource={entry.resource_type}"
         if entry.resource_id:
-            msg += f":{entry.resource_id}"
+            msg += f":{_syslog_field(entry.resource_id)}"
         if entry.ip_address:
             msg += f" ip={entry.ip_address}"
         msg += f" status={entry.status}"
         if entry.details:
-            msg += f" details={entry.details}"
+            msg += f" details={_one_line(entry.details)}"
         syslog_logger.info(msg)
         handler.close()
         syslog_logger.removeHandler(handler)
@@ -443,17 +459,17 @@ def _send_audit_email(cfg: SmtpSettings, entry: AuditLog) -> None:
     if not cfg.recipient_email or not cfg.host:
         return
     body_lines = [
-        f"User      : {entry.username}",
+        f"User      : {_one_line(entry.username)}",
         f"Action    : {entry.action}",
         f"Resource  : {entry.resource_type}",
     ]
     if entry.resource_id:
-        body_lines.append(f"Resource ID: {entry.resource_id}")
+        body_lines.append(f"Resource ID: {_one_line(entry.resource_id)}")
     if entry.ip_address:
         body_lines.append(f"IP        : {entry.ip_address}")
     body_lines.append(f"Status    : {entry.status}")
     if entry.details:
-        body_lines.append(f"Details   : {entry.details}")
+        body_lines.append(f"Details   : {_one_line(entry.details)}")
     body_lines.append(f"Date      : {entry.created_at}")
     try:
         _send_email(

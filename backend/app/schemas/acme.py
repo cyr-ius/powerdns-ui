@@ -2,9 +2,18 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.types import Name, Text
+from app.schemas.types import (
+    MAX_LIST,
+    DnsName,
+    Keyword,
+    Name,
+    RecordContent,
+    RecordTypeName,
+    Text,
+    Ttl,
+)
 
 
 class AcmeApiKeyZoneCreate(BaseModel):
@@ -57,3 +66,26 @@ class AcmeApiKeyAdminResponse(AcmeApiKeyResponse):
 
     username: str | None = None
     user_id: int | None = None
+
+
+class AcmeRecord(BaseModel):
+    """One record of a challenge; the other fields some clients send are ignored."""
+
+    content: RecordContent = ""
+    disabled: bool = False
+
+
+class AcmeRRset(BaseModel):
+    """One change sent by an ACME client."""
+
+    name: DnsName = ""
+    type: RecordTypeName = ""
+    changetype: Keyword = "REPLACE"
+    ttl: Ttl = 120
+    records: list[AcmeRecord] | None = Field(default=None, max_length=MAX_LIST)
+
+
+class AcmePatch(BaseModel):
+    """Body of a PATCH sent by an ACME client."""
+
+    rrsets: list[AcmeRRset] = Field(default=[], max_length=MAX_LIST)

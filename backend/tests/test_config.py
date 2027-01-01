@@ -115,7 +115,18 @@ def test_generated_secret_key_is_private_and_reused(tmp_path: Path) -> None:
     assert len(first) >= 64
     assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
     assert _resolve_secret_key("", key_file) == first
-    assert _resolve_secret_key("explicit", key_file) == "explicit"
+    explicit = "k" * 32
+    assert _resolve_secret_key(explicit, key_file) == explicit
+
+
+@pytest.mark.parametrize("from_file", [True, False])
+def test_a_short_secret_key_stops_the_startup(tmp_path: Path, from_file: bool) -> None:
+    """A guessable key would let anyone sign a session; the message does not show it."""
+    key_file, short = tmp_path / ".secret_key", "short-key"
+    key_file.write_text(short)
+    with pytest.raises(ValueError, match="at least 32") as caught:
+        _resolve_secret_key("" if from_file else short, key_file)
+    assert short not in str(caught.value)
 
 
 def test_sql_logs_never_show_the_values() -> None:

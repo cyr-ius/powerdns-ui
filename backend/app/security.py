@@ -27,20 +27,20 @@ logger = logging.getLogger(__name__)
 class SecurityHeadersMiddleware:
     """Add security headers to every HTTP response (pure ASGI middleware)."""
 
-    JSDELIVR = "https://cdn.jsdelivr.net/npm/"
-    FONT_GOOGLE = "https://fonts.gstatic.com"
-
     # Build CSP once at class level — one directive per list entry, auditable.
     _CSP_DIRECTIVES: list[str] = [
         "default-src 'self'",
         # The production build emits no inline script (critical CSS inlining is
         # disabled in angular.json), so scripts are restricted to our origin.
         "script-src 'self'",
-        f"style-src 'self' 'unsafe-inline' {JSDELIVR}",  # Bootstrap inline styles
-        "img-src 'self' data: https:",  # logos, QR codes base64
-        f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
+        "style-src 'self' 'unsafe-inline'",  # style attributes, Angular component styles
+        "img-src 'self' data:",  # the icons of Bootstrap are data: URLs
+        "font-src 'self'",  # Bootstrap Icons, bundled
         "connect-src 'self'",  # the update check goes through the backend
         "worker-src 'self'",  # Angular Service Worker (PWA)
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
         "frame-ancestors 'none'",  # replaces X-Frame-Options
     ]
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
@@ -264,7 +264,7 @@ class RateLimitMiddleware:
             )
 
         if not allowed:
-            logger.warning("Rate limit exceeded: ip=%s path=%s bucket=%s", ip, path, bucket)
+            logger.warning("Rate limit exceeded: ip=%s path=%r bucket=%s", ip, path, bucket)
             response = JSONResponse(
                 {"detail": "Too many attempts. Please try again later."},
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,

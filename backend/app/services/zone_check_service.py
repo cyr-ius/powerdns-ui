@@ -1,6 +1,8 @@
 """Zone health checks: SOA serial sync across name servers and e-mail security."""
 
 import asyncio
+import ipaddress
+import logging
 import re
 from typing import Any
 
@@ -12,6 +14,23 @@ import dns.name as dns_name_mod
 import dns.rdatatype
 import dns.resolver
 
+logger = logging.getLogger(__name__)
+
+# Name servers checked for one zone: each one costs a few DNS queries.
+MAX_NAME_SERVERS = 20
+
+
+def _may_query(address: str) -> bool:
+    """Tell whether an address can be a name server of the zone.
+
+    The NS records are chosen by the users: this host and the link-local services
+    (cloud metadata) are never queried. A private address is a normal setup.
+    """
+    ip = ipaddress.ip_address(address)
+    return not (
+        ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved
+    )
+
 
 async def _query_ns_serial(ns: str, zone: str) -> dict[str, Any]:
     """Return the SOA serial a name server gives for the zone, or the error."""
@@ -19,6 +38,8 @@ async def _query_ns_serial(ns: str, zone: str) -> dict[str, Any]:
         ns_hostname = ns.rstrip(".")
         answers = await dns.asyncresolver.resolve(ns_hostname, "A", lifetime=5)
         ns_ip = str(answers[0].address)
+        if not _may_query(ns_ip):
+            return {"ip": ns_ip, "serial": None, "error": "Address not allowed"}
         qname = dns_name_mod.from_text(zone)
         request = dns.message.make_query(qname, dns.rdatatype.SOA)
         response = await dns.asyncquery.udp(request, ns_ip, timeout=3)
@@ -31,11 +52,12 @@ async def _query_ns_serial(ns: str, zone: str) -> dict[str, Any]:
     except dns.resolver.NXDOMAIN:
         return {"ip": None, "serial": None, "error": "NS hostname not found"}
     except Exception as exc:
-        return {"ip": None, "serial": None, "error": str(exc)}
+        logger.info("SOA check of %r on %r failed: %r", zone, ns, exc)
+        return {"ip": None, "serial": None, "error": "Query failed"}
 
 
 async def soa_sync_check(zone: dict[str, Any]) -> dict[str, Any]:
-    """Compare the SOA serial of each name server with the authoritative one."""
+    """Compare the SOA serial of the name servers (20 at most) with the authoritative one."""
     zone_name: str = zone.get("name", "")
 
     ns_names: list[str] = []
@@ -51,6 +73,7 @@ async def soa_sync_check(zone: dict[str, Any]) -> dict[str, Any]:
                 if not rec.get("disabled", False):
                     ns_names.append(rec["content"])
 
+    ns_names = ns_names[:MAX_NAME_SERVERS]
     raw = await asyncio.gather(*[_query_ns_serial(ns, zone_name) for ns in ns_names])
 
     nameservers = []

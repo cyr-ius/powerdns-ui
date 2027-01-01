@@ -73,7 +73,7 @@ def test_unexpected_error_hides_the_exception(caplog: pytest.LogCaptureFixture) 
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
     assert "SELECT" not in response.text
-    assert "Unhandled error on GET /crash" in caplog.text
+    assert "Unhandled error on GET '/crash'" in caplog.text
 
 
 @pytest.mark.parametrize(
