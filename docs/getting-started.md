@@ -45,7 +45,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8000:8000/tcp
+      - 127.0.0.1:8000:8000
 
 volumes:
   powerdns_data:
@@ -56,7 +56,7 @@ volumes:
 docker compose up -d
 ```
 
-Then open **http://localhost:8000**.
+Then open **http://localhost:8000**. The interface is plain HTTP, published on this host only: to reach it from elsewhere, put it [behind a reverse proxy](configuration/rate-limiting.md#behind-a-reverse-proxy) that terminates TLS.
 
 !!! tip "First login"
     The `admin` account is created without a password: generate one with the command line, then log in with it. The application asks you to choose your own password at the first login.

@@ -71,7 +71,7 @@ services:
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
-      - 8000:8000
+      - 127.0.0.1:8000:8000
 
 volumes:
   powerdns_data:
