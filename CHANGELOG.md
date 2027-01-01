@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.0.0](https://github.com/cyr-ius/powerdns-ui/compare/5.0.0...6.0.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* a SECRET_KEY under 32 bytes stops the startup. Set TRUSTED_PROXIES behind a proxy that terminates TLS. Changing SECRET_KEY requires typing the OIDC and SMTP secrets again. GET /api/info requires a session or a token, and GET /api/health no longer gives the version. The certificate of the SMTP relay and the OIDC issuer are checked. Read docs/upgrade.md before upgrading.
+
+### Features
+
+* **security:** encrypt the OIDC and SMTP secrets in the database ([c9b20d2](https://github.com/cyr-ius/powerdns-ui/commit/c9b20d2705f24204b6ee646a01db8142d42a1017))
+
+
+### Bug Fixes
+
+* **devcontainer:** corriger le montage du volume Claude dans compose.yaml ([cd38409](https://github.com/cyr-ius/powerdns-ui/commit/cd38409614727f1662b769c5d856900d38ab0024))
+* **security:** close four ways to act on the zones of another account ([098ce3f](https://github.com/cyr-ius/powerdns-ui/commit/098ce3f5b21818907ff09ce2b22760bc4d5e08f1))
+* **security:** harden the sign-in and the management of accounts ([884b3e4](https://github.com/cyr-ius/powerdns-ui/commit/884b3e4ee3abc9bc9ae8643f14d398b96acd0da6))
+* **security:** trust X-Forwarded-Proto from the known proxies only and close small gaps ([3970fa8](https://github.com/cyr-ius/powerdns-ui/commit/3970fa86def822f11ef0d83f6ae633f083ba2eb6))
+* **security:** validate the ACME changes and harden the logs, the CSP and the signing key ([c2d87f0](https://github.com/cyr-ius/powerdns-ui/commit/c2d87f0c34ef81c66e0a1f272a33f4a25568b450))
+* **security:** verify the SMTP relay, bound the requests and audit more changes ([a9e8dcb](https://github.com/cyr-ius/powerdns-ui/commit/a9e8dcb00a690892ac404125d67db29486dcc64b))
+
+
+### Documentation
+
+* add the upgrade notes of version 6 ([a05d77a](https://github.com/cyr-ius/powerdns-ui/commit/a05d77a67880ea104f2e2354147487e78120a86c))
+* drop the removed agent-review hook from the pre-commit comment ([dbe06ae](https://github.com/cyr-ius/powerdns-ui/commit/dbe06aeb8c9a4c8995a4816bc0efb4571c201dc1))
+
 ## [5.0.0](https://github.com/cyr-ius/powerdns-ui/compare/4.0.0...5.0.0) (2026-12-18)
 
 
