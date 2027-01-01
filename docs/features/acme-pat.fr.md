@@ -4,7 +4,7 @@ PowerDNS UI propose deux mécanismes d'identification pour l'API, avec une port�
 
 ## Jetons d'accès personnels (PAT) {#personal-access-tokens-pat}
 
-Chaque utilisateur crée ses jetons d'accès personnels depuis son profil (`/api/tokens`). Un jeton authentifie les appels REST comme identifiant **HTTP Bearer**, avec les mêmes droits que l'utilisateur qui l'a créé :
+Chaque utilisateur crée ses jetons d'accès personnels depuis son profil (`/api/tokens`). La création demande la session du navigateur : un jeton ne peut pas en créer un autre. Un jeton authentifie les appels REST comme identifiant **HTTP Bearer**, avec les mêmes droits que l'utilisateur qui l'a créé :
 
 ```bash
 curl -H "Authorization: Bearer <token>" https://<host>/api/zones

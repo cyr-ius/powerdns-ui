@@ -4,7 +4,7 @@ PowerDNS UI exposes two distinct API credential mechanisms, scoped and authentic
 
 ## Personal Access Tokens (PAT)
 
-Users create personal access tokens from their profile (`/api/tokens`). A token authenticates REST calls as an **HTTP Bearer** credential, with the same permissions as the user who created it:
+Users create personal access tokens from their profile (`/api/tokens`). Creating one needs the session of the browser: a token cannot create another one. A token authenticates REST calls as an **HTTP Bearer** credential, with the same permissions as the user who created it:
 
 ```bash
 curl -H "Authorization: Bearer <token>" https://<host>/api/zones

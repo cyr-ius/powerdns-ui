@@ -255,6 +255,57 @@ def test_zone_record_types_hold_for_every_spelling_and_for_the_import(
         app.dependency_overrides.clear()
 
 
+@pytest.mark.parametrize(
+    ("method", "path", "status_code", "events_left"),
+    [
+        ("POST", "/api/zones", 409, ["failure"]),
+        # Read as the parent of the metadata: it would delete the whole zone.
+        ("DELETE", "/api/zones/own.test./metadata/%2E%2E", 422, ["failure"]),
+        ("PUT", "/api/zones/own.test./metadata/x%3Fy", 422, ["failure"]),
+        ("DELETE", "/api/views/%2E%2E/zones", 422, []),
+    ],
+)
+def test_a_refused_write_is_a_client_error(
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    path: str,
+    status_code: int,
+    events_left: list[str],
+) -> None:
+    """Neither an error of PowerDNS nor a value that changes the API path gives a 500."""
+    writes: list[str] = []
+    events: list[tuple[str, str]] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            zone = {"id": "own.test.", "name": "own.test.", "kind": "Native", "account": ""}
+            return httpx.Response(200, json=zone)
+        writes.append(f"{request.method} {request.url.path}")
+        return httpx.Response(409, json={"error": "Domain already exists"})
+
+    async def log_action(_db: object, **entry: Any) -> None:
+        events.append((entry["action"], entry["status"]))
+
+    monkeypatch.setattr(audit_service, "log_action", log_action)
+    admin = User(id=1, username="root", is_admin=True)
+    app.dependency_overrides[get_current_user] = lambda: admin
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            body = {"name": "own.test.", "kind": "x"} if method != "DELETE" else None
+            response = client.request(method, path, json=body)
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == status_code
+    assert bool(writes) == (status_code == 409)
+    assert [status for _, status in events] == events_left
+
+
 def test_lua_records_are_reserved_to_super_admins(monkeypatch: pytest.MonkeyPatch) -> None:
     """Their code runs in PowerDNS: no list of types opens them to another user."""
     account = f"lua-{secrets.token_hex(4)}"
@@ -397,6 +448,8 @@ def test_acme_keys_do_not_outlive_their_zone(
         ("PUT", "axfr-retrieve", None, ("axfr_retrieve", "zone")),
         ("PUT", "rectify", None, ("rectify", "zone")),
         ("PUT", "record-types", {"types": ["A"]}, ("update", "zone_record_types")),
+        ("PATCH", "rrsets", {"rrsets": []}, ("update_records", "zone")),
+        ("DELETE", "", None, ("delete", "zone")),
     ],
 )
 def test_sensitive_zone_changes_are_audited(
@@ -437,7 +490,7 @@ def test_sensitive_zone_changes_are_audited(
                 (ZoneRole.viewer, False),
                 (ZoneRole.admin, True),
             ):
-                client.request(method, f"/api/zones/log.test./{path}", json=body)
+                client.request(method, f"/api/zones/log.test./{path}".rstrip("/"), json=body)
     finally:
         app.dependency_overrides.clear()
 

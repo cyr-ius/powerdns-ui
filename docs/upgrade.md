@@ -6,6 +6,9 @@ What to check before moving to a new major version. The full list of changes is 
 
 - **Lua Records** and **Consumer catalogs** are reserved to Super Admins. An account admin can no longer enable or write `LUA` records, write generic `TYPEnnn` records, or create or change a Consumer.
 - Existing `LUA` records and Consumer catalogs keep working. Review those that an account admin created: a Lua record runs code on the PowerDNS server, and a Consumer lets its primary create zones.
+- A personal access token can no longer create another token: sign in to the interface to create one.
+- An SSO account named like `ADMIN_USERNAME` is no longer promoted to Super Admin at startup, nor created at its first login. If you relied on it, give the role from another Super Admin account.
+- The Compose examples publish the interface on `127.0.0.1` only. If you copy them again, set `DOCKER_PUBLISH_ADDRESS` to publish it elsewhere.
 - Update PowerDNS to 5.1.8: versions up to 5.1.5 have a known vulnerability.
 
 ## Version 6

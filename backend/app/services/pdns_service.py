@@ -1,13 +1,14 @@
 """Client of the PowerDNS Authoritative HTTP API."""
 
 import logging
+import re
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
 from app.config import settings
-from app.exceptions import PdnsApiError
+from app.exceptions import InvalidInputError, PdnsApiError
 from app.services.http_limits import request_bytes, request_json
 
 _API_PREFIX = "/api/v1"
@@ -72,17 +73,30 @@ def pdns_api_error(exc: httpx.HTTPStatusError) -> PdnsApiError:
     return PdnsApiError(exc.response.status_code, pdns_error_detail(exc))
 
 
+# Would end the path, or be decoded again by PowerDNS, after our checks on the value.
+_UNSAFE_IN_PATH = re.compile(r"[?#%\\\x00-\x1f]")
+
+
+def _api_path(path: str) -> str:
+    """Return the full path of a call, or refuse one that a value would redirect.
+
+    The values of a request go into the path: httpx resolves the ".." segments, so
+    "zones/x/metadata/.." would reach the zone itself.
+    """
+    if _UNSAFE_IN_PATH.search(path) or {".", ".."} & set(path.split("/")):
+        raise InvalidInputError("Invalid character or name in the request path")
+    return f"{_API_PREFIX}{path}"
+
+
 async def pdns_request(method: str, path: str, **kwargs: Any) -> Any:
     """Call the PowerDNS API and return its JSON response ({} when empty)."""
-    return await request_json(
-        _get_client(), method, f"{_API_PREFIX}{path}", MAX_RESPONSE_BYTES, **kwargs
-    )
+    return await request_json(_get_client(), method, _api_path(path), MAX_RESPONSE_BYTES, **kwargs)
 
 
 async def pdns_request_text(method: str, path: str, **kwargs: Any) -> str:
     """Call the PowerDNS API and return its response as text."""
     _, body = await request_bytes(
-        _get_client(), method, f"{_API_PREFIX}{path}", MAX_RESPONSE_BYTES, **kwargs
+        _get_client(), method, _api_path(path), MAX_RESPONSE_BYTES, **kwargs
     )
     return body.decode("utf-8", errors="replace")
 

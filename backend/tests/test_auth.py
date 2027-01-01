@@ -2,6 +2,7 @@
 
 import asyncio
 import secrets
+import threading
 from typing import Any
 
 import httpx
@@ -10,8 +11,8 @@ from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.database import async_session
-from app.exceptions import OidcError
-from app.main import app
+from app.exceptions import OidcAccountConflictError, OidcError
+from app.main import _initialize, app
 from app.models.user import User
 from app.routers import auth
 from app.services import admin_service, audit_service, auth_service, token_service
@@ -177,6 +178,93 @@ def test_login_attempts_are_limited_per_account(monkeypatch: pytest.MonkeyPatch)
         ]
     assert [r.status_code for r in responses] == [401, 401, 429, 401]
     assert int(responses[2].headers["retry-after"]) > 0
+
+
+def test_password_changes_are_limited_and_leave_the_event_loop_free(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stolen session cannot search the password, and bcrypt never blocks the other requests."""
+    username, password = f"change-{secrets.token_hex(4)}", "Correct-Horse9"
+    threads: set[int] = set()
+
+    def traced(function: Any) -> Any:
+        def call(*args: bytes) -> Any:
+            threads.add(threading.get_ident())
+            return function(*args)
+
+        return call
+
+    async def create() -> int:
+        async with async_session() as db:
+            await auth_service.create_user(db, username, password)
+        return threading.get_ident()
+
+    for name in ("checkpw", "hashpw"):
+        monkeypatch.setattr(auth_service.bcrypt, name, traced(getattr(auth_service.bcrypt, name)))
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    monkeypatch.setattr(settings, "rate_limit_login_account_max_attempts", 2)
+    monkeypatch.setattr(settings, "rate_limit_login_window_seconds", 10**9)
+    with TestClient(app) as client:
+        loop_thread = client.portal.call(create)  # type: ignore[union-attr]
+        client.post("/api/auth/login", json={"username": username, "password": password})
+        statuses = [
+            client.put(
+                "/api/auth/change-password",
+                json={"current_password": current, "new_password": "Other-Horse9"},
+            ).status_code
+            for current in ("wrong", password, "Other-Horse9")
+        ]
+    assert statuses == [401, 204, 429]
+    assert threads
+    assert loop_thread not in threads
+
+
+def test_an_access_token_cannot_create_another_one() -> None:
+    """A stolen token would otherwise outlive its expiry and its revocation."""
+    username, password = f"pat-{secrets.token_hex(4)}", "Correct-Horse9"
+
+    async def create() -> str:
+        async with async_session() as db:
+            user = await auth_service.create_user(db, username, password)
+            _, raw = await token_service.create_token(db, user.id, "ci", None, 7)  # type: ignore[arg-type]
+            return raw
+
+    async def outcomes() -> list[str]:
+        async with async_session() as db:
+            logs = await audit_service.list_audit_logs(db, username=username, resource_type="token")
+            return [entry.status for entry in logs]
+
+    with TestClient(app) as client:
+        raw = client.portal.call(create)  # type: ignore[union-attr]
+        bearer = {"Authorization": f"Bearer {raw}"}
+        assert client.get("/api/tokens", headers=bearer).status_code == 200
+        refused = client.post("/api/tokens", json={"name": "forever"}, headers=bearer)
+        assert refused.status_code == 403
+        assert client.portal.call(outcomes) == ["failure"]  # type: ignore[union-attr]
+
+        client.post("/api/auth/login", json={"username": username, "password": password})
+        assert client.post("/api/tokens", json={"name": "mine"}).status_code == 201
+
+
+def test_an_sso_user_never_becomes_the_initial_admin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The provider may let its users choose their name, ADMIN_USERNAME included."""
+    name = f"sso-{secrets.token_hex(4)}"
+
+    async def scenario() -> bool:
+        async with async_session() as db:
+            user = await auth_service.get_or_create_oidc_user(db, "https://idp.test", "1", name, "")
+            monkeypatch.setattr(settings, "admin_username", name)
+            await _initialize()
+            await db.refresh(user)
+            monkeypatch.setattr(settings, "admin_username", f"{name}-new")
+            with pytest.raises(OidcAccountConflictError):
+                await auth_service.get_or_create_oidc_user(
+                    db, "https://idp.test", "2", f"{name}-new", ""
+                )
+            return user.is_admin
+
+    with TestClient(app) as client:
+        assert client.portal.call(scenario) is False  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize(("must_change", "kept"), [(True, False), (False, False), (None, True)])

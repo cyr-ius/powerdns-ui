@@ -79,6 +79,11 @@ Each one is covered by a test in `backend/tests`; keep them when you change the 
   cache of a zone needs the account admin role on it (`test_server.py`).
 - A disabled account opens no session, with a password or through SSO, and a login
   never tells whether an account exists (`test_auth.py`).
+- Only the session of the browser creates a personal access token, never another token
+  (`test_auth.py`).
+- An SSO account is never promoted at startup, whatever its name (`test_auth.py`).
+- A password change is limited per account, like the logins (`test_auth.py`).
+- A value of a request never changes the path of a PowerDNS API call (`test_zones.py`).
 - A password reset revokes the personal access tokens of the user (`test_auth.py`).
 - The OIDC discovery document must name the configured issuer (`test_auth.py`).
 - An ACME key only changes the `_acme-challenge` TXT records of its zone, and the

@@ -6,7 +6,7 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 
 | Variable                          | Default                             | Description                                                                                                                |
 | --------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_USERNAME`                  | `admin`                             | Super-administrator account name created at startup                                                                        |
+| `ADMIN_USERNAME`                  | `admin`                             | Super-administrator account name created at startup; an SSO account of this name is never promoted |
 | `SECRET_KEY`                      | _(empty)_                           | JWT signing key, also used to encrypt the [OIDC and SMTP secrets](oidc-mail.md), of 32 bytes at least (the application refuses to start with a shorter one) — when unset, a random key is generated and persisted under `DATA_DIR`                                     |
 | `SECRET_KEY_FILE`                 | `DATA_DIR/.secret_key`              | File that keeps the generated signing key, when `SECRET_KEY` is unset                                                      |
 | `TOKEN_EXPIRE_MINUTES`            | `480`                               | Token validity duration (minutes); former name `ACCESS_TOKEN_EXPIRE_MINUTES`, still read                                   |

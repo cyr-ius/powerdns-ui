@@ -14,6 +14,7 @@ from app.dependencies import (
     CurrentUser,
     SessionDep,
 )
+from app.exceptions import AppError
 from app.models.user import User
 from app.services import admin_service
 from app.services.audit_service import AuditLogger
@@ -46,6 +47,10 @@ async def audited(
         details = {**(details or {}), "detail": error.detail}
         await audit.failure(action, resource_type, resource_id, details)
         raise error from exc
+    except AppError as exc:
+        details = {**(details or {}), "detail": exc.detail}
+        await audit.failure(action, resource_type, resource_id, details)
+        raise
     await audit.success(action, resource_type, resource_id, details)
 
 

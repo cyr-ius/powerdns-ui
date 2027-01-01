@@ -59,7 +59,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def hash_password(password: str) -> str:
-    """Return the bcrypt hash of a password."""
+    """Return the bcrypt hash of a password; slow: run it in a thread from a coroutine."""
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
@@ -139,7 +139,7 @@ async def create_user(
     user = User(
         username=username,
         email=email,
-        hashed_password=hash_password(password) if password else None,
+        hashed_password=await asyncio.to_thread(hash_password, password) if password else None,
         is_oidc=is_oidc,
         is_admin=is_admin,
         must_change_password=must_change_password,
@@ -183,6 +183,9 @@ async def get_or_create_oidc_user(
         await db.commit()
         await db.refresh(user)
         return user
+    if username == settings.admin_username:
+        # Reserved to the local account that the startup makes super admin.
+        raise OidcAccountConflictError(f"Username '{username}' is reserved")
     user = User(
         username=username,
         email=email,

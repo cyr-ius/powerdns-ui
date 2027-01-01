@@ -1,5 +1,6 @@
 """Authentication routes: local login, session, password change and OIDC."""
 
+import asyncio
 import logging
 from typing import Any
 
@@ -47,17 +48,19 @@ router = APIRouter(prefix="/api/auth")
 _login_limiter = DatabaseRateLimiter()
 
 
-async def _check_account_budget(username: str, audit: AuditLogger) -> None:
-    """Refuse (429) too many logins on one account, known or not, from any address."""
+async def _check_account_budget(
+    key: str, audit: AuditLogger, action: str, resource_type: str
+) -> None:
+    """Refuse (429) too many password attempts on one account, from any address."""
     if not settings.rate_limit_enabled:
         return
     allowed, retry_after = await _login_limiter.check(
-        f"account:{username.casefold()}",
+        key,
         settings.rate_limit_login_account_max_attempts,
         settings.rate_limit_login_window_seconds,
     )
     if not allowed:
-        await audit.failure("login", "auth", details={"detail": "Too many attempts"})
+        await audit.failure(action, resource_type, details={"detail": "Too many attempts"})
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many attempts. Please try again later.",
@@ -114,7 +117,8 @@ async def login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Local connection is disabled. Use SSO.",
         )
-    await _check_account_budget(payload.username, audit)
+    # Known or not: the answer must not tell which accounts exist.
+    await _check_account_budget(f"account:{payload.username.casefold()}", audit, "login", "auth")
     user = await auth_service.authenticate_user(db, payload.username, payload.password)
     if not user or not user.is_active:
         # Same answer for a disabled account: only the audit log tells the difference.
@@ -209,8 +213,12 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="SSO users cannot change their password",
         )
-    if not current_user.hashed_password or not auth_service.verify_password(
-        payload.current_password, current_user.hashed_password
+    # Apart from the logins: a stolen session must not lock the user out.
+    await _check_account_budget(
+        f"change-password:{current_user.id}", audit, "change_password", "user"
+    )
+    if not current_user.hashed_password or not await asyncio.to_thread(
+        auth_service.verify_password, payload.current_password, current_user.hashed_password
     ):
         await audit.failure(
             "change_password",

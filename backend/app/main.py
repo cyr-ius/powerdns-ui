@@ -103,6 +103,13 @@ async def _initialize() -> None:
                 settings.admin_username,
                 settings.admin_username,
             )
+        elif admin_user.is_oidc and not admin_user.is_admin:
+            # The provider may let its users choose their name.
+            logger.error(
+                "%s is an SSO account: not promoted to super administrator. "
+                "Set ADMIN_USERNAME to the name of a local account.",
+                settings.admin_username,
+            )
         elif not admin_user.is_admin:
             admin_user.is_admin = True
             db.add(admin_user)

@@ -12,7 +12,7 @@ from app.dependencies import (
 )
 from app.models.user import User
 from app.pagination import Page, by_name, number_of, paginate, text_of
-from app.routers.zones.access import SERVER, ZoneAccess, pdns_error_handler, zone_access
+from app.routers.zones.access import SERVER, ZoneAccess, audited, pdns_error_handler, zone_access
 from app.schemas.admin import (
     UserBasicResponse,
     ZoneRecordTypesResponse,
@@ -126,9 +126,9 @@ async def create_zone(
         data["catalog"] = await catalogue_service.check_joined_catalog(
             db, current_user, payload.catalog, audit, "create", payload.name
         )
-    zone: dict[str, Any] = await pdns_request("POST", f"{SERVER}/zones", json=data)
-    await forget_zone(db, zone)
-    await audit.success("create", "zone", data["name"])
+    async with audited(audit, "create", "zone", data["name"]):
+        zone: dict[str, Any] = await pdns_request("POST", f"{SERVER}/zones", json=data)
+        await forget_zone(db, zone)
     return zone
 
 
@@ -196,12 +196,9 @@ async def delete_zone(
     access: Annotated[ZoneAccess, Depends(zone_access("admin", "delete"))],
 ) -> None:
     """Delete a zone, its ACME keys and its list of record types."""
-    try:
+    async with audited(audit, "delete", "zone", zone_id):
         await pdns_request("DELETE", f"{SERVER}/zones/{zone_id}")
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
-    await forget_zone(db, access.zone)
-    await audit.success("delete", "zone", zone_id)
+        await forget_zone(db, access.zone)
 
 
 # ── Records ───────────────────────────────────────────────────────────────────
@@ -226,11 +223,8 @@ async def patch_rrsets(
             detail = f"Record type not allowed in this zone: {', '.join(refused)}"
             await audit.failure("update_records", "zone", zone_id, {"detail": detail})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
-    try:
+    async with audited(audit, "update_records", "zone", zone_id):
         await pdns_request("PATCH", f"{SERVER}/zones/{zone_id}", json=payload.model_dump())
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
-    await audit.success("update_records", "zone", zone_id)
 
 
 # ── Zone Record Types ─────────────────────────────────────────────────────────
