@@ -6,6 +6,13 @@ L'authentification unique (Keycloak, Authentik, et tout fournisseur compatible O
 
 Champs configurables : activation, Client ID, Client Secret, URL de découverte, URL de retour, scopes, désactivation de la connexion locale, déconnexion initiée par l'application. La liste complète des variables qui peuvent les remplacer est dans [Variables d'environnement](environment-variables.md#oidc-mail-connectors).
 
+Les deux secrets sont chiffrés dans la base, avec une clé dérivée de `SECRET_KEY` :
+
+- Cela protège une copie de la base seule. Avec SQLite et une clé générée, la base et la clé sont toutes deux dans `DATA_DIR` : définissez `SECRET_KEY` dans l'environnement pour les séparer.
+- **Changer `SECRET_KEY` les rend illisibles** : les connecteurs s'arrêtent jusqu'à ce que vous saisissiez de nouveau les secrets. Si la connexion locale est désactivée, plus personne ne peut se connecter : définissez `OIDC_CLIENT_SECRET`, ou `OIDC_ONLY=false`, dans l'environnement, puis redémarrez.
+- Revenir à une ancienne version oblige aussi à les saisir de nouveau. Les sauvegardes antérieures au chiffrement les contiennent encore en clair : renouvelez les secrets après la mise à jour.
+- Quand la clé générée ne peut pas être écrite dans `DATA_DIR`, les secrets restent en clair, car ils seraient perdus au redémarrage.
+
 Le Client Secret et le mot de passe SMTP sont en écriture seule : une fois enregistrés, ils ne sont jamais renvoyés au navigateur. Laissez le champ vide pour garder la valeur enregistrée, ou saisissez-en une nouvelle pour la remplacer. La valeur enregistrée n'est conservée que pour la même destination : changer le Client ID ou l'URL de découverte (OIDC), ou l'hôte, le port ou l'utilisateur (SMTP), oblige à saisir de nouveau le secret, pour qu'il ne parte jamais vers un autre serveur.
 
 ### Garanties de sécurité

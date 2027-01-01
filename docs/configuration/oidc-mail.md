@@ -6,6 +6,13 @@ SSO configuration (Keycloak, Authentik, and any OpenID Connect–compliant provi
 
 Configurable fields: enable/disable, Client ID, Client Secret, Discovery URL, Redirect URI, scopes, disable local login, RP-initiated logout. See the full list of overridable variables in [Environment Variables](environment-variables.md#oidc-mail-connectors).
 
+Both secrets are encrypted in the database, with a key derived from `SECRET_KEY`:
+
+- This protects a copy of the database alone. With SQLite and a generated key, the database and the key are both in `DATA_DIR`: set `SECRET_KEY` in the environment to keep them apart.
+- **Changing `SECRET_KEY` makes them unreadable**: the connectors stop until you type the secrets again. If local sign-in is disabled, nobody can sign in any more: set `OIDC_CLIENT_SECRET`, or `OIDC_ONLY=false`, in the environment and restart.
+- Going back to an older version also requires typing them again. Backups made before the encryption still hold them in clear: renew the secrets after the upgrade.
+- When the generated key cannot be written to `DATA_DIR`, the secrets stay in clear, as they would be lost at the next restart.
+
 The Client Secret and the SMTP password are write-only: once saved, they are never sent back to the browser. Leave the field empty to keep the stored value, or type a new one to replace it. The stored value is kept only for the same destination: changing the Client ID or the Discovery URL (OIDC), or the host, port or user name (SMTP), requires typing the secret again, so that it is never sent to another server.
 
 ### Safety guarantees
