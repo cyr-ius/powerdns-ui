@@ -13,7 +13,7 @@ Both containers share the PowerDNS API key, which has no default: generate one i
 ```yaml title="docker-compose.yaml"
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.7
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns

@@ -21,7 +21,7 @@
 - 🔑 **DNSSEC** — cryptographic key management per zone
 - 🔁 **Reverse DNS** — IPv4/IPv6 PTR zone creation with automatic PTR record generation
 - 🧩 **Catalog Zones** — Producer (manual members) and Consumer (automatic AXFR sync) zones
-- 🧮 **Lua Records** — per-zone activation of dynamic Lua records (admin/zone-admin only)
+- 🧮 **Lua Records** — per-zone activation of dynamic Lua records (Super Admin only)
 - 🔐 **ACME & TSIG Keys** — DNS-01 challenge keys and signing key management
 - 🛰️ **Autoprimaries** & **DNS Views / Networks** _(LMDB only)_
 - 🔍 **Search & Statistics** — global search plus real-time PowerDNS server metrics
@@ -45,7 +45,7 @@ Generate the PowerDNS API key shared by both containers (it has no default):
 # docker-compose.yaml
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.7
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns

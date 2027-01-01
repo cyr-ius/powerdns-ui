@@ -53,7 +53,7 @@ COPY backend ./backend
 # a new tag needs its new digest, and docker/pdns_schema.sql (the schema of the
 # script outside the image) its new content; a test checks both match.
 ADD --checksum=sha256:fb4a8408d69c7d25c7bd491cdcc620d6b5195a32e00ca544e0be6fdca53382a4 --chmod=644 \
-    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.7/modules/gmysqlbackend/schema.mysql.sql \
+    https://raw.githubusercontent.com/PowerDNS/pdns/auth-5.1.8/modules/gmysqlbackend/schema.mysql.sql \
     /var/lib/powerdns/schema.sql
 
 RUN chmod 755 /var/lib/powerdns \

@@ -1,6 +1,6 @@
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     depends_on:
       pdns-db:
@@ -74,7 +74,7 @@ services:
   # that it matches the server version. Root only to write into the new
   # (root-owned) volume: no network, no capability, read-only root filesystem.
   pdns-schema:
-    image: powerdns/pdns-auth-51:5.1.5
+    image: powerdns/pdns-auth-51:5.1.8
     user: root
     entrypoint: ["cp", "/usr/local/share/doc/pdns/schema.pgsql.sql", "/initdb/"]
     volumes:

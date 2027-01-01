@@ -13,7 +13,7 @@ Les deux conteneurs partagent la clé d'API de PowerDNS, qui n'a pas de valeur p
 ```yaml title="docker-compose.yaml"
 services:
   pdns:
-    image: powerdns/pdns-auth-51:5.1.7
+    image: powerdns/pdns-auth-51:5.1.8
     restart: unless-stopped
     volumes:
       - powerdns_data:/var/lib/powerdns
