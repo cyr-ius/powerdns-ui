@@ -5,9 +5,16 @@ from typing import Annotated, Any
 import dns.exception
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app.dependencies import AuditLoggerDep, CurrentUser, SessionDep
-from app.routers.zones.access import SERVER, ZoneAccess, pdns_error_handler, zone_access
+from app.routers.zones.access import (
+    SERVER,
+    ZoneAccess,
+    audited,
+    pdns_error_handler,
+    zone_access,
+)
 from app.services import record_type_service, zone_file_service
 from app.services.pdns_service import pdns_request, pdns_request_text
 
@@ -17,35 +24,33 @@ router = APIRouter()
 MAX_ZONE_FILE_SIZE = 10 * 1024 * 1024
 
 
-@router.put("/{zone_id}/notify", status_code=200, dependencies=[Depends(zone_access("admin"))])
-async def notify_slaves(zone_id: str) -> dict[str, Any]:
+@router.put(
+    "/{zone_id}/notify", status_code=200, dependencies=[Depends(zone_access("admin", "notify"))]
+)
+async def notify_slaves(zone_id: str, audit: AuditLoggerDep) -> dict[str, Any]:
     """Send a NOTIFY to the secondaries of a zone."""
-    try:
+    async with audited(audit, "notify", "zone", zone_id):
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/notify")  # type: ignore[no-any-return]
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
 
 
 @router.put(
     "/{zone_id}/axfr-retrieve",
     status_code=200,
-    dependencies=[Depends(zone_access("admin"))],
+    dependencies=[Depends(zone_access("admin", "axfr_retrieve"))],
 )
-async def axfr_retrieve(zone_id: str) -> dict[str, Any]:
+async def axfr_retrieve(zone_id: str, audit: AuditLoggerDep) -> dict[str, Any]:
     """Retrieve a secondary zone from its primary now."""
-    try:
+    async with audited(audit, "axfr_retrieve", "zone", zone_id):
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/axfr-retrieve")  # type: ignore[no-any-return]
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
 
 
-@router.put("/{zone_id}/rectify", status_code=200, dependencies=[Depends(zone_access("admin"))])
-async def rectify_zone(zone_id: str) -> dict[str, Any]:
+@router.put(
+    "/{zone_id}/rectify", status_code=200, dependencies=[Depends(zone_access("admin", "rectify"))]
+)
+async def rectify_zone(zone_id: str, audit: AuditLoggerDep) -> dict[str, Any]:
     """Rectify a DNSSEC zone (ordering and auth fields)."""
-    try:
+    async with audited(audit, "rectify", "zone", zone_id):
         return await pdns_request("PUT", f"{SERVER}/zones/{zone_id}/rectify")  # type: ignore[no-any-return]
-    except httpx.HTTPStatusError as exc:
-        raise pdns_error_handler(exc) from exc
 
 
 @router.post("/{zone_id}/import", status_code=204)
@@ -69,7 +74,10 @@ async def import_zone(
         raise HTTPException(status_code=413, detail=detail)
     try:
         content = raw.decode("utf-8")
-        imported_rrsets = zone_file_service.parse_zone_file(zone_id, content)
+        # In a thread: parsing a large file takes seconds.
+        imported_rrsets = await run_in_threadpool(
+            zone_file_service.parse_zone_file, zone_id, content
+        )
     except (UnicodeDecodeError, dns.exception.DNSException) as exc:
         # The message describes the uploaded file (line, record), not the server.
         await audit.failure("import", "zone", zone_id, {"detail": f"Invalid zone file: {exc}"})

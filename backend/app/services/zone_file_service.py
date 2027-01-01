@@ -10,6 +10,9 @@ from app.services.pdns_service import pdns_request
 
 _SERVER = "/servers/localhost"
 
+# $GENERATE is refused: one line of it writes any number of records.
+_ALLOWED_DIRECTIVES = ("$ORIGIN", "$TTL")
+
 # Managed by PowerDNS: an import never touches them.
 _PROTECTED_TYPES = ("SOA", "NS")
 
@@ -20,7 +23,9 @@ def parse_zone_file(zone_name: str, content: str) -> list[dict[str, Any]]:
     Raises dns.exception.DNSException when the file is not a valid zone file.
     """
     origin = dns.name.from_text(zone_name)
-    zone = dns.zone.from_text(content, origin=origin, check_origin=False)
+    zone = dns.zone.from_text(
+        content, origin=origin, check_origin=False, allow_directives=_ALLOWED_DIRECTIVES
+    )
     rrsets = []
     for rel_name, node in zone.nodes.items():
         fqdn = str(rel_name.derelativize(origin))

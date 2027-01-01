@@ -233,12 +233,15 @@ async def get_zone_record_types(
 
 @router.put("/{zone_id}/record-types", response_model=ZoneRecordTypesResponse)
 async def set_zone_record_types(
+    zone_id: str,
     payload: ZoneRecordTypesUpdate,
     db: SessionDep,
-    access: Annotated[ZoneAccess, Depends(zone_access("admin"))],
+    audit: AuditLoggerDep,
+    access: Annotated[ZoneAccess, Depends(zone_access("admin", "update", "zone_record_types"))],
 ) -> ZoneRecordTypesResponse:
     """Set the record types allowed on a zone."""
     types, is_custom = await record_type_service.set_zone_record_types(
         db, access.zone["id"], payload.types
     )
+    await audit.success("update", "zone_record_types", zone_id, {"types": payload.types})
     return ZoneRecordTypesResponse(types=types, is_custom=is_custom)

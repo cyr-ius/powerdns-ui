@@ -115,9 +115,11 @@ async def get_syslog_settings(
 async def update_syslog_settings(
     payload: SyslogSettingsUpdate,
     db: SessionDep,
+    audit: AuditLoggerDep,
 ) -> SyslogSettingsResponse:
     """Store the syslog forwarding settings."""
     cfg = await audit_service.upsert_syslog_settings(db, payload.model_dump())
+    await audit.success("update", "syslog_settings", details=payload.model_dump())
     return SyslogSettingsResponse(
         enabled=cfg.enabled,
         host=cfg.host,

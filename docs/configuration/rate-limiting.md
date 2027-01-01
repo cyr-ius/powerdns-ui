@@ -25,3 +25,7 @@ TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12
 ```
 
 `X-Forwarded-For` is honoured **only** when the direct TCP peer matches one of these ranges; otherwise it is ignored, to prevent IP spoofing by clients that set the header themselves. When `TRUSTED_PROXIES` is left empty, all clients behind the proxy share the proxy's own IP as the rate-limit key — meaning they will all count against the same budget.
+
+## Request size
+
+A request body larger than 2 MiB is refused with `413`, like the default limit of the PowerDNS API. Only the zone file import accepts more: 10 MiB, without the `$GENERATE` directive.

@@ -1,12 +1,20 @@
 """Tests of the audit log: retention, sorted listing and PowerDNS log parsing."""
 
 import asyncio
+import smtplib
+import ssl
+import threading
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 
+import pytest
 from sqlmodel import delete, select
 
 from app.database import async_session, engine, init_db
 from app.models.audit_log import AuditLog
+from app.models.smtp_settings import SmtpSettings
+from app.models.syslog_settings import SyslogSettings
+from app.services import audit_service
 from app.services.audit_service import list_audit_logs, parse_pdns_log_line, purge_audit_log
 
 
@@ -81,3 +89,54 @@ def test_pdns_log_line_gives_its_full_date() -> None:
     assert line["fields"] == {"key": "dyndns"}
     assert parse_pdns_log_line('msg="Hi" ts="not-a-number"')["date"] is None
     assert parse_pdns_log_line("Freeform banner")["date"] is None
+
+
+@pytest.mark.parametrize("use_tls", [True, False])
+def test_smtp_verifies_the_certificate_of_the_relay(
+    monkeypatch: pytest.MonkeyPatch, use_tls: bool
+) -> None:
+    """TLS and STARTTLS check the certificate and the host name before the password is sent."""
+    relay = MagicMock()
+    monkeypatch.setattr(smtplib, "SMTP_SSL" if use_tls else "SMTP", relay)
+    audit_service.send_test_email(
+        SmtpSettings(host="relay.test", recipient_email="a@b.test", use_tls=use_tls)
+    )
+    connection = relay.return_value.__enter__.return_value
+    context = (relay if use_tls else connection.starttls).call_args.kwargs["context"]
+    assert (context.verify_mode, context.check_hostname) == (ssl.CERT_REQUIRED, True)
+
+
+def test_a_slow_syslog_or_smtp_server_does_not_hold_the_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The audited request goes on while the alerts are sent; both still leave."""
+    release, sent = threading.Event(), threading.Semaphore(0)
+    finished: list[str] = []
+
+    def slow_send(_cfg: object, entry: AuditLog) -> None:
+        release.wait(5)
+        finished.append(entry.username)
+        sent.release()
+
+    async def settings_of(cfg: SmtpSettings | SyslogSettings) -> SmtpSettings | SyslogSettings:
+        return cfg
+
+    monkeypatch.setattr(audit_service, "_send_to_syslog", slow_send)
+    monkeypatch.setattr(audit_service, "_send_audit_email", slow_send)
+    syslog, smtp = SyslogSettings(enabled=True), SmtpSettings(enabled=True)
+    monkeypatch.setattr(audit_service, "get_syslog_settings", lambda db: settings_of(syslog))
+    monkeypatch.setattr(audit_service, "get_smtp_settings", lambda db: settings_of(smtp))
+
+    async def scenario() -> list[str]:
+        await init_db()
+        try:
+            async with async_session() as db:
+                await audit_service.log_action(db, "slow-relay", "t", "t")
+                return list(finished)
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(scenario()) == []
+    release.set()
+    assert all(sent.acquire(timeout=5) for _ in range(2))
+    assert finished == ["slow-relay", "slow-relay"]

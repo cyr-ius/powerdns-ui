@@ -1,6 +1,7 @@
 """Tests of the zone routes."""
 
 import secrets
+from typing import Any
 
 import httpx
 import pytest
@@ -13,7 +14,7 @@ from app.main import app
 from app.models.account import ZoneRole
 from app.models.user import User
 from app.routers.zones import operations
-from app.services import acme_service, pdns_service, record_type_service
+from app.services import acme_service, audit_service, pdns_service, record_type_service
 from app.services.zone_access_service import check_zone_id
 from tests.conftest import add_member
 
@@ -39,15 +40,25 @@ def test_check_zone_id(zone_id: str, valid: bool) -> None:
         assert exc.value.status_code == 422
 
 
-def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A zone file over the size limit is refused before parsing."""
+@pytest.mark.parametrize(
+    ("content", "status_code"),
+    [
+        (b"x" * 81, 413),  # refused before parsing
+        # A few bytes that would write any number of records.
+        (b"$TTL 60\n$GENERATE 1-3 h$ A 192.0.2.$\n", 422),
+    ],
+)
+def test_import_refuses_a_file_too_large_or_that_expands(
+    monkeypatch: pytest.MonkeyPatch, content: bytes, status_code: int
+) -> None:
+    """A zone file over the size limit, or with $GENERATE, is refused without any write."""
     calls: list[str] = []
 
     def pdns(request: httpx.Request) -> httpx.Response:
         calls.append(f"{request.method} {request.url.path}")
         return httpx.Response(200, json={"name": "example.org.", "rrsets": []})
 
-    monkeypatch.setattr(operations, "MAX_ZONE_FILE_SIZE", 16)
+    monkeypatch.setattr(operations, "MAX_ZONE_FILE_SIZE", 80)
     admin = User(id=1, username="root", is_admin=True)
     app.dependency_overrides[get_current_user] = lambda: admin
     try:
@@ -57,12 +68,12 @@ def test_import_rejects_a_too_large_zone_file(monkeypatch: pytest.MonkeyPatch) -
                 "_client",
                 httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
             )
-            files = {"file": ("example.org.zone", b"x" * 17, "text/plain")}
+            files = {"file": ("example.org.zone", content, "text/plain")}
             response = client.post("/api/zones/example.org./import", files=files)
     finally:
         app.dependency_overrides.clear()
 
-    assert response.status_code == 413
+    assert response.status_code == status_code
     # The zone was read for the access check, but nothing was written.
     assert calls == ["GET /api/v1/servers/localhost/zones/example.org."]
 
@@ -317,3 +328,70 @@ def test_acme_keys_do_not_outlive_their_zone(
         app.dependency_overrides.clear()
 
     assert remaining == [None, ["kept.test."], [f"x{zone_name}"]]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "event"),
+    [
+        ("POST", "metadata", {"kind": "ALLOW-AXFR-FROM"}, ("create", "metadata")),
+        ("PUT", "metadata/ALSO-NOTIFY", {"kind": "ALSO-NOTIFY"}, ("update", "metadata")),
+        ("DELETE", "metadata/ALSO-NOTIFY", None, ("delete", "metadata")),
+        ("POST", "cryptokeys", {"keytype": "ksk", "content": "PRIVATE"}, ("create", "cryptokey")),
+        ("PUT", "cryptokeys/1", {"active": False}, ("update", "cryptokey")),
+        ("DELETE", "cryptokeys/1", None, ("delete", "cryptokey")),
+        ("PUT", "notify", None, ("notify", "zone")),
+        ("PUT", "axfr-retrieve", None, ("axfr_retrieve", "zone")),
+        ("PUT", "rectify", None, ("rectify", "zone")),
+        ("PUT", "record-types", {"types": ["A"]}, ("update", "zone_record_types")),
+    ],
+)
+def test_sensitive_zone_changes_are_audited(
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None,
+    event: tuple[str, str],
+) -> None:
+    """Each change leaves an event, done, refused by the role or failed in PowerDNS."""
+    zone = {"id": "log.test.", "name": "log.test.", "kind": "Master", "account": "log-acc"}
+    failing = False
+    events: list[dict[str, Any]] = []
+
+    def pdns(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=zone)
+        if failing:
+            return httpx.Response(422, json={"error": "No"})
+        key = {"id": 1, "keytype": "ksk", "active": True, "published": True}
+        return httpx.Response(200, json={"kind": "ALSO-NOTIFY", "metadata": [], **key})
+
+    async def log_action(_db: object, **entry: Any) -> None:
+        events.append(entry)
+
+    monkeypatch.setattr(audit_service, "log_action", log_action)
+    try:
+        with TestClient(app) as client:
+            users = {r: add_member(client, "log-acc", r) for r in (ZoneRole.admin, ZoneRole.viewer)}
+            monkeypatch.setattr(
+                pdns_service,
+                "_client",
+                httpx.AsyncClient(base_url="http://pdns.test", transport=httpx.MockTransport(pdns)),
+            )
+            app.dependency_overrides[get_current_user] = lambda: users[role]
+            for role, failing in (  # noqa: B007 - read by the functions above
+                (ZoneRole.admin, False),
+                (ZoneRole.viewer, False),
+                (ZoneRole.admin, True),
+            ):
+                client.request(method, f"/api/zones/log.test./{path}", json=body)
+    finally:
+        app.dependency_overrides.clear()
+
+    # The record types are kept by the application: PowerDNS cannot refuse them.
+    last = "success" if path == "record-types" else "failure"
+    assert [(e["action"], e["resource_type"], e["status"]) for e in events] == [
+        (*event, "success"),
+        (*event, "failure"),
+        (*event, last),
+    ]
+    assert "PRIVATE" not in str(events)

@@ -53,3 +53,5 @@ C'est la méthode recommandée pour conserver l'historique d'audit au-delà de l
 ## Alertes par e-mail
 
 Indépendamment de l'export syslog, le [connecteur e-mail](../configuration/oidc-mail.md#mail-smtp-connector) peut envoyer des notifications pour une partie filtrée des événements d'audit (par action, type de ressource ou statut), réglée par `SMTP_ALERT_ACTIONS`, `SMTP_ALERT_RESOURCES` et `SMTP_ALERT_STATUSES`, ou depuis **Administration → Mail**.
+
+Les messages syslog et les e-mails partent en arrière-plan : un serveur lent ne ralentit pas les utilisateurs. Si plus de 1 000 événements attendent l'un d'eux, les suivants ne sont pas envoyés et un avertissement est écrit dans les logs ; le journal d'audit, lui, garde toujours tous les événements.

@@ -35,7 +35,12 @@ from app.routers import (
     zones,
 )
 from app.routers.acme import router_api as acme_api_router
-from app.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from app.routers.zones.operations import MAX_ZONE_FILE_SIZE
+from app.security import (
+    BodySizeLimitMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.services import pdns_service
 from app.services.auth_service import create_user, get_user_by_username
 from app.utils import resolve_safe_path
@@ -124,6 +129,8 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(Exception, unexpected_error_handler)
 
 # ── Middleware ───────────────────────────────────────────────────────────────
+# The margin holds the multipart headers around the zone file.
+app.add_middleware(BodySizeLimitMiddleware, import_max_bytes=MAX_ZONE_FILE_SIZE + 64 * 1024)
 app.add_middleware(SecurityHeadersMiddleware)
 if settings.rate_limit_enabled:
     # Added last → outermost: throttled requests are rejected before any work.

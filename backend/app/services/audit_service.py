@@ -6,9 +6,13 @@ import logging.handlers
 import re
 import smtplib
 import socket
+import ssl
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from email.mime.text import MIMEText
+from threading import BoundedSemaphore
 from typing import Any, Literal
 
 import httpx
@@ -29,8 +33,9 @@ AuditSortColumn = Literal[
 
 logger = logging.getLogger(__name__)
 
-# Keep a failing relay from stalling the request that triggered the alert.
+# Keep a failing server from holding the thread that sends the alerts.
 _SMTP_TIMEOUT = 10
+_SYSLOG_TIMEOUT = 10
 
 _FACILITIES = {
     "kern": 0,
@@ -99,6 +104,37 @@ async def _apply_retention(db: AsyncSession) -> None:
         logger.info("Audit log retention: %s entries deleted", deleted)
 
 
+class _Forwarder:
+    """Sends audit entries to a server, one by one, in a thread of its own.
+
+    A slow server delays neither the request nor the event loop. Beyond
+    ``MAX_PENDING`` entries waiting, the next ones are not sent: they stay in the
+    audit log of the database.
+    """
+
+    MAX_PENDING = 1000
+
+    def __init__(self, name: str) -> None:
+        """Name the destination; the thread starts with the first entry."""
+        self._name = name
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"audit-{name}")
+        self._slots = BoundedSemaphore(self.MAX_PENDING)
+
+    def submit[Config](
+        self, send: Callable[[Config, AuditLog], None], cfg: Config, entry: AuditLog
+    ) -> None:
+        """Queue an entry, or drop it with a warning when too many are waiting."""
+        if not self._slots.acquire(blocking=False):
+            logger.warning("Too many audit events waiting: one is not sent by %s", self._name)
+            return
+        future = self._executor.submit(send, cfg, entry)
+        future.add_done_callback(lambda _: self._slots.release())
+
+
+_syslog_forwarder = _Forwarder("syslog")
+_mail_forwarder = _Forwarder("mail")
+
+
 async def log_action(
     db: AsyncSession,
     username: str,
@@ -125,13 +161,16 @@ async def log_action(
     await db.commit()
     await _apply_retention(db)
 
+    # Copies: the threads must not touch the objects of the session.
+    entry = AuditLog(**entry.model_dump())
     syslog_cfg = await get_syslog_settings(db)
     if syslog_cfg and syslog_cfg.enabled:
-        _send_to_syslog(syslog_cfg, entry)
+        syslog_cfg = SyslogSettings(**syslog_cfg.model_dump())
+        _syslog_forwarder.submit(_send_to_syslog, syslog_cfg, entry)
 
     smtp_cfg = await get_smtp_settings(db)
     if smtp_cfg and smtp_cfg.enabled and _matches_alert_filters(smtp_cfg, entry):
-        _send_audit_email(smtp_cfg, entry)
+        _mail_forwarder.submit(_send_audit_email, smtp_cfg, entry)
 
 
 class AuditLogger:
@@ -201,6 +240,7 @@ def _send_to_syslog(cfg: SyslogSettings, entry: AuditLog) -> None:
             address=(cfg.host, cfg.port),
             facility=facility,
             socktype=socktype,
+            timeout=_SYSLOG_TIMEOUT,
         )
         syslog_logger = logging.getLogger(cfg.app_name)
         syslog_logger.addHandler(handler)
@@ -356,20 +396,26 @@ async def build_smtp_test_config(db: AsyncSession, data: dict[str, Any]) -> Smtp
 
 
 def _send_email(cfg: SmtpSettings, subject: str, body: str) -> None:
-    """Deliver a message through the configured relay. Raises on failure."""
+    """Deliver a message through the configured relay. Raises on failure.
+
+    With TLS or STARTTLS, the certificate of the relay must be valid for its host:
+    otherwise anyone on the path could read the password and the alerts.
+    """
     msg = MIMEText(body)
     msg["Subject"] = subject
     msg["From"] = cfg.from_email or "pdns-ui@localhost"
     msg["To"] = cfg.recipient_email
     if cfg.use_tls:
-        with smtplib.SMTP_SSL(cfg.host, cfg.port, timeout=_SMTP_TIMEOUT) as smtp:
+        with smtplib.SMTP_SSL(
+            cfg.host, cfg.port, timeout=_SMTP_TIMEOUT, context=ssl.create_default_context()
+        ) as smtp:
             if cfg.username:
                 smtp.login(cfg.username, cfg.password)
             smtp.send_message(msg)
     else:
         with smtplib.SMTP(cfg.host, cfg.port, timeout=_SMTP_TIMEOUT) as smtp:
             if cfg.use_starttls:
-                smtp.starttls()
+                smtp.starttls(context=ssl.create_default_context())
             if cfg.username:
                 smtp.login(cfg.username, cfg.password)
             smtp.send_message(msg)

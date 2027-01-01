@@ -4,7 +4,7 @@ import logging
 import time
 from collections.abc import Callable
 
-from fastapi import Request, status
+from fastapi import HTTPException, Request, status
 from sqlalchemy import case, delete
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
@@ -73,6 +73,57 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class BodySizeLimitMiddleware:
+    """Refuse with 413 a request body over the limit, before it is kept in memory.
+
+    Starlette sets no limit and FastAPI reads the body before it checks the user:
+    without this, anyone can fill the memory. Only the zone file import, whose file
+    goes to the disk, takes more. Pure ASGI middleware.
+    """
+
+    # The default limit of the PowerDNS API (webserver-max-bodysize): it would
+    # refuse a larger change anyway.
+    MAX_BYTES = 2 * 1024 * 1024
+    _DETAIL = "Request body too large"
+
+    def __init__(self, app: ASGIApp, *, import_max_bytes: int) -> None:
+        """Wrap the ASGI application; ``import_max_bytes`` bounds the zone file import."""
+        self.app = app
+        self._import_max_bytes = import_max_bytes
+
+    def _limit(self, path: str) -> int:
+        """Return the largest body accepted on a path."""
+        is_import = path.startswith("/api/zones/") and path.endswith("/import")
+        return self._import_max_bytes if is_import else self.MAX_BYTES
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Check the declared length, then count what is received."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        limit = self._limit(request.url.path)
+        declared = request.headers.get("content-length", "")
+        if declared.isdecimal() and int(declared) > limit:
+            response = JSONResponse(
+                {"detail": self._DETAIL}, status_code=status.HTTP_413_CONTENT_TOO_LARGE
+            )
+            await response(scope, receive, send)
+            return
+        received = 0
+
+        async def bounded_receive() -> Message:
+            """Pass the body on, until it goes over the limit."""
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > limit:
+                raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, self._DETAIL)
+            return message
+
+        await self.app(scope, bounded_receive, send)
 
 
 class DatabaseRateLimiter:

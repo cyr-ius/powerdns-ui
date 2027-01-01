@@ -25,3 +25,5 @@ Choose exactly one of:
 - `SMTP_SECURITY=tls` (or `SMTP_USE_TLS=true`) for implicit TLS (SMTPS, typically port 465).
 - `SMTP_SECURITY=starttls` (or `SMTP_USE_STARTTLS=true`) for a STARTTLS upgrade over a plaintext connection (typically port 587, the default).
 - `SMTP_SECURITY=none` for a plaintext relay.
+
+With `tls` and `starttls`, the certificate of the relay must be valid for `SMTP_HOST`: a self-signed or expired certificate is refused. For a relay whose certificate comes from a private authority, mount a PEM file holding that authority **and** the public ones, and set the `SSL_CERT_FILE` variable of the container to its path: it replaces the default authorities for every outgoing TLS connection.

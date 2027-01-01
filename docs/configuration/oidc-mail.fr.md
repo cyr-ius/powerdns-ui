@@ -25,3 +25,5 @@ Choisissez une seule de ces options :
 - `SMTP_SECURITY=tls` (ou `SMTP_USE_TLS=true`) pour le TLS implicite (SMTPS, en général port 465) ;
 - `SMTP_SECURITY=starttls` (ou `SMTP_USE_STARTTLS=true`) pour passer en STARTTLS sur une connexion en clair (en général port 587, le défaut) ;
 - `SMTP_SECURITY=none` pour un relais en clair.
+
+Avec `tls` et `starttls`, le certificat du relais doit être valide pour `SMTP_HOST` : un certificat auto-signé ou expiré est refusé. Si le certificat du relais vient d'une autorité privée, montez un fichier PEM qui contient cette autorité **et** les autorités publiques, et donnez son chemin à la variable `SSL_CERT_FILE` du conteneur : elle remplace les autorités par défaut pour toutes les connexions TLS sortantes.

@@ -25,3 +25,7 @@ TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12
 ```
 
 `X-Forwarded-For` n'est pris en compte **que** si le pair TCP direct appartient à l'une de ces plages ; sinon il est ignoré, pour empêcher un client de falsifier son IP en envoyant lui-même l'en-tête. Si `TRUSTED_PROXIES` reste vide, tous les clients derrière le proxy partagent l'IP du proxy comme clé de limitation : ils consomment tous le même budget.
+
+## Taille des requêtes
+
+Une requête dont le corps dépasse 2 Mio est refusée avec `413`, comme la limite par défaut de l'API PowerDNS. Seul l'import d'un fichier de zone accepte plus : 10 Mio, sans la directive `$GENERATE`.
