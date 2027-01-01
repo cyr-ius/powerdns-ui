@@ -65,6 +65,7 @@ plugins:
           nav_translations:
             Home: Accueil
             Getting Started: Démarrage rapide
+            Upgrade Notes: Notes de mise à jour
             Configuration: Configuration
             PowerDNS Configuration: Configuration de PowerDNS
             Environment Variables: Variables d'environnement
@@ -126,6 +127,7 @@ extra:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Upgrade Notes: upgrade.md
   - Configuration:
       - PowerDNS Configuration: configuration/powerdns.md
       - Environment Variables: configuration/environment-variables.md
