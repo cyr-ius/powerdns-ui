@@ -1,9 +1,9 @@
 """Trusted-proxy aware client IP resolution.
 
-``X-Forwarded-For`` is attacker-controlled: any client can set it. We therefore
-only honour it when the *direct* peer (the TCP source) is a configured trusted
-proxy, walking the header right-to-left and skipping trusted hops to recover the
-real client address. Without ``trusted_proxies`` configured the header is
+The ``X-Forwarded-*`` headers are attacker-controlled: any client can set them. We therefore
+only honour them when the *direct* peer (the TCP source) is a configured trusted
+proxy, walking ``X-Forwarded-For`` right-to-left and skipping trusted hops to recover the
+real client address. Without ``trusted_proxies`` configured they are
 ignored entirely and the direct peer is used, which prevents IP spoofing.
 """
 
@@ -41,12 +41,18 @@ def _in_trusted(ip: str, networks: _Networks) -> bool:
     return any(addr in net for net in networks)
 
 
+def from_trusted_proxy(request: Request) -> bool:
+    """Tell whether the direct peer is a proxy of TRUSTED_PROXIES."""
+    peer = request.client.host if request.client else None
+    return peer is not None and _in_trusted(peer, _parse_networks(settings.trusted_proxies))
+
+
 def get_client_ip(request: Request) -> str | None:
     """Return the real client IP, honouring X-Forwarded-For only via trusted proxies."""
     peer = request.client.host if request.client else None
-    networks = _parse_networks(settings.trusted_proxies)
-    if not networks or peer is None or not _in_trusted(peer, networks):
+    if not from_trusted_proxy(request):
         return peer
+    networks = _parse_networks(settings.trusted_proxies)
 
     forwarded_for = request.headers.get("x-forwarded-for")
     if not forwarded_for:

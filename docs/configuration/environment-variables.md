@@ -23,7 +23,7 @@ Every variable can also be set in a `.env` file in the working directory: [`.env
 | `AUDIT_MAX_EVENTS`                | `0`                                 | Keep only the newest entries of the audit log; `0` keeps them all                                                          |
 | `WEB_CONCURRENCY`                 | `1`                                 | Number of Uvicorn worker processes; raise it for more load (the state is shared through the database) |
 | `APP_VERSION`                     | `1.0.0`                             | Application version (injected via `--build-arg VERSION=x.y.z`)                                                             |
-| `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |
+| `TRUSTED_PROXIES`                 | _(empty)_                           | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted (needed for the `Secure` cookie behind a TLS proxy) — see [Rate Limiting & Reverse Proxy](rate-limiting.md) |
 | `RATE_LIMIT_ENABLED`              | `true`                              | Enable the per-IP rate limiter on `/api/*` routes (counters shared through the database)                                                                |
 | `RATE_LIMIT_MAX_REQUESTS`         | `300`                               | Max requests per IP within the global window                                                                               |
 | `RATE_LIMIT_WINDOW_SECONDS`       | `60`                                | Global sliding-window duration (seconds)                                                                                   |

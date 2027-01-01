@@ -21,7 +21,7 @@ required:
 optional:
   --port PORT          MariaDB port           (default: 3306)
   --user USER          MariaDB user           (default: powerdns)
-  --password PASSWORD  MariaDB password       (default: pdns)
+  --password PASSWORD  MariaDB password       (required, default: $MARIADB_PASSWORD)
   --database DATABASE  MariaDB database       (default: powerdns)
   --schema FILE_OR_URL SQL schema to apply (see below)
 ```
@@ -31,14 +31,14 @@ optional:
 ```bash
 docker compose run --rm pdns-ui \
   python /app/backend/scripts/init_pdns_schema.py \
-  --host pdns-db --password pdns
+  --host pdns-db --password "$MARIADB_PASSWORD"
 ```
 
 ### Local development
 
 ```bash
 python backend/scripts/init_pdns_schema.py \
-  --host localhost --user powerdns --password pdns --database powerdns
+  --host localhost --user powerdns --password "$MARIADB_PASSWORD" --database powerdns
 ```
 
 ## `--schema` — custom SQL file
@@ -57,7 +57,7 @@ You can override it with:
 # Use a specific file from the PowerDNS GitHub repo (branch: master)
 docker exec pdns-ui \
   python /app/backend/scripts/init_pdns_schema.py \
-  --host pdns-db --password pdns \
+  --host pdns-db --password "$MARIADB_PASSWORD" \
   --schema schema.mysql.sql
 ```
 

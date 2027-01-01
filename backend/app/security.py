@@ -238,7 +238,8 @@ class RateLimitMiddleware:
             logger.warning(
                 "Rate limiting is enabled but no trusted_proxies are configured. "
                 "Behind a reverse proxy every request will share the proxy IP as "
-                "the key. Set TRUSTED_PROXIES so the real client IP is used."
+                "the key, and the session cookie is not marked Secure. "
+                "Set TRUSTED_PROXIES so that its X-Forwarded-* headers are used."
             )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:

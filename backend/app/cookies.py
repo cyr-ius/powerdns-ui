@@ -9,6 +9,7 @@ requests, which mitigates CSRF for mutations.
 
 from fastapi import Request, Response
 
+from app.client_ip import from_trusted_proxy
 from app.config import settings
 
 
@@ -16,11 +17,11 @@ def request_is_https(request: Request) -> bool:
     """Tell whether the request reached the user's browser over HTTPS.
 
     Drives the cookie ``Secure`` flag and the HSTS header. Honours
-    ``X-Forwarded-Proto`` for TLS-terminating proxies, while staying usable on
-    plain-HTTP local dev.
+    ``X-Forwarded-Proto`` for the TLS-terminating proxies of TRUSTED_PROXIES only,
+    while staying usable on plain-HTTP local dev.
     """
     proto = request.headers.get("x-forwarded-proto")
-    if proto:
+    if proto and from_trusted_proxy(request):
         return proto.split(",")[0].strip().lower() == "https"
     return request.url.scheme == "https"
 

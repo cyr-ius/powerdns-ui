@@ -42,8 +42,6 @@ services:
       # auto-generate and persist a random key under DATA_DIR.
       - PDNS_AUTH_API_URL=http://pdns:8081
       - PDNS_AUTH_API_KEY=${PDNS_AUTH_API_KEY:?set PDNS_AUTH_API_KEY in .env}
-      # Set to false to disable the Swagger UI and OpenAPI schema in production.
-      - SWAGGER_ENABLED=true
     volumes:
       - powerdns-ui_data:/var/lib/powerdns-ui
     ports:
